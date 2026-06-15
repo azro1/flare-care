@@ -13,7 +13,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
-import { LogDetailAddedHeader, LogDetailCard, LogDetailFieldGroup } from "../components/LogDetailLayout";
+import { LogDetailAddedHeader, LogDetailCard, LogDetailFieldGroup, logDetailStyles } from "../components/LogDetailLayout";
 import { flareCardSectionStyles } from "../components/FlareScreenSectionTitle";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatAddedAtHeader } from "../lib/logDisplay";
@@ -31,7 +31,7 @@ import {
   type MedicationRow,
 } from "../lib/medicationShared";
 import { rescheduleMedicationNotificationsForUser } from "../lib/medicationNotifications";
-import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, SCREEN_EDGE_PADDING } from "../lib/layoutConstants";
+import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 import { MedicationSheet } from "./MedicationsScreen";
@@ -215,7 +215,7 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
 
   if (!row) {
     return (
-      <ScrollView style={[styles.screen, { backgroundColor: c.screen }]} contentContainerStyle={{ paddingBottom: bottomPad }}>
+      <ScrollView style={[logDetailStyles.scroll, { backgroundColor: c.screen }]} contentContainerStyle={{ paddingBottom: bottomPad }}>
         <Text style={[styles.muted, { color: c.textMuted }]}>Could not load this medication.</Text>
       </ScrollView>
     );
@@ -224,7 +224,7 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
   return (
     <>
       <ScrollView
-        style={[styles.screen, { backgroundColor: c.screen }]}
+        style={[logDetailStyles.scroll, { backgroundColor: c.screen }]}
         contentContainerStyle={{ paddingBottom: bottomPad }}
         showsVerticalScrollIndicator={false}
       >
@@ -255,7 +255,6 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
               title="Mark as taken today"
               onPress={handleToggleTaken}
               disabled={takenBusy}
-              borderless
             />
           )}
         </View>
@@ -285,7 +284,6 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: SCREEN_EDGE_PADDING },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   muted: { fontSize: FLARE_FONT_SIZE.body, fontFamily: FLARE_FONT_FAMILY.regular },
   headerBtnRow: { flexDirection: "row", alignItems: "center" },
