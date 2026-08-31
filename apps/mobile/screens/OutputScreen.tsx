@@ -3,6 +3,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -52,8 +53,8 @@ import {
   fetchTodayOutputTotals,
   formatOutputMl,
   getOutputListCache,
-  getTodayOutputTotalCache,
   invalidateOutputListCache,
+  normalizeOutputKind,
   normalizeOutputMlInput,
   outputKindLabel,
   outputPayloadFromForm,
@@ -61,8 +62,11 @@ import {
   setOutputListCache,
   validateOutputForm,
   type OutputFormState,
+  type OutputKind,
   type OutputRow,
+  type TodayOutputTotals,
 } from "../lib/outputShared";
+import { hubTabFadeStyles, useHubTabFade } from "../lib/useHubTabFade";
 import { useDeferredListLoading } from "../lib/useDeferredListLoading";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
@@ -328,7 +332,6 @@ export function OutputScreen({ user }: { user: SessionUser }) {
   const {
     rows: historyRows,
     totalCount: historyTotalCount,
-    visibleCount: historyVisibleCount,
     loading: historyLoading,
     loadingMore: historyLoadingMore,
     hasMore: historyHasMore,
@@ -353,11 +356,26 @@ export function OutputScreen({ user }: { user: SessionUser }) {
   const [saveError, setSaveError] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [todayTotalMl, setTodayTotalMl] = useState<number | null>(
-    () => getTodayOutputTotalCache(user.id) ?? null,
-  );
+  const { tabIndex, goToTab, paneStyle } = useHubTabFade(0, OUTPUT_KIND_OPTIONS.length);
+  const [todayTotals, setTodayTotals] = useState<TodayOutputTotals | null>(null);
 
-  const outputItemIds = useMemo(() => historyRows.map((row) => String(row.id)), [historyRows]);
+  const activeKind: OutputKind = OUTPUT_KIND_OPTIONS[tabIndex]?.value ?? "urine";
+  const rowsByKind = useMemo(() => {
+    const map: Record<OutputKind, OutputRow[]> = {
+      urine: [],
+      stoma: [],
+      drain: [],
+      other: [],
+    };
+    for (const row of historyRows) {
+      map[normalizeOutputKind(row.kind)].push(row);
+    }
+    return map;
+  }, [historyRows]);
+  const activeRows = rowsByKind[activeKind];
+  const todayKindMl = todayTotals == null ? null : (todayTotals.byKind[activeKind] ?? 0);
+
+  const outputItemIds = useMemo(() => activeRows.map((row) => String(row.id)), [activeRows]);
   const {
     selectionMode,
     selectedIds,
@@ -377,7 +395,7 @@ export function OutputScreen({ user }: { user: SessionUser }) {
   const refreshTodayTotal = useCallback(async () => {
     try {
       const totals = await fetchTodayOutputTotals(user.id);
-      setTodayTotalMl(totals.totalMl);
+      setTodayTotals(totals);
     } catch {
       // non-fatal — list still works
     }
@@ -419,15 +437,15 @@ export function OutputScreen({ user }: { user: SessionUser }) {
     setSheetOpen(false);
     setSaveError("");
     setEditingId(null);
-    setForm(quickOutputFormState());
-  }, []);
+    setForm(quickOutputFormState(activeKind));
+  }, [activeKind]);
 
   const openNewLog = useCallback(() => {
-    setForm(quickOutputFormState());
+    setForm(quickOutputFormState(activeKind));
     setEditingId(null);
     setSaveError("");
     setSheetOpen(true);
-  }, []);
+  }, [activeKind]);
 
   const handleSave = async (values: OutputFormState) => {
     setSaveError("");
@@ -445,6 +463,11 @@ export function OutputScreen({ user }: { user: SessionUser }) {
         const { error } = await supabase.from(TABLES.TRACK_OUTPUT).insert([{ ...payload, user_id: user.id }]);
         if (error) throw error;
       }
+      const savedKind = normalizeOutputKind(payload.kind);
+      const savedIndex = OUTPUT_KIND_OPTIONS.findIndex((o) => o.value === savedKind);
+      if (savedIndex >= 0 && savedIndex !== tabIndex) {
+        goToTab(savedIndex, true);
+      }
       closeSheet();
       invalidateDashboardSnapshot(user.id);
       void refreshHistoryLoad();
@@ -459,8 +482,47 @@ export function OutputScreen({ user }: { user: SessionUser }) {
 
   const listInitialLoad = historyLoading && historyRows.length === 0;
   const showListLoading = useDeferredListLoading(listInitialLoad);
-  const historyEmpty = !historyLoading && historyTotalCount === 0;
   const scrollBottomPadTotal = selectionMode ? tabBarClearance : scrollBottomPad;
+
+  const renderKindList = (kind: OutputKind, rows: OutputRow[]) => {
+    const tabEmpty = !historyLoading && rows.length === 0 && historyTotalCount >= 0;
+    const label = outputKindLabel(kind);
+    return (
+      <LogHistoryCard>
+        <View style={logHistoryCardStyles.trackerCardBody}>
+          {showListLoading ? (
+            <LogHistoryListLoading />
+          ) : listInitialLoad ? (
+            <LogHistoryListQuietPlaceholder />
+          ) : tabEmpty ? (
+            <LogHistoryEmptyState icon={OUTPUT_FEATURE_ICON} />
+          ) : (
+            <LogHistoryPreviewList
+              items={rows.map((row) =>
+                buildTimestampLogRowItem({
+                  id: String(row.id),
+                  title: formatOutputMl(row.amount_ml),
+                  whenIso: row.occurred_at,
+                  accessibilityLabel: `${label}. ${formatOutputMl(row.amount_ml)}. View details`,
+                }),
+              )}
+              visibleCount={rows.length}
+              hasMore={historyHasMore}
+              loadingMore={historyLoadingMore}
+              loadMoreLabel="load more"
+              onLoadMore={() => void loadMoreHistory()}
+              rowTextLayout="default"
+              onPressItem={(logId) => navigation.navigate("OutputLogDetail", { id: logId })}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              onToggleSelect={toggleSelect}
+              onLongPressItem={enterSelectionWith}
+            />
+          )}
+        </View>
+      </LogHistoryCard>
+    );
+  };
 
   return (
     <InstructionScreenShell
@@ -470,7 +532,7 @@ export function OutputScreen({ user }: { user: SessionUser }) {
       floatingAction={
         !selectionMode ? (
           <TrackerThumbFab
-            accessibilityLabel="Log entry"
+            accessibilityLabel={`Log ${outputKindLabel(activeKind).toLowerCase()}`}
             onPress={openNewLog}
             tabBarClearance={tabBarClearance}
           />
@@ -505,52 +567,86 @@ export function OutputScreen({ user }: { user: SessionUser }) {
         </>
       }
     >
+      <View style={styles.tabRow}>
+        {OUTPUT_KIND_OPTIONS.map((opt, index) => {
+          const active = index === tabIndex;
+          return (
+            <Pressable
+              key={opt.value}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={opt.label}
+              onPress={() => goToTab(index)}
+              style={styles.tabHit}
+            >
+              <Text
+                style={[
+                  styles.tabLabel,
+                  { color: active ? c.text : c.textMuted },
+                  active ? styles.tabLabelActive : null,
+                ]}
+              >
+                {opt.label}
+              </Text>
+              <View
+                style={[
+                  styles.tabUnderline,
+                  { backgroundColor: active ? c.primary : "transparent" },
+                ]}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
+
       <View style={[styles.todayTotalCard, { backgroundColor: c.card, borderColor: c.cardBorder }]}>
         <Text style={[styles.todayTotalLabel, { color: c.textMuted }]}>Today’s total</Text>
-        <Text style={[styles.todayTotalValue, { color: todayTotalMl == null ? c.textMuted : c.text }]}>
-          {todayTotalMl == null ? "…" : formatOutputMl(todayTotalMl)}
+        <Text style={[styles.todayTotalValue, { color: todayKindMl == null ? c.textMuted : c.text }]}>
+          {todayKindMl == null ? "…" : formatOutputMl(todayKindMl)}
         </Text>
       </View>
 
-      <LogHistoryCard>
-        <View style={logHistoryCardStyles.trackerCardBody}>
-          {showListLoading ? (
-            <LogHistoryListLoading />
-          ) : listInitialLoad ? (
-            <LogHistoryListQuietPlaceholder />
-          ) : historyEmpty ? (
-            <LogHistoryEmptyState icon={OUTPUT_FEATURE_ICON} />
-          ) : (
-            <LogHistoryPreviewList
-              items={historyRows.map((row) =>
-                buildTimestampLogRowItem({
-                  id: String(row.id),
-                  title: outputKindLabel(row.kind),
-                  whenIso: row.occurred_at,
-                  trailingText: formatOutputMl(row.amount_ml),
-                  accessibilityLabel: `${outputKindLabel(row.kind)}. ${formatOutputMl(row.amount_ml)}. View details`,
-                }),
-              )}
-              visibleCount={historyVisibleCount}
-              hasMore={historyHasMore}
-              loadingMore={historyLoadingMore}
-              loadMoreLabel="load more"
-              onLoadMore={() => void loadMoreHistory()}
-              rowTextLayout="default"
-              onPressItem={(logId) => navigation.navigate("OutputLogDetail", { id: logId })}
-              selectionMode={selectionMode}
-              selectedIds={selectedIds}
-              onToggleSelect={toggleSelect}
-              onLongPressItem={enterSelectionWith}
-            />
-          )}
-        </View>
-      </LogHistoryCard>
+      <View style={hubTabFadeStyles.stack}>
+        {OUTPUT_KIND_OPTIONS.map((opt, index) => {
+          const active = index === tabIndex;
+          return (
+            <Animated.View
+              key={opt.value}
+              style={paneStyle[index]}
+              pointerEvents={active ? "auto" : "none"}
+              accessibilityElementsHidden={!active}
+              importantForAccessibility={active ? "yes" : "no-hide-descendants"}
+            >
+              {renderKindList(opt.value, rowsByKind[opt.value])}
+            </Animated.View>
+          );
+        })}
+      </View>
     </InstructionScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
+  tabRow: {
+    flexDirection: "row",
+    marginBottom: SCREEN_EDGE_PADDING,
+    gap: 16,
+  },
+  tabHit: {
+    paddingBottom: 8,
+  },
+  tabLabel: {
+    fontSize: FLARE_FONT_SIZE.subhead,
+    fontFamily: FLARE_FONT_FAMILY.regular,
+  },
+  tabLabelActive: {
+    fontFamily: FLARE_FONT_FAMILY.bold,
+  },
+  tabUnderline: {
+    marginTop: 6,
+    height: 2,
+    borderRadius: 1,
+  },
   sheetRoot: { flex: 1 },
   sheetHeader: {
     flexDirection: "row",
