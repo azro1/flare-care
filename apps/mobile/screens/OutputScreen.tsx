@@ -26,6 +26,7 @@ import { SegmentedTabs } from "../components/MidnightLagoonSegmentedTabs";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { OptionPickerModal } from "../components/OptionPickerModal";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
+import { InfoHintButton } from "../components/InfoHintButton";
 import { STACKED_DETAIL_ROW_EDGE } from "../components/StackedDetailField";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { useLogListSelection } from "../lib/useLogListSelection";
@@ -33,11 +34,10 @@ import { usePaginatedLogList } from "../lib/paginatedLogList";
 import { formatUkDate } from "../lib/formatUkDate";
 import { snapTimeHmFromDate } from "../lib/bowelMovementShared";
 import { useDeferredListLoading } from "../lib/useDeferredListLoading";
-import { SPACING, TYPOGRAPHY, RADIUS } from "../designTokens";
+import { SPACING, TYPOGRAPHY } from "../designTokens";
 import {
   FLARE_FONT_FAMILY,
   FLARE_FONT_SIZE,
-  CARD_INNER_PADDING,
   NAV_ROW_CHEVRON_SIZE,
   SCREEN_EDGE_PADDING,
   TIME_PICKER_MINUTE_INTERVAL,
@@ -323,7 +323,8 @@ export function OutputScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { fabBottom, fabRight } = useTrackerThumbFabLayout();
+  const tabBarClearance = bottomTabBarHeight(insets.bottom);
+  const { scrollBottomPad } = useTrackerThumbFabLayout(tabBarClearance);
 
   const {
     rows: historyRows,
@@ -395,7 +396,7 @@ export function OutputScreen({ user }: { user: SessionUser }) {
     routeName: "Output",
     itemIds: outputItemIds,
     navigation,
-    headerTitle: "Fluid Output",
+    headerTitle: "",
     renderIdleHeaderRight: renderOutputHint,
   });
 
@@ -495,18 +496,18 @@ export function OutputScreen({ user }: { user: SessionUser }) {
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: showFab ? fabBottom + 80 : Math.max(insets.bottom, 16) + 24 }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: showFab ? scrollBottomPad : Math.max(insets.bottom, 16) + 24 }]}
         >
           <ScreenHeader title="Fluid Output" />
-          <SegmentedTabs tabs={tabs} activeValue={activeTab} onChange={setActiveTab} />
+          <SegmentedTabs tabs={tabs} activeValue={activeTab} onChange={setActiveTab} activePrimary />
 
           {todayKindMl != null ? (
-            <View style={[styles.totalCard, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Card>
               <Text style={[styles.totalLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Today's total</Text>
               <Text style={[styles.totalValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
                 {formatOutputMl(todayKindMl)}
               </Text>
-            </View>
+            </Card>
           ) : null}
 
           <SectionLabel>Log</SectionLabel>
@@ -565,8 +566,7 @@ export function OutputScreen({ user }: { user: SessionUser }) {
           <TrackerThumbFab
             accessibilityLabel={`Log ${outputKindLabel(activeKind).toLowerCase()}`}
             onPress={openNewLog}
-            bottom={fabBottom}
-            right={fabRight}
+            tabBarClearance={tabBarClearance}
           />
         ) : null}
       </View>
@@ -615,18 +615,12 @@ const styles = StyleSheet.create({
   loadMoreText: {
     fontSize: TYPOGRAPHY.fontSize.sm,
   },
-  totalCard: {
-    borderRadius: RADIUS.lg,
-    padding: CARD_INNER_PADDING,
-    marginBottom: SPACING.lg,
-    borderWidth: 1,
-  },
   totalLabel: {
     fontSize: TYPOGRAPHY.fontSize.sm,
-    marginBottom: 4,
+    marginBottom: SPACING.xs,
   },
   totalValue: {
-    fontSize: 28,
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
   },
   sheetRoot: { flex: 1 },
   sheetHeader: {

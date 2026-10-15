@@ -10,7 +10,7 @@ Markdown here is **dev/docs only** — it is not bundled into the Play Store / A
 |------|--------|
 | [going-out.md](./going-out.md) | Shipped (v1) — My tools → Out & About → Going Out |
 | [find-a-toilet.md](./find-a-toilet.md) | **Shipped** — map-first Near me + Choose a place |
-| [appointment-questions.md](./appointment-questions.md) | Built (v1) — run SQL + smoke |
+| [appointment-questions.md](./appointment-questions.md) | Built (v1). Upcoming: link questions to an appointment — own branch, not started |
 | [ibd-at-work.md](./ibd-at-work.md) | Built (v1) — Support → Practical support |
 | [my-ibd-self-advocacy.md](./my-ibd-self-advocacy.md) | Built (v1) — ⋮ **My IBD Card** |
 | [food-drink-log.md](./food-drink-log.md) | Built — run SQL + smoke |

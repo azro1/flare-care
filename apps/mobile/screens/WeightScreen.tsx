@@ -218,7 +218,8 @@ export function WeightScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { fabBottom, fabRight } = useTrackerThumbFabLayout();
+  const tabBarClearance = bottomTabBarHeight(insets.bottom);
+  const { scrollBottomPad } = useTrackerThumbFabLayout(tabBarClearance);
 
   const {
     rows: historyRows,
@@ -263,7 +264,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
     routeName: "Weight",
     itemIds: weightItemIds,
     navigation,
-    headerTitle: "My Weight",
+    headerTitle: "",
     renderIdleHeaderRight: undefined,
   });
 
@@ -346,7 +347,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: showFab ? fabBottom + 80 : Math.max(insets.bottom, 16) + 24 }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: showFab ? scrollBottomPad : Math.max(insets.bottom, 16) + 24 }]}
         >
           <ScreenHeader title="My Weight" />
           {showListLoading ? (
@@ -399,7 +400,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
           )}
         </ScrollView>
 
-        {showFab ? <TrackerThumbFab accessibilityLabel="Log weight" onPress={openNewLog} bottom={fabBottom} right={fabRight} /> : null}
+        {showFab ? <TrackerThumbFab accessibilityLabel="Log weight" onPress={openNewLog} tabBarClearance={tabBarClearance} /> : null}
       </View>
 
       <ConfirmModal

@@ -3,7 +3,7 @@ import React, { useCallback, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { BRIEF_WEEK_PRESETS } from "../lib/appointmentBriefShared";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { useFlareColors } from "../theme";
@@ -44,7 +44,7 @@ export function AppointmentBriefContent() {
         {items.map((item) => (
           <TrayRow
             key={item.id}
-            icon={FLARE_FEATURE_LUCIDE.calendar}
+            icon={FLARE_CHROME_LUCIDE.calendar}
             label={item.label}
             showChevron
             onPress={() => onPressItem(item.id)}

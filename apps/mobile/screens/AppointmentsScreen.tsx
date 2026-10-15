@@ -1,6 +1,6 @@
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
@@ -270,6 +270,7 @@ export function AppointmentSheet({
 export function AppointmentsScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const insets = useSafeAreaInsets();
   const tabBarClearance = bottomTabBarHeight(insets.bottom);
   const { scrollBottomPad } = useTrackerThumbFabLayout(tabBarClearance);
@@ -284,6 +285,15 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
   const [listSelectionMode, setListSelectionMode] = useState(false);
   const [questionsSelectionMode, setQuestionsSelectionMode] = useState(false);
   const openQuestionAddRef = useRef<() => void>(() => {});
+
+  useFocusEffect(
+    useCallback(() => {
+      const tab = route.params?.tab;
+      if (tab === "appointments" || tab === "questions" || tab === "summary") {
+        setActiveTab(tab);
+      }
+    }, [route.params?.tab]),
+  );
   const anySelectionMode = listSelectionMode || questionsSelectionMode;
 
   const closeSheet = useCallback(() => {
@@ -354,7 +364,7 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
             }
           />
 
-          <SegmentedTabs tabs={APPOINTMENTS_HUB_TABS} activeValue={activeTab} onChange={setActiveTab} />
+          <SegmentedTabs tabs={APPOINTMENTS_HUB_TABS} activeValue={activeTab} onChange={setActiveTab} activePrimary />
 
           {activeTab === "appointments" && (
             <AppointmentsListPane
@@ -363,7 +373,7 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
               showFab={false}
               onAddPress={openAdd}
               selectionRouteName="Appointments"
-              headerTitle="Appointments"
+              headerTitle=""
               list={appointmentsList}
               embedded
               onSelectionModeChange={setListSelectionMode}

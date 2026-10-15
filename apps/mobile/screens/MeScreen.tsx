@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.cardTitle,
   },
   profileEmail: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: TYPOGRAPHY.fontSize.md,
     marginTop: SPACING.xs,
   },
   logoutRow: {

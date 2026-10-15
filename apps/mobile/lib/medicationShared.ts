@@ -137,19 +137,37 @@ function reminderMinutes(timeOfDay: string | null | undefined): number | null {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
-/** Next untaken medication that has a reminder. Upcoming time today wins; otherwise the earliest. */
-export function nextReminderMedication(
+/** Clock time for a Still to do row. As needed and a blank time return null. */
+export function medicationClockLabel(timeOfDay: string | null | undefined): string | null {
+  const hm = timeOfDay?.trim().match(/^(\d{2}:\d{2})/)?.[1];
+  if (!hm) return null;
+  const label = formatMedicationReminderTime(hm);
+  return label === "Not set" ? null : label;
+}
+
+export type StillToDoMed =
+  | { kind: "medicine"; med: MedicationRow }
+  | { kind: "count"; count: number };
+
+/** Still to do medicine row. As needed stays off. A time still ahead wins, otherwise the earliest time. No times become a count. */
+export function stillToDoMedication(
   meds: MedicationRow[],
   takenIds: Set<string>,
   now: Date = new Date(),
-): MedicationRow | null {
+): StillToDoMed | null {
+  const untaken = meds.filter(
+    (med) => med.time_of_day?.trim() !== "as-needed" && !takenIds.has(String(med.id)),
+  );
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const due = meds
-    .filter((med) => medicationHasReminder(med) && !takenIds.has(String(med.id)))
+  const timed = untaken
     .map((med) => ({ med, minutes: reminderMinutes(med.time_of_day) }))
     .filter((item): item is { med: MedicationRow; minutes: number } => item.minutes != null)
     .sort((a, b) => a.minutes - b.minutes);
-  return due.find((item) => item.minutes >= nowMinutes)?.med ?? due[0]?.med ?? null;
+  const ahead = timed.find((item) => item.minutes >= nowMinutes);
+  if (ahead) return { kind: "medicine", med: ahead.med };
+  if (timed[0]) return { kind: "medicine", med: timed[0].med };
+  if (untaken.length > 0) return { kind: "count", count: untaken.length };
+  return null;
 }
 
 export function medicationListSubtitle(row: MedicationRow): string {

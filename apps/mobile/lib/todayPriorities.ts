@@ -53,6 +53,14 @@ export function findNearTermAppointment(
   return candidates[0]?.apt ?? null;
 }
 
+/** Today or tomorrow, for the Still to do row. */
+export function nearTermAppointmentWhen(
+  row: AppointmentRow,
+  today: string = todayYmd(),
+): "Today" | "Tomorrow" {
+  return appointmentDateOnly(row) === today ? "Today" : "Tomorrow";
+}
+
 export function buildTodayPriorities(input: {
   todaySummary: DashboardTodaySummary;
   nearAppointment: AppointmentRow | null;

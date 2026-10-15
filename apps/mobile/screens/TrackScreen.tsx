@@ -3,7 +3,7 @@ import { View, StyleSheet, Pressable, Text } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { Card } from "../components/MidnightLagoonCard";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { TileGrid } from "../components/MidnightLagoonTileGrid";
@@ -24,12 +24,12 @@ export function TrackScreen({ user: _user }: TrackScreenProps) {
   const logTiles = [
     { icon: FLARE_FEATURE_LUCIDE.symptoms, label: "Symptoms", onPress: () => navigation.navigate("SymptomLogWizard") },
     { icon: FLARE_FEATURE_LUCIDE.wellbeing, label: "Wellbeing", onPress: () => navigation.navigate("WellbeingWizard") },
+    { icon: FLARE_FEATURE_LUCIDE.meds, label: "Medications", onPress: () => navigation.navigate("MedicationTrackingWizard") },
     { icon: FLARE_FEATURE_LUCIDE.hydration, label: "Hydration", onPress: () => navigation.navigate("Hydration") },
     { icon: FLARE_FEATURE_LUCIDE.bowel, label: "Bowel", onPress: () => navigation.navigate("Bowel") },
     { icon: FLARE_FEATURE_LUCIDE.weight, label: "Weight", onPress: () => navigation.navigate("Weight") },
     { icon: FLARE_FEATURE_LUCIDE.output, label: "Fluid out", onPress: () => navigation.navigate("Output") },
     { icon: FLARE_FEATURE_LUCIDE.intake, label: "Food & drink", onPress: () => navigation.navigate("Intake") },
-    { icon: FLARE_FEATURE_LUCIDE.meds, label: "Medications", onPress: () => navigation.navigate("MedicationTrackingWizard") },
   ];
 
   return (
@@ -59,7 +59,9 @@ export function TrackScreen({ user: _user }: TrackScreenProps) {
         />
 
         <Card>
-          <TileGrid tiles={logTiles} columns={3} plain />
+          <View style={[styles.tray, { backgroundColor: colors.tray }]}>
+            <TileGrid tiles={logTiles} columns={3} plain />
+          </View>
         </Card>
       </ScrollView>
     </View>
@@ -83,5 +85,9 @@ const styles = StyleSheet.create({
   },
   historyButtonText: {
     fontSize: TYPOGRAPHY.fontSize.cardTitle,
+  },
+  tray: {
+    borderRadius: RADIUS.tray,
+    padding: SPACING.sm,
   },
 });

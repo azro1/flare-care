@@ -12,22 +12,25 @@ type SegmentedTabsProps = {
   tabs: SegmentedTab[];
   activeValue: string;
   onChange: (value: string) => void;
+  /** Selected tab uses the button green. Fluid output only. */
+  activePrimary?: boolean;
 };
 
-export function SegmentedTabs({ tabs, activeValue, onChange }: SegmentedTabsProps) {
+export function SegmentedTabs({ tabs, activeValue, onChange, activePrimary = false }: SegmentedTabsProps) {
   const colors = useFlareColors();
 
   return (
-    <View style={[styles.track, { backgroundColor: colors.tray }]}>
+    <View style={[styles.track, { backgroundColor: colors.card }]}>
       {tabs.map((tab) => {
         const isActive = tab.value === activeValue;
+        const useButtonGreen = activePrimary && isActive;
         return (
           <Pressable
             key={tab.value}
             onPress={() => onChange(tab.value)}
             style={({ pressed }) => [
               styles.tab,
-              isActive && { backgroundColor: colors.card },
+              isActive && { backgroundColor: useButtonGreen ? colors.cta : colors.tray },
               { opacity: pressed ? 0.7 : 1 },
             ]}
             accessibilityRole="button"
@@ -37,7 +40,7 @@ export function SegmentedTabs({ tabs, activeValue, onChange }: SegmentedTabsProp
               style={[
                 styles.tabLabel,
                 {
-                  color: isActive ? colors.text : colors.textSecondary,
+                  color: useButtonGreen ? colors.white : isActive ? colors.text : colors.textSecondary,
                   fontFamily: isActive ? TYPOGRAPHY.fontFamily.semibold : TYPOGRAPHY.fontFamily.regular,
                 },
               ]}

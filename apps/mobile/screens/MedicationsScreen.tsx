@@ -29,6 +29,7 @@ import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import { MY_MEDS_ICON } from "../lib/medicationFeatureIcons";
 import { rescheduleLocalRemindersIfGranted } from "../lib/medicationNotifications";
+import { WriggleReminderBell } from "../components/WriggleReminderBell";
 import {
   emptyMedicationFormState,
   formatMedicationReminderTime,
@@ -453,6 +454,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
                   icon={FLARE_FEATURE_LUCIDE.meds}
                   label={`${med.name}${med.dosage ? ` ${med.dosage}` : ""}`}
                   sublabel={medicationListSubtitle(med)}
+                  sublabelLeading={medicationHasReminder(med) ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
                   showChevron
                   onPress={() => navigation.navigate("MedicationDetail", { medicationId: med.id })}
                 />

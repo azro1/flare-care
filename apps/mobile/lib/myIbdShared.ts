@@ -28,25 +28,25 @@ export const MY_IBD_FIELDS: {
   { key: "diagnosed_year", label: "Diagnosed year", placeholder: "e.g. 2019" },
   {
     key: "treatment",
-    label: "Current medications",
+    label: "My meds",
     placeholder: "None in My Meds yet",
     multiline: true,
   },
   {
     key: "team",
-    label: "My IBD team",
+    label: "IBD team",
     placeholder: "Clinic, consultant, or IBD nurse",
     multiline: true,
   },
   {
     key: "history",
-    label: "Important history",
+    label: "History",
     placeholder: "Key events you want to remember",
     multiline: true,
   },
   {
     key: "hcp_notes",
-    label: "Personal notes for healthcare professionals",
+    label: "Notes for clinicians",
     placeholder: "Anything else you want them to know",
     multiline: true,
   },
@@ -134,28 +134,13 @@ export function myIbdFieldIsSaved(value: string): boolean {
   return value.trim().length > 0;
 }
 
-/** How many med names to show on the card before “+ N more”. */
-export const MY_IBD_MEDS_PREVIEW_COUNT = 3;
-
 export type MyIbdMedsPreview = {
   names: string[];
-  moreCount: number;
   total: number;
 };
 
-/** First few My Meds names (no dosage); remainder as moreCount. */
-export function summarizeMyIbdMedications(
-  rows: { name: string }[],
-  previewCount = MY_IBD_MEDS_PREVIEW_COUNT,
-): MyIbdMedsPreview {
+/** Every My Meds name on the card (no dosage). */
+export function summarizeMyIbdMedications(rows: { name: string }[]): MyIbdMedsPreview {
   const names = rows.map((row) => (row.name || "").trim()).filter(Boolean);
-  const total = names.length;
-  if (total <= previewCount) {
-    return { names, moreCount: 0, total };
-  }
-  return {
-    names: names.slice(0, previewCount),
-    moreCount: total - previewCount,
-    total,
-  };
+  return { names, total: names.length };
 }

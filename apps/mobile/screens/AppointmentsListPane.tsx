@@ -166,6 +166,7 @@ export function AppointmentsListPane({
                   icon={FLARE_FEATURE_LUCIDE.appointments}
                   label={row.type?.trim() || "Appointment"}
                   sublabel={sublabel}
+                  labelTrailing={hasReminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
                   showChevron
                   onPress={() => navigation.navigate("AppointmentDetail", { id: String(row.id) })}
                   onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
