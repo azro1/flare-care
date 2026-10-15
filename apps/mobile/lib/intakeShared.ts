@@ -29,6 +29,11 @@ export function normalizeIntakeKind(raw: string | null | undefined): IntakeKind 
   return "food";
 }
 
+/** Food keeps the knife and fork. Drink uses the same cup as hydration. */
+export function intakeKindIcon(kind: string | null | undefined) {
+  return normalizeIntakeKind(kind) === "drink" ? FLARE_FEATURE_LUCIDE.hydration : FLARE_FEATURE_LUCIDE.intake;
+}
+
 export type IntakeRow = {
   id: number;
   user_id: string;

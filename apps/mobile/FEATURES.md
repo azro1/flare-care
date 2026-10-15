@@ -18,11 +18,11 @@ FlareCare is a personal companion for people with Crohn’s or colitis. Track th
 
 [FEATURE] Mood check-in (Today) — Five faces, worst to best. One tap starts today’s wellbeing check-in with that mood already chosen. One check-in a day.
 
-[FEATURE] My meds today (Today) — Shows how many medicines are marked taken today. The tile fills as more are taken.
+[FEATURE] My meds today (Today) — Shows how many medicines are marked taken today. The tile fills as more are taken. Tap opens My meds.
 
-[FEATURE] My hydration today (Today) — Shows cups logged today, out of 6. The tile fills the same way.
+[FEATURE] My hydration today (Today) — Shows cups logged today, out of 6. The tile fills the same way. Tap opens Hydration.
 
-[FEATURE] Still to do (Today) — Short list of what is left today. Shows the next medicine that has a reminder and is not taken yet, with the time. Shows a supply order when it is due today or overdue.
+[FEATURE] Still to do (Today) — Short list of what is left today. Shows the next untaken medicine that still has a time ahead today. If every time has passed, it shows the earliest. If none have a time, it shows how many meds are not taken, for example 3 meds not taken, and that row opens My meds. As needed stays off. Shows a supply order when it is due today or overdue. Shows one appointment today or tomorrow that has not passed yet.
 
 [FEATURE] Log symptoms (Track) — Step-by-step log of how you feel today. One-tap answers move on. Meals and notes wait for Next. Review, then save.
 
@@ -82,8 +82,6 @@ FlareCare is a personal companion for people with Crohn’s or colitis. Track th
 
 Do not put these on LinkedIn. They are not finished.
 
-- Still to do line for an appointment today or tomorrow. The “Clinic tomorrow” row is sample text.
-- Still to do lines for stay hydrated, or check-in not done.
-- The next-appointment card on Care, and the supply rows on that page. Sample text.
+- The supply rows on Care. Sample text.
 
 Not built: symptom questions that change by IBD type. Extra support topics. A “what happens if…?” page. Sign in with Apple.

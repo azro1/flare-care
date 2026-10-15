@@ -54,6 +54,26 @@ export type CareCardName = keyof typeof CARE_CARD_PALETTES;
 /** The Care card on screen. Clay, slate, plum, or olive. */
 export const CARE_CARD_ACTIVE: CareCardName = "clay";
 
+/** Soft moss card. Today check-in. 135° gradient plus a 1px border. */
+const MOSS_CARD = {
+  dark: {
+    start: "#22382B",
+    end: "#18241D",
+    border: "#35523F",
+    text: "#FFFFFF",
+    face: "rgba(255,255,255,0.07)",
+    faceBorder: "transparent",
+  },
+  light: {
+    start: "#E1EEE4",
+    end: "#F4F8F3",
+    border: "#C5DACB",
+    text: "#1F3A2C",
+    face: "#FFFFFF",
+    faceBorder: "#D6E5DA",
+  },
+} as const;
+
 /** Brand primary for custom UI components (action sheets, etc.). */
 export const MOBILE_BRAND_PRIMARY = MIDNIGHT_LAGOON_ACCENT.light.primary;
 
@@ -100,6 +120,18 @@ export type FlareColors = {
   /** Care appointment card. Darker brown than the Today green. */
   careStart: string;
   careEnd: string;
+  /** Appointment detail icon tile. */
+  appointmentIconTile: string;
+  /** My IBD Card medication chips. */
+  ibdMedChipBg: string;
+  ibdMedChipText: string;
+  /** Soft moss card (Today check-in). */
+  mossCardStart: string;
+  mossCardEnd: string;
+  mossCardBorder: string;
+  mossCardText: string;
+  mossCardFace: string;
+  mossCardFaceBorder: string;
   /** Filled primary actions. Same green as the Today hero. Set back to `primary` to restore amber buttons. */
   cta: string;
   link: string;
@@ -148,6 +180,15 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     heroEnd: colors.heroEnd,
     careStart: CARE_CARD_PALETTES[CARE_CARD_ACTIVE][isDark ? "dark" : "light"].start,
     careEnd: CARE_CARD_PALETTES[CARE_CARD_ACTIVE][isDark ? "dark" : "light"].end,
+    appointmentIconTile: isDark ? "#2A2416" : "#F3E3C7",
+    ibdMedChipBg: isDark ? "#22301F" : "#E3EEE6",
+    ibdMedChipText: isDark ? "#CFE3D6" : "#1F4E3A",
+    mossCardStart: MOSS_CARD[isDark ? "dark" : "light"].start,
+    mossCardEnd: MOSS_CARD[isDark ? "dark" : "light"].end,
+    mossCardBorder: MOSS_CARD[isDark ? "dark" : "light"].border,
+    mossCardText: MOSS_CARD[isDark ? "dark" : "light"].text,
+    mossCardFace: MOSS_CARD[isDark ? "dark" : "light"].face,
+    mossCardFaceBorder: MOSS_CARD[isDark ? "dark" : "light"].faceBorder,
     cta: colors.heroStart,
     link: colors.link,
     accent: colors.accent,

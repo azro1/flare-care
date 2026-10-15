@@ -31,6 +31,10 @@ type TrayRowProps = {
   icon?: LucideIcon;
   label: string;
   sublabel?: string;
+  /** Sits in front of the sublabel. Used for the reminder bell. */
+  sublabelLeading?: React.ReactNode;
+  /** Sits after the title on the same row. Used for the reminder bell. */
+  labelTrailing?: React.ReactNode;
   value?: string;
   valueColor?: string;
   showChevron?: boolean;
@@ -43,6 +47,8 @@ type TrayRowProps = {
   bareIcon?: boolean;
   /** Glyph colour. Defaults to the theme primary. The tile wash uses the same colour. */
   iconColor?: string;
+  /** Drop the icon slot so the label sits next to the glyph. */
+  hugIcon?: boolean;
   style?: ViewStyle;
 };
 
@@ -50,6 +56,8 @@ export function TrayRow({
   icon,
   label,
   sublabel,
+  sublabelLeading,
+  labelTrailing,
   value,
   valueColor,
   showChevron,
@@ -59,17 +67,19 @@ export function TrayRow({
   plain,
   bareIcon = true,
   iconColor,
+  hugIcon,
   style,
 }: TrayRowProps) {
   const colors = useFlareColors();
 
   const content = (
     <View style={[styles.trayRow, { backgroundColor: plain ? "transparent" : colors.tray }, style]}>
-      <View style={styles.trayRowLeft}>
+      <View style={[styles.trayRowLeft, hugIcon && styles.trayRowLeftHug]}>
         {icon && (
           <View
             style={[
               styles.iconTile,
+              hugIcon && styles.iconHug,
               bareIcon
                 ? null
                 : {
@@ -83,24 +93,33 @@ export function TrayRow({
           </View>
         )}
         <View style={styles.trayRowLabels}>
-          <Text
-            style={[
-              styles.trayRowLabel,
-              { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
-            ]}
-          >
-            {label}
-          </Text>
-          {sublabel && (
+          <View style={styles.trayRowTitleRow}>
             <Text
               style={[
-                styles.trayRowSublabel,
-                { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                styles.trayRowLabel,
+                { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
               ]}
+              numberOfLines={1}
             >
-              {sublabel}
+              {label}
             </Text>
-          )}
+            {labelTrailing}
+          </View>
+          {sublabel || sublabelLeading ? (
+            <View style={styles.trayRowSublabelRow}>
+              {sublabelLeading}
+              {sublabel ? (
+                <Text
+                  style={[
+                    styles.trayRowSublabel,
+                    { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                  ]}
+                >
+                  {sublabel}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       </View>
       {value || showChevron ? (
@@ -163,6 +182,13 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: SPACING.md,
   },
+  trayRowLeftHug: {
+    gap: SPACING.sm,
+  },
+  iconHug: {
+    width: 18,
+    height: 18,
+  },
   iconTile: {
     width: DIMENSIONS.iconTile,
     height: DIMENSIONS.iconTile,
@@ -173,13 +199,25 @@ const styles = StyleSheet.create({
   trayRowLabels: {
     flex: 1,
   },
+  trayRowTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+  },
   trayRowLabel: {
     fontSize: TYPOGRAPHY.fontSize.md,
     fontWeight: TYPOGRAPHY.fontWeight.medium,
+    flexShrink: 1,
+  },
+  trayRowSublabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+    marginTop: 2,
   },
   trayRowSublabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,
-    marginTop: 2,
+    flexShrink: 1,
   },
   trayRowTrailing: {
     flexDirection: "row",

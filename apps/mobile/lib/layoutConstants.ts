@@ -246,6 +246,37 @@ export const NAV_ROW_CHEVRON_SIZE = FLARE_FONT_SIZE.navTitle;
  * One size so the bar doesn’t mix 20 / 22 / 24 weights.
  */
 export const HEADER_CHROME_ICON_SIZE = 22;
+
+/** Appointment detail mock. Use a shared token instead when one matches. */
+export const APPOINTMENT_DETAIL = {
+  heroPadding: 20,
+  pillPadY: 5,
+  pillPadX: 10,
+  rowPadX: 10,
+  iconBox: 38,
+  iconBoxRadius: 11,
+  iconSize: 19,
+  labelValueGap: 1,
+  notesLabelGap: 6,
+  notesLineHeight: 22.4,
+} as const;
+
+/** My IBD Card mock. Use a shared token instead when one matches. */
+export const MY_IBD_CARD = {
+  subtitleGapTop: 6,
+  heroPadding: 20,
+  heroTitleGapAbove: 6,
+  heroTickInset: 18,
+  heroBlob: 150,
+  heroBlobOffset: -40,
+  sectionHeaderGap: 10,
+  chipPadY: 7,
+  chipPadX: 11,
+  bodyLineHeight: 21.75,
+  notesBorder: 4,
+  tickSize: 20,
+  pencilSize: 16,
+} as const;
 /** Visual width for header edit/delete; keep hitSlop for touch. */
 export const HEADER_ACTION_BTN_WIDTH = 34;
 

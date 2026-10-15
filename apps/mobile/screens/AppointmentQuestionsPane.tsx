@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
 import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
 import { Card } from "../components/MidnightLagoonCard";
+import { InfoHintButton } from "../components/InfoHintButton";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { useDeferredListLoading } from "../lib/useDeferredListLoading";
@@ -177,7 +178,7 @@ export function AppointmentQuestionsPane({
     routeName: selectionRouteName,
     itemIds,
     navigation,
-    headerTitle: "Questions",
+    headerTitle: "",
     renderIdleHeaderRight: headerActive ? renderHint : undefined,
     ownsHeader: headerActive,
   });
@@ -322,7 +323,7 @@ export function AppointmentQuestionsPane({
             return (
               <TrayRow
                 key={row.id}
-                icon={FLARE_FEATURE_LUCIDE.questions}
+                icon={FLARE_CHROME_LUCIDE.help}
                 label={row.body}
                 value={timestamp}
                 showChevron

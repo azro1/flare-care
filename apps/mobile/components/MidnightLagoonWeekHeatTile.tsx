@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, View, Text, StyleSheet, type LayoutChangeEvent } from "react-native";
+import { Animated, Easing, Pressable, View, Text, StyleSheet, type LayoutChangeEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useFlareColors } from "../theme";
 import { RADIUS, SPACING, TYPOGRAPHY, OPACITY, DIMENSIONS } from "../designTokens";
@@ -28,6 +28,7 @@ type FillStatTileProps = {
   /** 0 empty through 1 full. The wash rises from the bottom of the card. */
   ratio: number;
   hue: string;
+  onPress?: () => void;
 };
 
 function withAlpha(hex: string, alpha: number): string {
@@ -38,7 +39,7 @@ function withAlpha(hex: string, alpha: number): string {
   return `${hex}${channel}`;
 }
 
-export function FillStatTile({ label, value, total, caption, ratio, hue }: FillStatTileProps) {
+export function FillStatTile({ label, value, total, caption, ratio, hue, onPress }: FillStatTileProps) {
   const colors = useFlareColors();
   const fill = Math.min(1, Math.max(0, ratio));
   const fillHeight = useRef(new Animated.Value(0)).current;
@@ -77,8 +78,11 @@ export function FillStatTile({ label, value, total, caption, ratio, hue }: FillS
   }, [tileWidth, waveShift]);
 
   return (
-    <View
+    <Pressable
       onLayout={onLayout}
+      onPress={onPress}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={onPress ? `${label}, ${value} of ${total}, ${caption}` : undefined}
       style={[styles.container, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
     >
       <Animated.View
@@ -114,7 +118,7 @@ export function FillStatTile({ label, value, total, caption, ratio, hue }: FillS
           {caption}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
-import { SPACING, OPACITY, DIMENSIONS } from "../designTokens";
+import { SPACING, DIMENSIONS, TYPOGRAPHY } from "../designTokens";
 import { Card } from "../components/MidnightLagoonCard";
 import { HeroCard } from "../components/MidnightLagoonHeroCard";
 import { FillStatTile } from "../components/MidnightLagoonWeekHeatTile";
@@ -15,8 +15,9 @@ import { todayYmd } from "../lib/bowelMovementShared";
 import {
   fetchMedicationsForUser,
   formatMedicationReminderTime,
-  nextReminderMedication,
-  type MedicationRow,
+  medicationClockLabel,
+  stillToDoMedication,
+  type StillToDoMed,
 } from "../lib/medicationShared";
 import { HYDRATION_TARGET } from "../lib/hydrationShared";
 import {
@@ -25,8 +26,13 @@ import {
   supplyDueListLabel,
   type KitListEntry,
 } from "../lib/medicalSuppliesShared";
-import { getTodayWellbeingEntry, type WellbeingScale } from "../lib/wellbeingShared";
-import { formatUkGreetingDate } from "../lib/formatUkDate";
+import {
+  fetchAppointmentsForUser,
+  type AppointmentRow,
+} from "../lib/appointmentShared";
+import { findNearTermAppointment, nearTermAppointmentWhen } from "../lib/todayPriorities";
+import { type WellbeingScale } from "../lib/wellbeingShared";
+import { formatUkCheckInDate } from "../lib/formatUkDate";
 import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -34,19 +40,25 @@ type TodayScreenProps = {
   user: SessionUser;
 };
 
+function nearAppointmentValue(row: AppointmentRow): string {
+  const when = nearTermAppointmentWhen(row);
+  const hm = row.time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
+  const time = hm ? formatMedicationReminderTime(hm) : "";
+  return time && time !== "Not set" ? `${when} · ${time}` : when;
+}
+
 export function TodayScreen({ user }: TodayScreenProps) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
   const insets = useSafeAreaInsets();
 
   const userName = (user.displayName ?? "").trim().split(/\s+/)[0] || "there";
-  const todayDate = formatUkGreetingDate(new Date());
   const [medsTaken, setMedsTaken] = useState(0);
   const [medsTotal, setMedsTotal] = useState(0);
   const [hydration, setHydration] = useState(0);
-  const [checkedIn, setCheckedIn] = useState(false);
-  const [nextMed, setNextMed] = useState<MedicationRow | null>(null);
+  const [stillMed, setStillMed] = useState<StillToDoMed | null>(null);
   const [nextSupply, setNextSupply] = useState<KitListEntry | null>(null);
+  const [nearAppointment, setNearAppointment] = useState<AppointmentRow | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -55,7 +67,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
 
       void (async () => {
         try {
-          const [medsListRes, takenMedsRes, hydrationRes, wellbeingToday, supplyEntries] = await Promise.all([
+          const [medsListRes, takenMedsRes, hydrationRes, supplyEntries, appointmentRows] = await Promise.all([
             fetchMedicationsForUser(user.id),
             supabase
               .from(TABLES.MEDICATION_TAKEN)
@@ -68,8 +80,8 @@ export function TodayScreen({ user }: TodayScreenProps) {
               .eq("user_id", user.id)
               .eq("date", today)
               .maybeSingle(),
-            getTodayWellbeingEntry(user.id, today),
             fetchKitListEntries(user.id),
+            fetchAppointmentsForUser(user.id),
           ]);
 
           if (cancelled) return;
@@ -83,9 +95,9 @@ export function TodayScreen({ user }: TodayScreenProps) {
           setMedsTotal(activeMeds.length);
           setMedsTaken(taken);
           setHydration(hydrationRes.data?.glasses ?? 0);
-          setCheckedIn(wellbeingToday != null);
-          setNextMed(nextReminderMedication(activeMeds, takenSet));
+          setStillMed(stillToDoMedication(activeMeds, takenSet));
           setNextSupply(nextDueSupplyKit(supplyEntries));
+          setNearAppointment(findNearTermAppointment(appointmentRows, today));
         } catch (error) {
           console.error("TodayScreen data fetch failed:", error);
         }
@@ -118,20 +130,33 @@ export function TodayScreen({ user }: TodayScreenProps) {
           { paddingBottom: insets.bottom + 100 },
         ]}
       >
-        <ScreenHeader title={`Hi, ${userName}`} subtitle={todayDate} />
+        <ScreenHeader title={`Hi, ${userName}`} />
 
         <HeroCard
-          title="How are you feeling today?"
-          subtitle={checkedIn ? "Checked in today." : "One tap to check in. Add details if you want."}
-          style={styles.hero}
+          fillStart={colors.mossCardStart}
+          fillEnd={colors.mossCardEnd}
+          style={[styles.hero, { borderColor: colors.mossCardBorder }]}
         >
+          <Text style={[styles.checkInDate, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+            {formatUkCheckInDate()}
+          </Text>
+          <Text style={[styles.checkInQuestion, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+            How are you feeling today?
+          </Text>
           <View style={styles.moodFaces}>
             {moodFaces.map((face, index) => (
               <Pressable
                 key={index}
                 onPress={() => handleMoodPress(index)}
                 accessibilityRole="button"
-                style={[styles.moodFace, { backgroundColor: `rgba(255, 255, 255, ${OPACITY.heroMood})` }]}
+                style={[
+                  styles.moodFace,
+                  {
+                    backgroundColor: colors.mossCardFace,
+                    borderColor: colors.mossCardFaceBorder,
+                    borderWidth: colors.isDark ? 0 : 1,
+                  },
+                ]}
               >
                 <Text style={styles.moodEmoji}>{face}</Text>
               </Pressable>
@@ -147,6 +172,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
             caption="taken today"
             ratio={medsRatio}
             hue={colors.primary}
+            onPress={() => navigation.navigate("Meds")}
           />
           <FillStatTile
             label="My hydration"
@@ -155,38 +181,51 @@ export function TodayScreen({ user }: TodayScreenProps) {
             caption="cups today"
             ratio={hydrationRatio}
             hue={colors.hydration}
+            onPress={() => navigation.navigate("Hydration")}
           />
         </View>
 
-        <SectionLabel style={{ marginTop: 0 }}>Still to do</SectionLabel>
+        {stillMed || nextSupply || nearAppointment ? (
+          <>
+            <SectionLabel style={{ marginTop: 0 }}>Still to do</SectionLabel>
 
-        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-          {nextMed ? (
-            <TrayRow
-              label={`Take ${nextMed.name}`}
-              value={formatMedicationReminderTime(nextMed.time_of_day)}
-              onPress={() => navigation.navigate("MedicationDetail", { medicationId: nextMed.id })}
-            />
-          ) : null}
-          {nextSupply ? (
-            <TrayRow
-              label={nextSupply.kit.name}
-              value={supplyDueListLabel(nextSupply.kit, nextSupply.itemCount)}
-              valueColor={nextSupply.status === "overdue" ? colors.danger : colors.accent}
-              onPress={() =>
-                navigation.navigate("MedicalSupplyOrder", {
-                  kitId: nextSupply.kit.id,
-                  orderName: nextSupply.kit.name,
-                })
-              }
-            />
-          ) : null}
-          <TrayRow
-            label="Clinic tomorrow"
-            value="10:30 am"
-            onPress={() => navigation.navigate("Appointments")}
-          />
-        </Card>
+            <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+              {stillMed?.kind === "medicine" ? (
+                <TrayRow
+                  label={`Take ${stillMed.med.name}`}
+                  value={medicationClockLabel(stillMed.med.time_of_day) ?? undefined}
+                  onPress={() => navigation.navigate("MedicationDetail", { medicationId: stillMed.med.id })}
+                />
+              ) : null}
+              {stillMed?.kind === "count" ? (
+                <TrayRow
+                  label={stillMed.count === 1 ? "1 med not taken" : `${stillMed.count} meds not taken`}
+                  onPress={() => navigation.navigate("Meds")}
+                />
+              ) : null}
+              {nextSupply ? (
+                <TrayRow
+                  label={nextSupply.kit.name}
+                  value={supplyDueListLabel(nextSupply.kit, nextSupply.itemCount)}
+                  valueColor={nextSupply.status === "overdue" ? colors.danger : colors.accent}
+                  onPress={() =>
+                    navigation.navigate("MedicalSupplyOrder", {
+                      kitId: nextSupply.kit.id,
+                      orderName: nextSupply.kit.name,
+                    })
+                  }
+                />
+              ) : null}
+              {nearAppointment ? (
+                <TrayRow
+                  label={nearAppointment.type?.trim() || "Appointment"}
+                  value={nearAppointmentValue(nearAppointment)}
+                  onPress={() => navigation.navigate("AppointmentDetail", { id: String(nearAppointment.id) })}
+                />
+              ) : null}
+            </Card>
+          </>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -194,7 +233,19 @@ export function TodayScreen({ user }: TodayScreenProps) {
 
 const styles = StyleSheet.create({
   hero: {
+    marginTop: 0,
     marginBottom: SPACING.screen,
+    borderWidth: 1,
+  },
+  checkInDate: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.08,
+    opacity: 0.8,
+    marginBottom: 6,
+  },
+  checkInQuestion: {
+    fontSize: TYPOGRAPHY.fontSize.heroTitle,
+    marginBottom: SPACING.card,
   },
   statRings: {
     flexDirection: "row",

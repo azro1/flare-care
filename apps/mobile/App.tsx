@@ -193,6 +193,7 @@ import { NewsFeedCard, newsFeedListStyles } from "./components/NewsFeed";
 import { formatAddedAtHeader } from "./lib/logDisplay";
 import { useWizardLogHistory } from "./lib/wizardLogHistory";
 import { openAppNotificationSettings } from "./lib/openAppNotificationSettings";
+import { hydrateCareCardCache } from "./lib/careCardCache";
 import {
   clearCachedReminderStatus,
   getCachedReminderStatus,
@@ -4165,17 +4166,7 @@ function AccountSecurityScreen({
             <View style={styles.settingRow}>
               <View style={styles.settingTextCol}>
                 <View style={styles.settingTitleRow}>
-                  <View
-                    style={[
-                      styles.securityIconWell,
-                      {
-                        backgroundColor:
-                          c.primary + Math.round(OPACITY.iconTile * 255).toString(16).padStart(2, "0"),
-                      },
-                    ]}
-                  >
-                    <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.fingerprint} size={18} color={c.primary} />
-                  </View>
+                  <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.fingerprint} size={18} color={c.primary} />
                   <Text style={[styles.settingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
                     {unlockTitle}
                   </Text>
@@ -4203,7 +4194,7 @@ function AccountSecurityScreen({
           <TrayRow
             icon={FLARE_CHROME_LUCIDE.delete}
             iconColor={c.destructiveFill}
-            bareIcon={false}
+            hugIcon
             label="Delete account"
             onPress={() => setDeleteAccountConfirmOpen(true)}
           />
@@ -4396,7 +4387,7 @@ function SettingsScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.settingHint, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  Get reminders and updates from FlareCare.
+                  Get reminders and updates.
                 </Text>
               </View>
               <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
@@ -4911,19 +4902,19 @@ function AppTabs({
       Hydration: "My Hydration",
       Meds: "My Meds",
       MedicationDetail: "Medication",
-      Bowel: "Bowel Movements",
+      Bowel: "",
       Wellbeing: "Wellbeing Logs",
       WellbeingLogDetail: "Log",
       BowelLogDetail: "Bowel Log",
       BristolGuide: "Bristol Stool Chart",
-      Weight: "My Weight",
+      Weight: "",
       WeightLogDetail: "Weight Log",
-      Output: "Fluid Output",
+      Output: "",
       OutputLogDetail: "Fluid Output log",
-      Intake: "Food & Drink",
+      Intake: "",
       IntakeLogDetail: "Food & Drink",
-      Appointments: "Appointments",
-      AppointmentsPast: "Past Appointments",
+      Appointments: "",
+      AppointmentsPast: "",
       AppointmentDetail: "Appointment",
       AppointmentBrief: "Appointment Summary",
       AppointmentBriefCustomRange: "Custom Range",
@@ -5073,7 +5064,10 @@ function AppTabs({
       headerStyle: { backgroundColor: colors.screen },
       headerTitleStyle: {
         fontFamily: FLARE_FONT_FAMILY.bold,
-        fontSize: FLARE_FONT_SIZE.navTitle,
+        fontSize:
+          route.name === "AppointmentDetail" || route.name === "MedicationDetail"
+            ? FLARE_FONT_SIZE.sectionTitle
+            : FLARE_FONT_SIZE.navTitle,
         color: colors.text,
       },
       headerTintColor: colors.textMuted,
@@ -5300,6 +5294,7 @@ function AppRoot() {
       if (sessionUser) {
         // Cold start with a restored session: decide the lock here (the one place we auto-lock on
         // launch). Reopening the app shows the lock screen; fresh in-app logins never do.
+        await hydrateCareCardCache(sessionUser.id);
         const snap = await loadBioLockSnapshot();
         const on = snap.enabled;
         setBioLabel(snap.label);
@@ -5316,13 +5311,14 @@ function AppRoot() {
     };
     bootstrap();
 
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data } = supabase.auth.onAuthStateChange(async (_event, session) => {
       const next = session?.user;
       if (next) {
         setSignOutNotice(null);
         // AuthScreen owns setUser during OTP/Google handoff — applying the session here first
         // forced a splash frame (pending still null) before welcome.
         if (authSessionHandoffRef.current) return;
+        await hydrateCareCardCache(next.id);
         // Do not touch newUserIntroPending here. Google OAuth often fires SIGNED_IN during
         // exchangeCodeForSession *before* AuthScreen.onSignedIn; if we null pending after the
         // user.id effect already resolved to false, splash sticks forever (effect won't re-run).
@@ -5483,6 +5479,7 @@ function AppRoot() {
     setSignOutNotice(null);
     const { data } = await supabase.auth.getSession();
     const sessionUser = data.session?.user;
+    if (sessionUser) await hydrateCareCardCache(sessionUser.id);
     setUser(sessionUser ? sessionUserFromSupabaseAuthUser(sessionUser) : null);
   }, []);
 
@@ -5614,8 +5611,10 @@ function AppRoot() {
               setPostSignInSplash(true);
             }
           }
-          setUser(next);
-          authSessionHandoffRef.current = false;
+          void hydrateCareCardCache(next.id).finally(() => {
+            setUser(next);
+            authSessionHandoffRef.current = false;
+          });
         }}
         onAuthBusy={setAuthBusy}
       />
@@ -6187,8 +6186,8 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
   },
   accountIdentityTextCol: { flex: 1, minWidth: 0 },
-  accountFirstName: { fontSize: 14, fontFamily: "Outfit_500Medium" },
-  accountEmailLine: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Outfit_400Regular", marginTop: 3 },
+  accountFirstName: { fontSize: TYPOGRAPHY.fontSize.cardTitle, fontFamily: "Outfit_500Medium" },
+  accountEmailLine: { fontSize: TYPOGRAPHY.fontSize.md, fontFamily: "Outfit_400Regular", marginTop: 3 },
   accountMemberSince: { fontSize: 13, fontFamily: "Outfit_400Regular", marginTop: 6 },
   accountNavRow: {
     flexDirection: "row",
@@ -6488,18 +6487,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.md,
-    paddingVertical: SPACING.md,
   },
   settingTextCol: {
     flex: 1,
     gap: SPACING.xs,
-  },
-  securityIconWell: {
-    width: DIMENSIONS.iconTile,
-    height: DIMENSIONS.iconTile,
-    borderRadius: RADIUS.iconTile,
-    alignItems: "center",
-    justifyContent: "center",
   },
   settingTitleRow: {
     flexDirection: "row",

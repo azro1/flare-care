@@ -21,7 +21,8 @@ export function TileGrid({ tiles, columns = 3, plain = false }: TileGridProps) {
   const colors = useFlareColors();
   const { width: windowWidth } = useWindowDimensions();
   const estimatedWidth = Math.floor(
-    (windowWidth - SPACING.screen * 2 - SPACING.lg * 2 - 2 - SPACING.sm * (columns - 1)) / columns,
+    (windowWidth - SPACING.screen * 2 - SPACING.lg * 2 - SPACING.sm * 2 - 2 - SPACING.sm * (columns - 1)) /
+      columns,
   );
   const [tileWidth, setTileWidth] = useState(estimatedWidth);
 

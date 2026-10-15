@@ -20,8 +20,8 @@ import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BowelReturnParams, BristolGuideParams } from "./BristolGuideScreen";
 import { Card } from "../components/MidnightLagoonCard";
-import { TrayRow } from "../components/MidnightLagoonTray";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
+import { TrayRow } from "../components/MidnightLagoonTray";
 import { FLARE_BUTTON_BORDER_RADIUS, FLARE_BUTTON_MIN_HEIGHT, FLARE_BUTTON_PADDING_H, PrimaryButton, SecondaryButton } from "../components/FlareButton";
 import { FLARE_INPUT_BORDER_RADIUS, flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
@@ -479,7 +479,7 @@ export function BowelScreen({ user }: { user: SessionUser }) {
     routeName: "Bowel",
     itemIds: bowelItemIds,
     navigation,
-    headerTitle: "Bowel Movements",
+    headerTitle: "",
     renderIdleHeaderRight: renderBowelHint,
   });
 
@@ -659,8 +659,7 @@ export function BowelScreen({ user }: { user: SessionUser }) {
           <TrackerThumbFab
             accessibilityLabel="Log bowel movement"
             onPress={openNewLog}
-            bottom={tabBarClearance + 16}
-            right={16}
+            tabBarClearance={tabBarClearance}
           />
         ) : null}
       </View>

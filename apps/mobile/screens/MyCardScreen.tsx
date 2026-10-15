@@ -1,7 +1,7 @@
 /**
  * My Card — personal notes the user chooses to share.
- * Per-field input morphs to saved text + check after Save (Google-style).
- * Current medications: read-only preview from My Meds (names + “+ N more”).
+ * Tap a card to edit it in place. Only one card is open at a time.
+ * Current medications are a read-only preview from My Meds.
  * Not a medical record / official ID / access card.
  */
 import React, { useCallback, useEffect, useState } from "react";
@@ -11,35 +11,24 @@ import {
   Keyboard,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView } from "../lib/scrollViews";
 import { Card } from "../components/MidnightLagoonCard";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
-import {
-  CARD_INNER_PADDING,
-  CARD_SECTION_INNER_GAP,
-  FLARE_FONT_SIZE,
-  FLARE_LINE_HEIGHT,
-  INSTRUCTION_CARD_RADIUS,
-  SCREEN_EDGE_PADDING,
-  TRAY_ROW_PADDING_H,
-  TRAY_ROW_PADDING_Y,
-  bottomTabBarScrollInset,
-} from "../lib/layoutConstants";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
+import { FLARE_FONT_SIZE, MY_IBD_CARD, bottomTabBarScrollInset } from "../lib/layoutConstants";
 import { fetchMedicationsForUser } from "../lib/medicationShared";
 import {
   emptyMyIbdProfile,
   loadMyIbdProfile,
-  MY_IBD_FIELD_MAX,
   MY_IBD_FIELDS,
+  MY_IBD_FIELD_MAX,
   myIbdFieldIsSaved,
   saveMyIbdField,
   summarizeMyIbdMedications,
@@ -53,19 +42,35 @@ type Props = {
   userId: string;
 };
 
-const EMPTY_MEDS: MyIbdMedsPreview = { names: [], moreCount: 0, total: 0 };
+type EditableKey = "condition" | "team" | "history" | "hcp_notes";
+
+const EMPTY_MEDS: MyIbdMedsPreview = { names: [], total: 0 };
+
+const ADD_LABEL: Record<EditableKey, string> = {
+  condition: "+ Add your condition",
+  team: "+ Add your IBD team",
+  history: "+ Add important history",
+  hcp_notes: "+ Add personal notes",
+};
+
+const SECTION_LABEL: Record<Exclude<EditableKey, "condition">, string> = {
+  team: "IBD team",
+  history: "History",
+  hcp_notes: "Notes for clinicians",
+};
 
 export function MyCardScreen({ userId }: Props) {
   const c = useFlareColors();
+  const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const bottomScrollInset = bottomTabBarScrollInset(insets.bottom);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<MyIbdProfile>(() => emptyMyIbdProfile());
   const [medsPreview, setMedsPreview] = useState<MyIbdMedsPreview>(EMPTY_MEDS);
-  /** Which field is in edit mode (null = none editing; saved fields show as locked). */
-  const [editingKey, setEditingKey] = useState<MyIbdFieldKey | null>(null);
+  const [editingKey, setEditingKey] = useState<EditableKey | null>(null);
   const [draft, setDraft] = useState("");
-  const [savingKey, setSavingKey] = useState<MyIbdFieldKey | null>(null);
+  const [draftYear, setDraftYear] = useState("");
+  const [saving, setSaving] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const refresh = useCallback(async () => {
@@ -102,30 +107,42 @@ export function MyCardScreen({ userId }: Props) {
     };
   }, []);
 
-  const beginEdit = (key: MyIbdFieldKey) => {
-    if (key === "treatment") return;
+  const beginEdit = (key: EditableKey) => {
     setEditingKey(key);
+    if (key === "condition") {
+      setDraft(profile.condition);
+      setDraftYear(profile.diagnosed_year);
+      return;
+    }
     setDraft(profile[key]);
+    setDraftYear("");
   };
 
   const cancelEdit = () => {
     setEditingKey(null);
     setDraft("");
+    setDraftYear("");
   };
 
-  const commitField = async (key: MyIbdFieldKey) => {
-    if (key === "treatment") return;
-    if (savingKey) return;
-    setSavingKey(key);
+  const commitField = async (key: EditableKey) => {
+    if (saving) return;
+    setSaving(true);
     try {
-      const next = await saveMyIbdField(userId, key, draft, profile);
-      setProfile(next);
+      if (key === "condition") {
+        const withCondition = await saveMyIbdField(userId, "condition", draft, profile);
+        const next = await saveMyIbdField(userId, "diagnosed_year", draftYear, withCondition);
+        setProfile(next);
+      } else {
+        const next = await saveMyIbdField(userId, key, draft, profile);
+        setProfile(next);
+      }
       setEditingKey(null);
       setDraft("");
+      setDraftYear("");
     } catch {
       Alert.alert("Couldn't save", "Check your connection and try again.");
     } finally {
-      setSavingKey(null);
+      setSaving(false);
     }
   };
 
@@ -137,9 +154,11 @@ export function MyCardScreen({ userId }: Props) {
     );
   }
 
-  const padBottom =
-    keyboardHeight > 0 ? keyboardHeight + SPACING.lg : bottomScrollInset + 24;
+  const padBottom = keyboardHeight > 0 ? keyboardHeight + SPACING.lg : bottomScrollInset + 24;
   const hasMeds = medsPreview.total > 0;
+  const conditionSaved = myIbdFieldIsSaved(profile.condition) || myIbdFieldIsSaved(profile.diagnosed_year);
+  const canSaveCondition = draft.trim().length > 0;
+  const canSaveDraft = draft.trim().length > 0;
 
   return (
     <ScrollView
@@ -148,153 +167,270 @@ export function MyCardScreen({ userId }: Props) {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
     >
-      <ScreenHeader title="My Card" />
-      
-      <Card style={styles.shellCard}>
-        <Text style={[styles.lead, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>My IBD Card</Text>
-        <Text style={[styles.support, { color: c.textMuted, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-          A personal card containing key information about you and your condition.
-        </Text>
-        <View style={[styles.tray, { backgroundColor: c.surfaceSubtle }]}>
-          {MY_IBD_FIELDS.map((field, index) => {
-            const fromMyMeds = field.key === "treatment";
-            const saved = fromMyMeds ? hasMeds : myIbdFieldIsSaved(profile[field.key]);
-            const isEditing = !fromMyMeds && editingKey === field.key;
-            const showBorder = index < MY_IBD_FIELDS.length - 1;
-            const borderStyle = showBorder
-              ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder }
-              : null;
+      <Text style={[styles.subtitle, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+        Key information about you and your condition.
+      </Text>
 
-            if (fromMyMeds) {
-              return (
-                <View key={field.key} style={[styles.savedRow, borderStyle]}>
-                  <View style={styles.savedTextCol}>
-                    <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{field.label}</Text>
-                    {hasMeds ? (
-                      <>
-                        {medsPreview.names.map((name, i) => (
-                          <Text key={`${name}-${i}`} style={[styles.savedValue, { color: c.text }]}>
-                            {name}
-                          </Text>
-                        ))}
-                        {medsPreview.moreCount > 0 ? (
-                          <Text style={[styles.moreMeds, { color: c.textMuted }]}>
-                            + {medsPreview.moreCount} more
-                          </Text>
-                        ) : null}
-                      </>
-                    ) : (
-                      <Text style={[styles.addHint, { color: c.textMuted }]}>{field.placeholder}</Text>
-                    )}
-                  </View>
-                  {hasMeds ? (
-                    <FlareLucideIcon
-                      icon={FLARE_CHROME_LUCIDE.checkCircle}
-                      size={22}
-                      color={c.primary}
-                    />
-                  ) : null}
-                </View>
-              );
-            }
+      {editingKey === "condition" ? (
+        <Card style={styles.sectionCard}>
+          <Text style={[styles.sectionLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+            Condition
+          </Text>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="e.g. Crohn’s disease"
+            placeholderTextColor={c.textMuted}
+            maxLength={MY_IBD_FIELD_MAX.condition}
+            autoFocus
+            editable={!saving}
+            style={[styles.input, { color: c.text, backgroundColor: c.inputBg }]}
+          />
+          <Text style={[styles.editFieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+            Diagnosed year
+          </Text>
+          <TextInput
+            value={draftYear}
+            onChangeText={setDraftYear}
+            placeholder="e.g. 2019"
+            placeholderTextColor={c.textMuted}
+            maxLength={MY_IBD_FIELD_MAX.diagnosed_year}
+            editable={!saving}
+            style={[styles.input, { color: c.text, backgroundColor: c.inputBg }]}
+          />
+          <EditActions
+            busy={saving}
+            canSave={canSaveCondition}
+            onSave={() => void commitField("condition")}
+            onCancel={cancelEdit}
+            saveColor={c.primary}
+            cancelColor={c.textSecondary}
+          />
+        </Card>
+      ) : conditionSaved ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Edit condition" onPress={() => beginEdit("condition")}>
+          <Card style={styles.sectionCard}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionLabel, styles.sectionLabelFlex, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+                Condition
+              </Text>
+              <View style={styles.tickRow}>
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={MY_IBD_CARD.pencilSize} color={c.primary} />
+              </View>
+            </View>
+            <Text style={[styles.heroTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+              {profile.condition.trim() || "Condition"}
+            </Text>
+            {profile.diagnosed_year.trim() ? (
+              <Text style={[styles.heroYear, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                Diagnosed {profile.diagnosed_year.trim()}
+              </Text>
+            ) : null}
+          </Card>
+        </Pressable>
+      ) : (
+        <EmptyCard label={ADD_LABEL.condition} onPress={() => beginEdit("condition")} />
+      )}
 
-            if (isEditing) {
-              const busy = savingKey === field.key;
-              return (
-                <View key={field.key} style={[styles.fieldBlock, borderStyle]}>
-                  <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{field.label}</Text>
-                  <View style={styles.inputRow}>
-                    <TextInput
-                      value={draft}
-                      onChangeText={setDraft}
-                      placeholder={field.placeholder}
-                      placeholderTextColor={c.textMuted}
-                      maxLength={MY_IBD_FIELD_MAX[field.key]}
-                      multiline={!!field.multiline}
-                      autoFocus
-                      editable={!busy}
-                      style={[
-                        styles.input,
-                        field.multiline ? styles.inputMultiline : null,
-                        {
-                          color: c.text,
-                          borderColor: c.cardBorder,
-                          backgroundColor: c.card,
-                        },
-                      ]}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Save ${field.label}`}
-                      disabled={busy || !draft.trim()}
-                      onPress={() => void commitField(field.key)}
-                      hitSlop={8}
-                      style={styles.saveHit}
-                    >
-                      <Text
-                        style={[
-                          styles.saveLabel,
-                          { color: busy || !draft.trim() ? c.textMuted : c.primary },
-                        ]}
-                      >
-                        {busy ? "…" : "Save"}
-                      </Text>
-                    </Pressable>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Cancel"
-                    onPress={cancelEdit}
-                    hitSlop={8}
-                    style={styles.cancelHit}
-                  >
-                    <Text style={[styles.cancelLabel, { color: c.textMuted }]}>Cancel</Text>
-                  </Pressable>
-                </View>
-              );
-            }
-
-            if (!saved) {
-              return (
-                <Pressable
-                  key={field.key}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Add ${field.label}`}
-                  onPress={() => beginEdit(field.key)}
-                  style={[styles.savedRow, borderStyle]}
-                >
-                  <View style={styles.savedTextCol}>
-                    <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{field.label}</Text>
-                    <Text style={[styles.addHint, { color: c.textMuted }]}>{field.placeholder}</Text>
-                  </View>
-                  <Text style={[styles.addAction, { color: c.primary }]}>Add</Text>
-                </Pressable>
-              );
-            }
-
-            return (
-              <Pressable
-                key={field.key}
-                accessibilityRole="button"
-                accessibilityLabel={`${field.label}: ${profile[field.key]}. Tap to edit`}
-                onPress={() => beginEdit(field.key)}
-                style={[styles.savedRow, borderStyle]}
-              >
-                <View style={styles.savedTextCol}>
-                  <Text style={[styles.fieldLabel, { color: c.textMuted }]}>{field.label}</Text>
-                  <Text style={[styles.savedValue, { color: c.text }]}>{profile[field.key]}</Text>
-                </View>
-                <FlareLucideIcon
-                  icon={FLARE_CHROME_LUCIDE.checkCircle}
-                  size={22}
-                  color={c.primary}
-                />
-              </Pressable>
-            );
-          })}
+      <Card style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionLabel, styles.sectionLabelFlex, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+            My meds
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Manage in My Meds"
+            onPress={() => navigation.navigate("Meds")}
+            hitSlop={8}
+          >
+            <Text style={[styles.manageMedsText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+              Manage
+            </Text>
+          </Pressable>
         </View>
+        {hasMeds ? (
+          <View style={styles.chips}>
+            {medsPreview.names.map((name, index) => (
+              <View key={`${name}-${index}`} style={[styles.chip, { backgroundColor: c.ibdMedChipBg }]}>
+                <Text style={[styles.chipText, { color: c.ibdMedChipText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+                  {name}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={[styles.emptyMeds, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            No meds added yet
+          </Text>
+        )}
       </Card>
+
+      <SectionBlock
+        fieldKey="team"
+        saved={myIbdFieldIsSaved(profile.team)}
+        value={profile.team}
+        editing={editingKey === "team"}
+        draft={draft}
+        saving={saving}
+        canSave={canSaveDraft}
+        onChangeDraft={setDraft}
+        onEdit={() => beginEdit("team")}
+        onSave={() => void commitField("team")}
+        onCancel={cancelEdit}
+      />
+      <SectionBlock
+        fieldKey="history"
+        saved={myIbdFieldIsSaved(profile.history)}
+        value={profile.history}
+        editing={editingKey === "history"}
+        draft={draft}
+        saving={saving}
+        canSave={canSaveDraft}
+        onChangeDraft={setDraft}
+        onEdit={() => beginEdit("history")}
+        onSave={() => void commitField("history")}
+        onCancel={cancelEdit}
+      />
+      <SectionBlock
+        fieldKey="hcp_notes"
+        saved={myIbdFieldIsSaved(profile.hcp_notes)}
+        value={profile.hcp_notes}
+        editing={editingKey === "hcp_notes"}
+        draft={draft}
+        saving={saving}
+        canSave={canSaveDraft}
+        onChangeDraft={setDraft}
+        onEdit={() => beginEdit("hcp_notes")}
+        onSave={() => void commitField("hcp_notes")}
+        onCancel={cancelEdit}
+        accent
+      />
     </ScrollView>
+  );
+}
+
+function EmptyCard({ label, onPress, accent }: { label: string; onPress: () => void; accent?: boolean }) {
+  const c = useFlareColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.emptyCard, { borderColor: c.cardBorder }, accent ? [styles.notesAccent, { borderLeftColor: c.primary }] : null]}
+    >
+      <Text style={[styles.emptyLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function EditActions({
+  busy,
+  canSave,
+  onSave,
+  onCancel,
+  saveColor,
+  cancelColor,
+}: {
+  busy: boolean;
+  canSave: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+  saveColor: string;
+  cancelColor: string;
+}) {
+  return (
+    <View style={styles.editActions}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Save" disabled={busy || !canSave} onPress={onSave} hitSlop={8}>
+        <Text style={[styles.actionLabel, { color: busy || !canSave ? cancelColor : saveColor, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+          {busy ? "Saving…" : "Save"}
+        </Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={onCancel} hitSlop={8}>
+        <Text style={[styles.actionLabel, { color: cancelColor, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Cancel</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function SectionBlock({
+  fieldKey,
+  saved,
+  value,
+  editing,
+  draft,
+  saving,
+  canSave,
+  onChangeDraft,
+  onEdit,
+  onSave,
+  onCancel,
+  accent,
+}: {
+  fieldKey: Exclude<EditableKey, "condition">;
+  saved: boolean;
+  value: string;
+  editing: boolean;
+  draft: string;
+  saving: boolean;
+  canSave: boolean;
+  onChangeDraft: (value: string) => void;
+  onEdit: () => void;
+  onSave: () => void;
+  onCancel: () => void;
+  accent?: boolean;
+}) {
+  const c = useFlareColors();
+  const label = SECTION_LABEL[fieldKey];
+  const accentStyle = accent ? [styles.notesAccent, { borderLeftColor: c.primary }] : null;
+
+  if (!saved && !editing) {
+    return <EmptyCard label={ADD_LABEL[fieldKey]} onPress={onEdit} accent={accent} />;
+  }
+
+  if (editing) {
+    return (
+      <Card style={[styles.sectionCard, accentStyle]}>
+        <Text style={[styles.sectionLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{label}</Text>
+        <TextInput
+          value={draft}
+          onChangeText={onChangeDraft}
+          placeholder={MY_IBD_FIELDS.find((field) => field.key === fieldKey)?.placeholder}
+          placeholderTextColor={c.textMuted}
+          maxLength={MY_IBD_FIELD_MAX[fieldKey]}
+          multiline
+          autoFocus
+          editable={!saving}
+          style={[styles.input, styles.inputMultiline, { color: c.text, backgroundColor: c.inputBg }]}
+        />
+        <EditActions
+          busy={saving}
+          canSave={canSave}
+          onSave={onSave}
+          onCancel={onCancel}
+          saveColor={c.primary}
+          cancelColor={c.textSecondary}
+        />
+      </Card>
+    );
+  }
+
+  const bodyStyle = fieldKey === "team" ? styles.teamValue : styles.bodyValue;
+  const bodyFamily = fieldKey === "team" ? TYPOGRAPHY.fontFamily.semibold : TYPOGRAPHY.fontFamily.regular;
+
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}. Tap to edit`} onPress={onEdit}>
+      <Card style={[styles.sectionCard, accentStyle]}>
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionLabel, styles.sectionLabelFlex, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+            {label}
+          </Text>
+          <View style={styles.tickRow}>
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={MY_IBD_CARD.pencilSize} color={c.primary} />
+          </View>
+        </View>
+        <Text style={[bodyStyle, { color: c.text, fontFamily: bodyFamily }]}>{value}</Text>
+      </Card>
+    </Pressable>
   );
 }
 
@@ -302,103 +438,109 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
   content: {
-    paddingHorizontal: SCREEN_EDGE_PADDING,
-    paddingTop: 8,
-    gap: 14,
+    paddingHorizontal: SPACING.screen,
+    paddingTop: MY_IBD_CARD.subtitleGapTop,
   },
-  shellCard: {
-    padding: CARD_INNER_PADDING,
-    gap: CARD_SECTION_INNER_GAP,
-    marginBottom: 0,
-  },
-  lead: {
-    fontSize: FLARE_FONT_SIZE.navTitle,
-    lineHeight: FLARE_LINE_HEIGHT.navTitle,
-    fontFamily: TYPOGRAPHY.fontFamily.bold,
-  },
-  support: {
+  subtitle: {
     fontSize: TYPOGRAPHY.fontSize.sm,
-    lineHeight: 20,
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    textAlign: "center",
+    marginBottom: SPACING.lg,
+  },
+  heroTitle: {
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
     marginBottom: SPACING.xxs,
   },
-  tray: {
-    borderRadius: INSTRUCTION_CARD_RADIUS - 2,
-    overflow: "hidden",
+  heroYear: {
+    fontSize: FLARE_FONT_SIZE.body,
   },
-  fieldBlock: {
-    paddingHorizontal: TRAY_ROW_PADDING_H,
-    paddingVertical: TRAY_ROW_PADDING_Y,
-    gap: 8,
+  sectionCard: {
+    padding: SPACING.lg,
+    marginBottom: SPACING.md,
   },
-  fieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    lineHeight: 18,
-    fontFamily: TYPOGRAPHY.fontFamily.medium,
-  },
-  inputRow: {
+  sectionHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
+    justifyContent: "space-between",
+    gap: SPACING.sm,
+    marginBottom: MY_IBD_CARD.sectionHeaderGap,
+  },
+  sectionLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.06,
+    textTransform: "uppercase",
+  },
+  sectionLabelFlex: {
+    flex: 1,
+  },
+  tickRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  chips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: SPACING.sm,
+  },
+  chip: {
+    borderRadius: RADIUS.heroButton,
+    paddingVertical: MY_IBD_CARD.chipPadY,
+    paddingHorizontal: MY_IBD_CARD.chipPadX,
+  },
+  emptyMeds: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+  },
+  manageMedsText: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+  },
+  chipText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+  },
+  teamValue: {
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+  },
+  bodyValue: {
+    fontSize: FLARE_FONT_SIZE.subhead,
+    lineHeight: MY_IBD_CARD.bodyLineHeight,
+  },
+  notesAccent: {
+    borderLeftWidth: MY_IBD_CARD.notesBorder,
+  },
+  emptyCard: {
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderRadius: RADIUS.card,
+    padding: SPACING.lg,
+    marginBottom: SPACING.md,
+  },
+  emptyLabel: {
+    fontSize: TYPOGRAPHY.fontSize.md,
   },
   input: {
-    flex: 1,
-    minWidth: 0,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: RADIUS.heroButton,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
     fontSize: TYPOGRAPHY.fontSize.md,
     fontFamily: TYPOGRAPHY.fontFamily.regular,
+    marginTop: SPACING.sm,
   },
   inputMultiline: {
     minHeight: 72,
     textAlignVertical: "top",
   },
-  saveHit: {
-    paddingTop: 10,
-    flexShrink: 0,
+  editFieldLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.08,
+    textTransform: "uppercase",
+    marginTop: SPACING.md,
   },
-  saveLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md, fontFamily: TYPOGRAPHY.fontFamily.regular,
-  },
-  cancelHit: {
-    alignSelf: "flex-start",
-    paddingVertical: 2,
-  },
-  cancelLabel: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    fontFamily: TYPOGRAPHY.fontFamily.medium,
-  },
-  savedRow: {
+  editActions: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    paddingHorizontal: TRAY_ROW_PADDING_H,
-    paddingVertical: TRAY_ROW_PADDING_Y,
+    alignItems: "center",
+    gap: SPACING.lg,
+    marginTop: SPACING.md,
   },
-  savedTextCol: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  savedValue: {
+  actionLabel: {
     fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
-    fontFamily: TYPOGRAPHY.fontFamily.medium,
-  },
-  moreMeds: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
-  },
-  addHint: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
-  },
-  addAction: {
-    fontSize: TYPOGRAPHY.fontSize.md, fontFamily: TYPOGRAPHY.fontFamily.regular,
-    marginTop: 14,
   },
 });

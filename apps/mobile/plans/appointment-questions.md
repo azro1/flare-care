@@ -43,3 +43,24 @@ Capture thoughts **in the moment**, so they show up when the appointment actuall
 
 - Surface open questions in Appointment Brief / prep.
 - Optional “asked” / done state after the visit.
+
+---
+
+## Upcoming — questions linked to an appointment
+
+**Status:** Not started. Own branch. Do not build on the current redesign branch.
+
+**Verdict:** Questions belong to an appointment. The Questions list still shows them all, grouped by appointment.
+
+### How it works
+
+1. **Appointments.** The user adds an upcoming appointment.
+2. **Questions.** They open that appointment and add questions for it.
+3. **Viewing questions.** Questions shows appointments, with that appointment’s questions under each one. They do not have to open each appointment to find them.
+4. **No appointments yet.** A clear prompt to add an appointment before creating appointment-specific questions.
+
+User-authored notes only. Not advice from the app.
+
+### Not in this
+
+Jotting a question before an appointment exists. That can be a separate feature later, so the core flow stays simple.

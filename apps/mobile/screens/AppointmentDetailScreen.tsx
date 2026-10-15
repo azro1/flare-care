@@ -1,5 +1,6 @@
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+import type { LucideIcon } from "lucide-react-native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../components/FlareAlertHost";
@@ -7,12 +8,10 @@ import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { Card } from "../components/MidnightLagoonCard";
-import { TrayRow } from "../components/MidnightLagoonTray";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
+import { HeroCard } from "../components/MidnightLagoonHeroCard";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatAddedAtHeader } from "../lib/logDisplay";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
-import { formatUkDate } from "../lib/formatUkDate";
 import { rescheduleAppointmentNotificationsForUser } from "../lib/medicationNotifications";
 import { invalidateAllAppointmentCaches } from "../lib/appointmentCaches";
 import {
@@ -23,7 +22,8 @@ import {
   type AppointmentFormState,
   type AppointmentRow,
 } from "../lib/appointmentShared";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
+import { APPOINTMENT_DETAIL, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 import { AppointmentSheet } from "./AppointmentsScreen";
@@ -38,8 +38,58 @@ function DetailEditHeaderButton({ onPress, disabled }: { onPress: () => void; di
   const c = useFlareColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Edit appointment" onPress={onPress} disabled={disabled} hitSlop={10} style={styles.headerIconBtn}>
-      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.edit} size={22} color={c.text} />
+      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={HEADER_CHROME_ICON_SIZE} color={c.text} />
     </Pressable>
+  );
+}
+
+function appointmentCalendarDate(input: string | null | undefined): Date | null {
+  if (!input) return null;
+  const match = String(input).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function appointmentDayChip(date: Date | null): string | null {
+  if (!date) return null;
+  const today = new Date();
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((start(date) - start(today)) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Tomorrow";
+  return null;
+}
+
+function appointmentWhenLine(date: Date | null, time: string | null | undefined): string {
+  const day = date
+    ? `${date.toLocaleDateString("en-GB", { weekday: "short" })} ${date.getDate()} ${date.toLocaleDateString("en-GB", { month: "short" })}`
+    : "";
+  const hm = time?.trim().match(/^(\d{2}:\d{2})/)?.[1] ?? "";
+  return [day, hm].filter(Boolean).join(" · ");
+}
+
+function DetailFact({
+  icon,
+  label,
+  value,
+  divided,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  divided?: boolean;
+}) {
+  const c = useFlareColors();
+  return (
+    <View style={[styles.fact, divided ? styles.factDivided : null, divided ? { borderTopColor: c.cardBorder } : null]}>
+      <View style={[styles.iconTile, { backgroundColor: c.appointmentIconTile }]}>
+        <FlareLucideIcon icon={icon} size={APPOINTMENT_DETAIL.iconSize} color={c.primary} />
+      </View>
+      <View style={styles.factText}>
+        <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
+        <Text style={[styles.factValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{value}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -47,7 +97,7 @@ function DetailDeleteHeaderButton({ onPress, disabled }: { onPress: () => void; 
   const c = useFlareColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Delete appointment" onPress={onPress} disabled={disabled} hitSlop={10} style={styles.headerIconBtn}>
-      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.delete} size={22} color={c.text} />
+      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.trash} size={HEADER_CHROME_ICON_SIZE} color={c.text} />
     </Pressable>
   );
 }
@@ -189,20 +239,58 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
     );
   }
 
+  const visitDate = appointmentCalendarDate(row.date);
+  const dayChip = appointmentDayChip(visitDate);
+  const whenLine = appointmentWhenLine(visitDate, row.time);
+  const notes = row.notes?.trim() ?? "";
+
   return (
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]} showsVerticalScrollIndicator={false}>
-          <ScreenHeader title={row.type?.trim() || "Appointment"} subtitle={formatAddedAtHeader(row.created_at)} />
-          <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-            <TrayRow label="Date" value={formatUkDate(row.date) || "Not set"} />
-            <TrayRow label="Time" value={row.time?.trim() || "Not set"} />
-            <TrayRow label="Type" value={row.type?.trim() || "Not set"} />
-            <TrayRow label="Clinician" value={row.clinician_name?.trim() || "Not set"} />
-            <TrayRow label="Location" value={row.location?.trim() || "Not set"} />
-            <TrayRow label="Reminder" value={reminderLabelFromMinutes(row.reminder_minutes_before)} />
-            {row.notes?.trim() ? <TrayRow label="Notes" value={row.notes.trim()} /> : null}
+          <HeroCard
+            fillStart={c.mossCardStart}
+            fillEnd={c.mossCardEnd}
+            style={[styles.hero, { borderColor: c.mossCardBorder }]}
+          >
+            {dayChip ? (
+              <View
+                style={[
+                  styles.dayPill,
+                  {
+                    backgroundColor: c.mossCardFace,
+                    borderColor: c.mossCardFaceBorder,
+                    borderWidth: c.isDark ? 0 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.dayPillText, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{dayChip}</Text>
+              </View>
+            ) : null}
+            <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+              {row.type?.trim() || "Appointment"}
+            </Text>
+            {whenLine ? (
+              <Text style={[styles.heroWhen, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{whenLine}</Text>
+            ) : null}
+          </HeroCard>
+
+          <Card noPadding style={[styles.detailsCard, notes ? null : styles.cardAboveAdded]}>
+            <DetailFact icon={FLARE_CHROME_LUCIDE.person} label="Clinician" value={row.clinician_name?.trim() || "Not set"} />
+            <DetailFact icon={FLARE_CHROME_LUCIDE.mapPin} label="Location" value={row.location?.trim() || "Not set"} divided />
+            <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label="Reminder" value={reminderLabelFromMinutes(row.reminder_minutes_before)} divided />
           </Card>
+
+          {notes ? (
+            <Card style={[styles.notesCard, styles.cardAboveAdded]}>
+              <Text style={[styles.notesLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Notes</Text>
+              <Text style={[styles.notesValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>{notes}</Text>
+            </Card>
+          ) : null}
+
+          <Text style={[styles.added, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            {formatAddedAtHeader(row.created_at)}
+          </Text>
         </ScrollView>
       </View>
 
@@ -226,7 +314,81 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: SPACING.screen,
-    paddingTop: SPACING.lg,
+    paddingTop: SPACING.screen,
+  },
+  hero: {
+    marginTop: 0,
+    padding: APPOINTMENT_DETAIL.heroPadding,
+    borderWidth: 1,
+  },
+  dayPill: {
+    alignSelf: "flex-start",
+    borderRadius: RADIUS.heroButton,
+    paddingVertical: APPOINTMENT_DETAIL.pillPadY,
+    paddingHorizontal: APPOINTMENT_DETAIL.pillPadX,
+    marginBottom: SPACING.md,
+  },
+  dayPillText: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.04,
+    textTransform: "uppercase",
+  },
+  heroTitle: {
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
+    marginBottom: SPACING.xxs,
+  },
+  heroWhen: {
+    fontSize: TYPOGRAPHY.fontSize.button,
+  },
+  detailsCard: {
+    padding: SPACING.sm,
+  },
+  fact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: APPOINTMENT_DETAIL.rowPadX,
+    borderTopWidth: 0,
+  },
+  factDivided: {
+    borderTopWidth: 1,
+  },
+  iconTile: {
+    width: APPOINTMENT_DETAIL.iconBox,
+    height: APPOINTMENT_DETAIL.iconBox,
+    borderRadius: APPOINTMENT_DETAIL.iconBoxRadius,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  factText: {
+    flex: 1,
+    gap: APPOINTMENT_DETAIL.labelValueGap,
+  },
+  factLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+  },
+  factValue: {
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+  },
+  notesCard: {
+    padding: SPACING.card,
+  },
+  cardAboveAdded: {
+    marginBottom: 0,
+  },
+  notesLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    marginBottom: APPOINTMENT_DETAIL.notesLabelGap,
+  },
+  notesValue: {
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: APPOINTMENT_DETAIL.notesLineHeight,
+  },
+  added: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    textAlign: "center",
+    marginTop: SPACING.lg,
   },
   centered: {
     flex: 1,
@@ -245,11 +407,9 @@ const styles = StyleSheet.create({
   headerBtnRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACING.xs,
+    gap: SPACING.screen,
   },
   headerIconBtn: {
-    width: 44,
-    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },

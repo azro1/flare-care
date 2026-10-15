@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useMemo, useRef, useState } from "react";
@@ -42,10 +42,10 @@ import {
   bottomTabBarHeight,
 } from "../lib/layoutConstants";
 import {
-  INTAKE_FEATURE_ICON,
   INTAKE_KIND_OPTIONS,
   deleteIntakesForUser,
   getIntakeListCache,
+  intakeKindIcon,
   intakeKindLabel,
   intakePayloadFromForm,
   invalidateIntakeListCache,
@@ -342,7 +342,8 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { fabBottom, fabRight } = useTrackerThumbFabLayout();
+  const tabBarClearance = bottomTabBarHeight(insets.bottom);
+  const { scrollBottomPad } = useTrackerThumbFabLayout(tabBarClearance);
 
   const {
     rows: historyRows,
@@ -393,7 +394,7 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
     routeName: "Intake",
     itemIds: intakeItemIds,
     navigation,
-    headerTitle: "Food & Drink",
+    headerTitle: "",
     renderIdleHeaderRight: undefined,
   });
 
@@ -475,10 +476,10 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: showFab ? fabBottom + 80 : Math.max(insets.bottom, 16) + 24 }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: showFab ? scrollBottomPad : Math.max(insets.bottom, 16) + 24 }]}
         >
           <ScreenHeader title="Food & Drink" />
-          <SegmentedTabs tabs={tabs} activeValue={activeTab} onChange={setActiveTab} />
+          <SegmentedTabs tabs={tabs} activeValue={activeTab} onChange={setActiveTab} activePrimary />
 
           {showListLoading ? (
             <View style={styles.loadingWrap}>
@@ -487,7 +488,7 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
           ) : tabEmpty ? (
             <Card>
               <View style={styles.emptyWrap}>
-                <FlareLucideIcon icon={INTAKE_FEATURE_ICON} size={40} color={c.textSecondary} />
+                <FlareLucideIcon icon={intakeKindIcon(activeKind)} size={40} color={c.textSecondary} />
                 <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                   No entries yet.
                 </Text>
@@ -504,7 +505,7 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
                   return (
                     <TrayRow
                       key={row.id}
-                      icon={FLARE_FEATURE_LUCIDE.intake}
+                      icon={intakeKindIcon(row.kind)}
                       label={row.body}
                       value={timestamp}
                       showChevron
@@ -539,8 +540,7 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
           <TrackerThumbFab
             accessibilityLabel={`Log ${intakeKindLabel(activeKind).toLowerCase()}`}
             onPress={openNewLog}
-            bottom={fabBottom}
-            right={fabRight}
+            tabBarClearance={tabBarClearance}
           />
         ) : null}
       </View>

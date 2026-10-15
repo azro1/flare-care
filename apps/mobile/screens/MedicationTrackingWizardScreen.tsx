@@ -577,7 +577,7 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
               <View style={styles.landingIconWrap}>
                 <FlareLucideIcon icon={TRACK_MEDICATIONS_ICON} size={48} color={c.primary} />
               </View>
-              <Text style={[styles.landingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>Track Medications</Text>
+              <Text style={[styles.landingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>Log Medications</Text>
               <Text style={[styles.landingDesc, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                 Capture medication events that could be important to your IBD care.
               </Text>

@@ -4,12 +4,15 @@ import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 
 type SectionLabelProps = {
-  children: string;
+  children?: string;
+  /** Same as children. Some screens pass the words this way. */
+  text?: string;
   style?: TextStyle;
 };
 
-export function SectionLabel({ children, style }: SectionLabelProps) {
+export function SectionLabel({ children, text, style }: SectionLabelProps) {
   const colors = useFlareColors();
+  const label = children ?? text ?? "";
 
   return (
     <Text
@@ -22,7 +25,7 @@ export function SectionLabel({ children, style }: SectionLabelProps) {
         style,
       ]}
     >
-      {children.toUpperCase()}
+      {label.toUpperCase()}
     </Text>
   );
 }
