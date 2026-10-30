@@ -61,9 +61,6 @@ function DetailFact({
   const c = useFlareColors();
   return (
     <View style={[styles.fact, divided ? styles.factDivided : null, divided ? { borderTopColor: c.cardBorder } : null]}>
-      <View style={[styles.iconTile, { backgroundColor: c.appointmentIconTile }]}>
-        <FlareLucideIcon icon={icon} size={APPOINTMENT_DETAIL.iconSize} color={c.primary} />
-      </View>
       <View style={styles.factText}>
         <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
         <Text style={[styles.factValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{value}</Text>
@@ -272,34 +269,9 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
             style={[
               styles.hero,
               { borderColor: c.mossCardBorder },
-              hasReminder && { paddingRight: APPOINTMENT_DETAIL.heroPadding + 28 },
             ]}
           >
-            {hasReminder ? (
-              <View style={styles.heroBell} pointerEvents="none">
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.bell} size={28} color={c.mossCardText} />
-              </View>
-            ) : null}
-            {dosage ? (
-              <View
-                style={[
-                  styles.dayPill,
-                  {
-                    backgroundColor: c.mossCardFace,
-                    borderColor: c.mossCardFaceBorder,
-                    borderWidth: c.isDark ? 0 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.dayPillText, styles.dosePillText, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                  {dosage}
-                </Text>
-              </View>
-            ) : null}
             <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>{row.name}</Text>
-            {whenLine ? (
-              <Text style={[styles.heroWhen, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{whenLine}</Text>
-            ) : null}
           </HeroCard>
 
           <Card noPadding style={styles.detailsCard}>
@@ -321,7 +293,7 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
                 title="Taken today"
                 onPress={handleToggleTaken}
                 disabled={takenBusy}
-                leftIcon={<FlareLucideIcon icon={FLARE_CHROME_LUCIDE.check} size={18} color={c.white} />}
+                leftIcon={<FlareLucideIcon icon={FLARE_CHROME_LUCIDE.check} size={18} color={c.onCta} />}
               />
             ) : (
               <SecondaryButton title="Mark as taken today" onPress={handleToggleTaken} disabled={takenBusy} />

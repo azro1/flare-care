@@ -595,15 +595,11 @@ const styles = StyleSheet.create({
   landingCard: {
     alignItems: "center",
     gap: SPACING.lg,
-    paddingBottom: SPACING.lg * 2,
+    padding: SPACING.lg * 2,
   },
   landingIconWrap: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: SPACING.md,
   },
   landingTitle: {
     fontSize: TYPOGRAPHY.fontSize.screenTitle,

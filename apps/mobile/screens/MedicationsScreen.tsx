@@ -3,7 +3,6 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -15,11 +14,10 @@ import {
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
 import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
 import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { OptionPickerModal } from "../components/OptionPickerModal";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
@@ -46,7 +44,7 @@ import {
 } from "../lib/medicationShared";
 import { useMedicationsList } from "../lib/useMedicationsList";
 import { snapTimeHmFromDate } from "../lib/bowelMovementShared";
-import { TIME_PICKER_MINUTE_INTERVAL, bottomTabBarHeight } from "../lib/layoutConstants";
+import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, bottomTabBarHeight } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
@@ -86,8 +84,8 @@ export function MedicationSheet({
   onSave: (values: MedicationFormState) => void;
 }) {
   const c = useFlareColors();
-  const insets = useSafeAreaInsets();
   const errTextStyle = flareFieldErrorStyle(c, "input");
+  const fieldStyle = formFieldStyle(c);
   const [form, setForm] = useState<MedicationFormState>(initialValues);
   const [nameError, setNameError] = useState("");
   const [dosageError, setDosageError] = useState("");
@@ -134,27 +132,24 @@ export function MedicationSheet({
 
   return (
     <>
-      <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-        <KeyboardAvoidingView style={[styles.sheetRoot, { backgroundColor: c.screen }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <View style={[styles.sheetHeader, { borderBottomColor: c.cardBorder, paddingTop: Math.max(insets.top, 12) }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={12} style={styles.sheetClose}>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={26} color={c.textSecondary} />
-            </Pressable>
-            <Text style={[styles.sheetTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-              {editingId ? "Edit medication" : "Add medication"}
-            </Text>
-            <View style={styles.sheetClose} />
-          </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.sheetScroll, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
-            <SectionLabel>Medication *</SectionLabel>
+      <FormSheet
+        visible={visible}
+        title={editingId ? "Edit medication" : "Add medication"}
+        saveLabel="Save medication"
+        saving={saving}
+        onClose={onClose}
+        onSave={handleSavePress}
+      >
+            <View>
+            <SheetFieldLabel>Medication *</SheetFieldLabel>
             <View style={styles.nameDoseRow}>
               <FlareTextInput
                 value={form.name}
                 onChangeText={(name) => setField("name", name)}
                 placeholder="e.g. Mesalazine"
+                placeholderTextColor={c.sheetPlaceholder}
                 autoCapitalize="words"
-                style={styles.nameInput}
+                style={[fieldStyle, styles.nameInput]}
               />
               <FlareTextInput
                 trailingLabel="mg"
@@ -164,37 +159,44 @@ export function MedicationSheet({
                   setField("dosage", dosage.replace(/\D/g, "").slice(0, 5));
                 }}
                 placeholder=""
+                placeholderTextColor={c.sheetPlaceholder}
                 keyboardType="number-pad"
                 maxLength={5}
-                style={styles.doseInput}
+                style={[fieldStyle, styles.doseInput]}
                 accessibilityLabel="Dose in milligrams"
               />
             </View>
             {nameError ? <Text style={errTextStyle}>{nameError}</Text> : null}
             {dosageError ? <Text style={errTextStyle}>{dosageError}</Text> : null}
+            </View>
 
-            <SectionLabel>How often</SectionLabel>
+            <View>
+            <SheetFieldLabel>How often</SheetFieldLabel>
             <Pressable
               accessibilityRole="button"
               onPress={() => setFrequencyPickerOpen(true)}
-              style={[styles.frequencyPick, { backgroundColor: c.inputBg, borderColor: c.inputBorder }]}
+              style={[formSheetStyles.whenPill, fieldStyle]}
             >
-              <Text style={[styles.frequencyPickLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+              <Text style={[formSheetStyles.whenPillText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                 {form.frequencyMode === "preset" ? form.frequency : "Custom frequency…"}
               </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={18} color={c.textSecondary} />
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
             </Pressable>
+            </View>
 
             {customFrequencyEditing ? (
               <FlareTextInput
                 value={form.frequency}
                 onChangeText={(frequency) => setField("frequency", frequency)}
                 placeholder="e.g. Every other day"
+                placeholderTextColor={c.sheetPlaceholder}
                 autoCapitalize="sentences"
+                style={fieldStyle}
               />
             ) : null}
 
-            <SectionLabel>Reminder</SectionLabel>
+            <View>
+            <SheetFieldLabel>Reminder</SheetFieldLabel>
             <View style={styles.reminderRow}>
               <Text style={[styles.reminderLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Daily reminder</Text>
               <Pressable
@@ -230,24 +232,18 @@ export function MedicationSheet({
                   setPickerDraftTime(parseTimeHm(form.timeOfDay));
                   setTimePickerOpen(true);
                 }}
-                style={[styles.timePick, { backgroundColor: c.inputBg, borderColor: c.inputBorder }]}
+                style={[formSheetStyles.whenPill, fieldStyle]}
               >
-                <Text style={[styles.timePickLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{form.timeOfDay}</Text>
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={18} color={c.textSecondary} />
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+                <Text style={[formSheetStyles.whenPillText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{form.timeOfDay}</Text>
               </Pressable>
             ) : null}
+            </View>
 
             {saveError ? (
               <Text style={[styles.saveError, { color: c.danger, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{saveError}</Text>
             ) : null}
-
-            <View style={styles.sheetActions}>
-              <PrimaryButton title={saving ? "Saving..." : "Save"} onPress={handleSavePress} disabled={saving} />
-              <SecondaryButton title="Cancel" onPress={onClose} disabled={saving} />
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </Modal>
+      </FormSheet>
 
       {timePickerOpen && pickerDraftTime ? (
         Platform.OS === "ios" ? (

@@ -3,10 +3,11 @@ import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card } from "../components/MidnightLagoonCard";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
+import { AppointmentBriefScrollScreen } from "../components/AppointmentBriefScrollScreen";
+import { BriefMetricCard } from "../components/BriefMetricCard";
 import { flareFieldErrorStyle } from "../components/FlareInput";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import type { AppointmentBriefRouteParams } from "../lib/appointmentBriefShared";
 import { reminderLabelFromMinutes } from "../lib/appointmentShared";
 import { formatUkDate } from "../lib/formatUkDate";
@@ -14,6 +15,11 @@ import { useAppointmentBrief } from "../lib/useAppointmentBrief";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
+
+function clockTime(value: string | null | undefined): string {
+  const hm = value?.trim().match(/^(\d{2}:\d{2})/)?.[1];
+  return hm || value?.trim() || "Not set";
+}
 
 export function AppointmentBriefNextScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
@@ -50,63 +56,39 @@ export function AppointmentBriefNextScreen({ user }: { user: SessionUser }) {
   const apt = brief.nextAppointment;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.screen }]}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <SectionLabel text="Next Appointment" />
-        {apt ? (
-          <Card>
-            <View style={styles.fieldList}>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Date</Text>
-                <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {formatUkDate(apt.date) || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Time</Text>
-                <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {apt.time?.trim() || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Type</Text>
-                <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {apt.type?.trim() || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Clinician</Text>
-                <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {apt.clinician_name?.trim() || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Location</Text>
-                <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {apt.location?.trim() || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Reminder</Text>
-                <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {reminderLabelFromMinutes(apt.reminder_minutes_before)}
-                </Text>
-              </View>
-            </View>
-          </Card>
-        ) : (
-          <Card>
-            <Text style={[styles.noDataText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              No upcoming appointment found.
-            </Text>
-          </Card>
-        )}
-      </ScrollView>
-    </View>
+    <AppointmentBriefScrollScreen paddingTop={SPACING.xl}>
+      {apt ? (
+        <BriefMetricCard
+          rows={[
+            { id: "date", icon: FLARE_CHROME_LUCIDE.calendar, label: "Date", value: formatUkDate(apt.date) || "Not set" },
+            { id: "time", icon: FLARE_CHROME_LUCIDE.time, label: "Time", value: clockTime(apt.time) },
+            { id: "type", icon: FLARE_CHROME_LUCIDE.stethoscope, label: "Type", value: apt.type?.trim() || "Not set" },
+            {
+              id: "clinician",
+              icon: FLARE_CHROME_LUCIDE.person,
+              label: "Clinician",
+              value: apt.clinician_name?.trim() || "Not set",
+            },
+            {
+              id: "location",
+              icon: FLARE_CHROME_LUCIDE.mapPin,
+              label: "Location",
+              value: apt.location?.trim() || "Not set",
+            },
+            {
+              id: "reminder",
+              icon: FLARE_CHROME_LUCIDE.bell,
+              label: "Reminder",
+              value: reminderLabelFromMinutes(apt.reminder_minutes_before),
+            },
+          ]}
+        />
+      ) : (
+        <Text style={[styles.noDataText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+          No upcoming appointment found.
+        </Text>
+      )}
+    </AppointmentBriefScrollScreen>
   );
 }
 
@@ -121,20 +103,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  fieldList: {
-    gap: SPACING.md,
-  },
-  fieldRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  fieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-  },
-  fieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
   },
   noDataText: {
     fontSize: TYPOGRAPHY.fontSize.md,

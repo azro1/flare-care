@@ -251,8 +251,15 @@ export function MyCardScreen({ userId }: Props) {
         {hasMeds ? (
           <View style={styles.chips}>
             {medsPreview.names.map((name, index) => (
-              <View key={`${name}-${index}`} style={[styles.chip, { backgroundColor: c.ibdMedChipBg }]}>
-                <Text style={[styles.chipText, { color: c.ibdMedChipText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+              <View
+                key={`${name}-${index}`}
+                style={[
+                  styles.chip,
+                  c.raised.shadow,
+                  { backgroundColor: c.raised.onCard.bg, borderColor: c.raised.onCard.border, borderWidth: 1 },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
                   {name}
                 </Text>
               </View>

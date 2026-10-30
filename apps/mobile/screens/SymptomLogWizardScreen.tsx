@@ -53,7 +53,7 @@ import {
   updateSymptomLog,
   upsertUserPreferencesMobile,
 } from "../lib/symptomWizardShared";
-import { SPACING, RADIUS, TYPOGRAPHY, OPACITY } from "../designTokens";
+import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
@@ -155,10 +155,17 @@ function ReviewFieldRows({ fields }: { fields: WizardReviewField[] }) {
 }
 
 function ReviewHeroChip({ label, value }: { label: string; value: string }) {
+  const c = useFlareColors();
   return (
-    <View style={[styles.heroChip, { backgroundColor: `rgba(255,255,255,${OPACITY.heroButton})` }]}>
-      <Text style={[styles.heroChipText, { color: "#ffffff", fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label} </Text>
-      <Text style={[styles.heroChipText, { color: "#ffffff", fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{value}</Text>
+    <View
+      style={[
+        styles.heroChip,
+        c.raised.shadow,
+        { backgroundColor: c.raised.onHero.bg, borderColor: c.raised.onHero.border, borderWidth: 1 },
+      ]}
+    >
+      <Text style={[styles.heroChipText, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label} </Text>
+      <Text style={[styles.heroChipText, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{value}</Text>
     </View>
   );
 }
@@ -643,10 +650,10 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.check} size={20} color={form[skipKey] ? c.primary : c.textSecondary} />
           </View>
           <View style={styles.skipToggleText}>
-            <Text style={[styles.skipToggleLabel, { color: form[skipKey] ? c.white : c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+            <Text style={[styles.skipToggleLabel, { color: form[skipKey] ? c.onCta : c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
               I didn't eat or drink anything
             </Text>
-            <Text style={[styles.skipToggleSublabel, { color: form[skipKey] ? c.white : c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            <Text style={[styles.skipToggleSublabel, { color: form[skipKey] ? c.onCta : c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               Skip {meal} for today
             </Text>
           </View>
@@ -1310,15 +1317,11 @@ const styles = StyleSheet.create({
   landingCard: {
     alignItems: "center",
     gap: SPACING.lg,
-    paddingBottom: SPACING.lg * 2,
+    padding: SPACING.lg * 2,
   },
   landingIconWrap: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: SPACING.md,
   },
   landingTitle: {
     fontSize: TYPOGRAPHY.fontSize.screenTitle,

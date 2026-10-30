@@ -1,10 +1,7 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Share, StyleSheet, Text, View } from "react-native";
-import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { Card } from "../components/MidnightLagoonCard";
-import { TrayRow } from "../components/MidnightLagoonTray";
+import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { BriefMetricCard } from "../components/BriefMetricCard";
 import { AppointmentBriefScrollScreen } from "../components/AppointmentBriefScrollScreen";
 import { flareFieldErrorStyle } from "../components/FlareInput";
 import {
@@ -15,7 +12,9 @@ import {
 import { formatUkDate } from "../lib/formatUkDate";
 import { withAppLockExternalUi } from "../lib/biometricLock";
 import { useAppointmentBrief } from "../lib/useAppointmentBrief";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
+import { FlareLucideIcon, FLARE_CHROME_LUCIDE, FLARE_TAB_LUCIDE } from "../lib/flareLucideIcons";
+import { APPOINTMENT_DETAIL, SUMMARY_BRIEF } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 import { AppointmentBriefEmailSheet } from "./AppointmentBriefEmailSheet";
 
@@ -53,30 +52,6 @@ export function AppointmentBriefResultScreen({ user }: { user: SessionUser }) {
     ? [formatUkDate(brief.nextAppointment.date), brief.nextAppointment.type?.trim()].filter(Boolean).join(" · ")
     : "No upcoming appointment";
 
-  const navItems = useMemo(() => {
-    if (!brief) return [];
-    return [
-      {
-        id: "health",
-        title: "Health Overview",
-        subtitle: "Symptoms, bowel, weight, medications",
-        accessibilityLabel: "Health Overview",
-      },
-      {
-        id: "next",
-        title: "Next Appointment",
-        subtitle: nextSubtitle,
-        accessibilityLabel: "Next Appointment",
-      },
-      {
-        id: "changes",
-        title: "What Changed",
-        subtitle: `${brief.talkingPoints.length} talking point${brief.talkingPoints.length === 1 ? "" : "s"}`,
-        accessibilityLabel: "What Changed",
-      },
-    ];
-  }, [brief, nextSubtitle]);
-
   const onPressNavItem = useCallback(
     (id: string) => {
       if (id === "health") navigation.navigate("AppointmentBriefHealth", params);
@@ -88,7 +63,7 @@ export function AppointmentBriefResultScreen({ user }: { user: SessionUser }) {
 
   return (
     <>
-      <AppointmentBriefScrollScreen>
+      <AppointmentBriefScrollScreen paddingTop={SPACING.xl}>
         {loading ? (
           <View style={styles.loadingWrap}>
             <ActivityIndicator color={c.primary} />
@@ -98,33 +73,56 @@ export function AppointmentBriefResultScreen({ user }: { user: SessionUser }) {
           <Text style={errTextStyle}>{error}</Text>
         ) : brief ? (
           <>
-            <View style={styles.periodHeader}>
-              <SectionLabel text={periodChoiceLabel} />
-              {customDateRange ? (
-                <Text style={[styles.customDateRange, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{customDateRange}</Text>
-              ) : null}
-            </View>
-
-            <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-              {navItems.map((item, index) => (
-                <TrayRow
-                  key={item.id}
-                  label={item.title}
-                  value={item.subtitle}
-                  onPress={() => onPressNavItem(item.id)}
-                  isFirst={index === 0}
-                  isLast={index === navItems.length - 1}
-                />
-              ))}
-            </Card>
+            <BriefMetricCard
+              label={periodChoiceLabel}
+              note={customDateRange}
+              rows={[
+                {
+                  id: "health",
+                  icon: FLARE_TAB_LUCIDE.care,
+                  label: "Health Overview",
+                  value: "Symptoms, bowel, weight, medications",
+                  accessibilityLabel: "Health Overview",
+                  onPress: () => onPressNavItem("health"),
+                },
+                {
+                  id: "next",
+                  icon: FLARE_CHROME_LUCIDE.calendar,
+                  label: "Next Appointment",
+                  value: nextSubtitle,
+                  accessibilityLabel: "Next Appointment",
+                  onPress: () => onPressNavItem("next"),
+                },
+                {
+                  id: "changes",
+                  icon: FLARE_CHROME_LUCIDE.message,
+                  label: "What Changed",
+                  value: `${brief.talkingPoints.length} talking point${brief.talkingPoints.length === 1 ? "" : "s"}`,
+                  accessibilityLabel: "What Changed",
+                  onPress: () => onPressNavItem("changes"),
+                },
+              ]}
+            />
 
             <View style={styles.actionRow}>
-              <View style={styles.actionSlot}>
-                <PrimaryButton title="Share" onPress={handleShare} noTopMargin />
-              </View>
-              <View style={styles.actionSlot}>
-                <SecondaryButton title="Email" onPress={() => setEmailOpen(true)} noTopMargin />
-              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Share"
+                onPress={handleShare}
+                style={[styles.actionButton, { backgroundColor: c.cta }]}
+              >
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.shareUp} size={SUMMARY_BRIEF.buttonIcon} color={c.onCta} />
+                <Text style={[styles.actionLabel, { color: c.onCta, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>Share</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Email"
+                onPress={() => setEmailOpen(true)}
+                style={[styles.actionButton, styles.emailButton, { backgroundColor: c.card, borderColor: c.cardBorder }]}
+              >
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.mail} size={SUMMARY_BRIEF.buttonIcon} color={c.text} />
+                <Text style={[styles.actionLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>Email</Text>
+              </Pressable>
             </View>
           </>
         ) : null}
@@ -136,13 +134,6 @@ export function AppointmentBriefResultScreen({ user }: { user: SessionUser }) {
 }
 
 const styles = StyleSheet.create({
-  periodHeader: {
-    gap: SPACING.xs,
-  },
-  customDateRange: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    paddingHorizontal: SPACING.screen,
-  },
   loadingWrap: {
     alignItems: "center",
     paddingVertical: SPACING.xl,
@@ -153,11 +144,23 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: "row",
-    gap: SPACING.sm,
-    marginTop: SPACING.lg,
+    gap: SUMMARY_BRIEF.buttonGap,
+    marginTop: APPOINTMENT_DETAIL.heroPadding,
   },
-  actionSlot: {
+  actionButton: {
     flex: 1,
     minWidth: 0,
+    height: SUMMARY_BRIEF.buttonHeight,
+    borderRadius: RADIUS.button,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: SPACING.sm,
+  },
+  emailButton: {
+    borderWidth: 1,
+  },
+  actionLabel: {
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
   },
 });

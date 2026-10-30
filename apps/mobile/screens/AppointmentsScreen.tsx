@@ -2,15 +2,13 @@ import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
 import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { SegmentedTabs } from "../components/MidnightLagoonSegmentedTabs";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
-import { InfoHintButton } from "../components/InfoHintButton";
 import { OptionPickerModal } from "../components/OptionPickerModal";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
@@ -27,14 +25,13 @@ import {
   validateAppointmentForm,
   type AppointmentFormState,
 } from "../lib/appointmentShared";
-import { TIME_PICKER_MINUTE_INTERVAL, bottomTabBarHeight } from "../lib/layoutConstants";
-import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
+import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, bottomTabBarHeight } from "../lib/layoutConstants";
+import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 import { AppointmentBriefContent } from "./AppointmentBriefContent";
 import { AppointmentsListPane } from "./AppointmentsListPane";
 import { AppointmentQuestionsPane } from "./AppointmentQuestionsPane";
-import { APPOINTMENT_QUESTIONS_HINT } from "../lib/appointmentQuestionsShared";
 
 type SessionUser = { id: string };
 
@@ -104,7 +101,6 @@ export function AppointmentSheet({
   onSave: (values: AppointmentFormState) => void;
 }) {
   const c = useFlareColors();
-  const insets = useSafeAreaInsets();
   const errTextStyle = flareFieldErrorStyle(c, "input");
   const [form, setForm] = useState<AppointmentFormState>(initialValues);
   const [fieldError, setFieldError] = useState("");
@@ -165,93 +161,102 @@ export function AppointmentSheet({
 
   const reminderLabel = reminderLabelFromMinutes(form.reminderMinutesBefore);
 
+  const fieldStyle = formFieldStyle(c);
+
   return (
     <>
-      <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-        <KeyboardAvoidingView style={[styles.sheetRoot, { backgroundColor: c.screen }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <View style={[styles.sheetHeader, { borderBottomColor: c.cardBorder, paddingTop: Math.max(insets.top, 12) }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={12} style={styles.sheetClose}>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={26} color={c.textSecondary} />
-            </Pressable>
-            <Text style={[styles.sheetTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-              {editingId ? "Edit appointment" : "Add appointment"}
-            </Text>
-            <View style={styles.sheetClose} />
-          </View>
+      <FormSheet
+        visible={visible}
+        title={editingId ? "Edit appointment" : "Add appointment"}
+        saveLabel="Save appointment"
+        saving={saving}
+        onClose={onClose}
+        onSave={handleSavePress}
+        dock={
+          <>
+            {datePickerOpen && pickerDraftDate ? <DateTimePicker value={pickerDraftDate} mode="date" display="default" minimumDate={editingId ? undefined : new Date()} onChange={handleDatePickerChange} /> : null}
+            {timePickerOpen && pickerDraftTime ? <DateTimePicker value={pickerDraftTime} mode="time" display="default" minuteInterval={TIME_PICKER_MINUTE_INTERVAL} onChange={handleTimePickerChange} /> : null}
+          </>
+        }
+      >
+              <View style={formSheetStyles.whenRow}>
+                <View style={formSheetStyles.whenCol}>
+                  <SheetFieldLabel>Date *</SheetFieldLabel>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Date"
+                    onPress={() => {
+                      setTimePickerOpen(false);
+                      setPickerDraftDate(form.date ? parseYmd(form.date) : new Date());
+                      setDatePickerOpen(true);
+                    }}
+                    style={[formSheetStyles.whenPill, fieldStyle]}
+                  >
+                    <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+                    <Text style={[formSheetStyles.whenPillText, { color: form.date ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                      {form.date ? formatUkDate(form.date) : "Select date"}
+                    </Text>
+                  </Pressable>
+                </View>
+                <View style={formSheetStyles.whenCol}>
+                  <SheetFieldLabel>Time *</SheetFieldLabel>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Time"
+                    onPress={() => {
+                      setDatePickerOpen(false);
+                      setPickerDraftTime(form.time ? parseTimeHm(form.time) : new Date());
+                      setTimePickerOpen(true);
+                    }}
+                    style={[formSheetStyles.whenPill, fieldStyle]}
+                  >
+                    <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+                    <Text style={[formSheetStyles.whenPillText, { color: form.time ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                      {form.time || "Select time"}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
 
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.sheetScroll, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
-            <View style={styles.whenRow}>
-              <View style={styles.whenCol}>
-                <SectionLabel>Date *</SectionLabel>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Date"
-                  onPress={() => {
-                    setTimePickerOpen(false);
-                    setPickerDraftDate(form.date ? parseYmd(form.date) : new Date());
-                    setDatePickerOpen(true);
-                  }}
-                  style={[styles.whenPill, { backgroundColor: c.inputBg, borderColor: c.inputBorder }]}
-                >
-                  <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={18} color={c.textSecondary} />
-                  <Text style={[styles.whenPillText, { color: form.date ? c.text : c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                    {form.date ? formatUkDate(form.date) : ""}
-                  </Text>
+              <View>
+                <SheetFieldLabel>Type of appointment *</SheetFieldLabel>
+                <FlareTextInput value={form.type} onChangeText={(type) => setField("type", type)} placeholder="e.g. GP, Surgical, MRI, Endoscopy" placeholderTextColor={c.sheetPlaceholder} style={fieldStyle} />
+              </View>
+
+              <View>
+                <SheetFieldLabel>Name of clinician</SheetFieldLabel>
+                <FlareTextInput value={form.clinicianName} onChangeText={(clinicianName) => setField("clinicianName", clinicianName)} placeholder="e.g. Dr Smith" placeholderTextColor={c.sheetPlaceholder} style={fieldStyle} />
+              </View>
+
+              <View>
+                <SheetFieldLabel>Location *</SheetFieldLabel>
+                <FlareTextInput value={form.location} onChangeText={(location) => setField("location", location)} placeholder="e.g. St Mary's Hospital" placeholderTextColor={c.sheetPlaceholder} style={fieldStyle} />
+              </View>
+
+              <View>
+                <SheetFieldLabel>Notes</SheetFieldLabel>
+                <FlareTextInput
+                  multiline
+                  value={form.notes}
+                  onChangeText={(notes) => setField("notes", notes)}
+                  placeholder="e.g. Bring medications, list any questions you have"
+                  placeholderTextColor={c.sheetPlaceholder}
+                  style={[fieldStyle, formSheetStyles.notesInput]}
+                />
+              </View>
+
+              <View>
+                <SheetFieldLabel>Remind me</SheetFieldLabel>
+                <Pressable accessibilityRole="button" accessibilityLabel="Reminder" onPress={() => setReminderPickerOpen(true)} style={[formSheetStyles.whenPill, fieldStyle]}>
+                  <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.notifications} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+                  <Text style={[formSheetStyles.whenPillText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{reminderLabel}</Text>
+                  <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
                 </Pressable>
               </View>
-              <View style={styles.whenCol}>
-                <SectionLabel>Time *</SectionLabel>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Time"
-                  onPress={() => {
-                    setDatePickerOpen(false);
-                    setPickerDraftTime(form.time ? parseTimeHm(form.time) : new Date());
-                    setTimePickerOpen(true);
-                  }}
-                  style={[styles.whenPill, { backgroundColor: c.inputBg, borderColor: c.inputBorder }]}
-                >
-                  <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={18} color={c.textSecondary} />
-                  <Text style={[styles.whenPillText, { color: form.time ? c.text : c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                    {form.time || ""}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
 
-            <SectionLabel>Type of appointment *</SectionLabel>
-            <FlareTextInput value={form.type} onChangeText={(type) => setField("type", type)} placeholder="e.g. GP, Surgical, MRI, Endoscopy" />
-
-            <SectionLabel>Name of clinician</SectionLabel>
-            <FlareTextInput value={form.clinicianName} onChangeText={(clinicianName) => setField("clinicianName", clinicianName)} placeholder="e.g. Dr Smith" />
-
-            <SectionLabel>Location *</SectionLabel>
-            <FlareTextInput value={form.location} onChangeText={(location) => setField("location", location)} placeholder="e.g. St Mary's Hospital" />
-
-            <SectionLabel>Notes</SectionLabel>
-            <FlareTextInput multiline value={form.notes} onChangeText={(notes) => setField("notes", notes)} placeholder="e.g. Bring medications, list any questions you have" style={styles.notesInput} />
-
-            <SectionLabel>Remind me</SectionLabel>
-            <Pressable accessibilityRole="button" accessibilityLabel="Reminder" onPress={() => setReminderPickerOpen(true)} style={[styles.whenPill, { backgroundColor: c.inputBg, borderColor: c.inputBorder }]}>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.notifications} size={18} color={c.textSecondary} />
-              <Text style={[styles.whenPillText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{reminderLabel}</Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={18} color={c.textSecondary} />
-            </Pressable>
-
-            {fieldError ? <Text style={[errTextStyle, styles.fieldError]}>{fieldError}</Text> : null}
-            {saveError ? <Text style={[errTextStyle, styles.fieldError]}>{saveError}</Text> : null}
-
-            <View style={styles.sheetActions}>
-              <PrimaryButton label={saving ? "Saving…" : "Save"} onPress={handleSavePress} disabled={saving} />
-              <SecondaryButton label="Cancel" onPress={onClose} />
-            </View>
-          </ScrollView>
-
-          {datePickerOpen && pickerDraftDate ? <DateTimePicker value={pickerDraftDate} mode="date" display="default" minimumDate={editingId ? undefined : new Date()} onChange={handleDatePickerChange} /> : null}
-
-          {timePickerOpen && pickerDraftTime ? <DateTimePicker value={pickerDraftTime} mode="time" display="default" minuteInterval={TIME_PICKER_MINUTE_INTERVAL} onChange={handleTimePickerChange} /> : null}
-        </KeyboardAvoidingView>
-      </Modal>
+              {fieldError ? <Text style={errTextStyle}>{fieldError}</Text> : null}
+              {saveError ? <Text style={errTextStyle}>{saveError}</Text> : null}
+      </FormSheet>
 
       <OptionPickerModal
         visible={reminderPickerOpen}
@@ -418,59 +423,5 @@ const styles = StyleSheet.create({
   },
   navLabel: {
     fontSize: TYPOGRAPHY.fontSize.md,
-  },
-  sheetRoot: { flex: 1 },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.md,
-    borderBottomWidth: 1,
-  },
-  sheetClose: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sheetTitle: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-  },
-  sheetScroll: {
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-  },
-  whenRow: {
-    flexDirection: "row",
-    gap: SPACING.md,
-    marginBottom: SPACING.md,
-  },
-  whenCol: {
-    flex: 1,
-    gap: SPACING.xs,
-  },
-  whenPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.sm,
-    minHeight: 42,
-    paddingHorizontal: SPACING.md,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  whenPillText: {
-    flex: 1,
-    fontSize: TYPOGRAPHY.fontSize.md,
-  },
-  notesInput: {
-    marginTop: 0,
-  },
-  fieldError: {
-    marginTop: SPACING.sm,
-  },
-  sheetActions: {
-    marginTop: SPACING.lg,
-    gap: SPACING.md,
   },
 });

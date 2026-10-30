@@ -3,10 +3,11 @@ import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card } from "../components/MidnightLagoonCard";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
+import { AppointmentBriefScrollScreen } from "../components/AppointmentBriefScrollScreen";
+import { BriefMetricCard } from "../components/BriefMetricCard";
 import { flareFieldErrorStyle } from "../components/FlareInput";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { SPACING } from "../designTokens";
+import { FLARE_FEATURE_LUCIDE, FLARE_TAB_LUCIDE } from "../lib/flareLucideIcons";
 import type { AppointmentBriefRouteParams } from "../lib/appointmentBriefShared";
 import { useAppointmentBrief } from "../lib/useAppointmentBrief";
 import { useFlareColors } from "../theme";
@@ -67,43 +68,17 @@ export function AppointmentBriefHealthScreen({ user }: { user: SessionUser }) {
       : `${brief.medications.missedCurrent} logged`;
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.screen }]}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <SectionLabel text="Health Data" />
-        <Card>
-          <View style={styles.fieldList}>
-            <View style={styles.fieldRow}>
-              <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Symptoms</Text>
-              <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                {symptomsLine}
-              </Text>
-            </View>
-            <View style={styles.fieldRow}>
-              <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Bowel</Text>
-              <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                {bowelLine}
-              </Text>
-            </View>
-            <View style={styles.fieldRow}>
-              <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Weight</Text>
-              <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                {weightLine}
-              </Text>
-            </View>
-            <View style={styles.fieldRow}>
-              <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Missed doses</Text>
-              <Text style={[styles.fieldValue, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                {medsLine}
-              </Text>
-            </View>
-          </View>
-        </Card>
-      </ScrollView>
-    </View>
+    <AppointmentBriefScrollScreen paddingTop={SPACING.xl}>
+      <BriefMetricCard
+        label="Health Data"
+        rows={[
+          { id: "symptoms", icon: FLARE_TAB_LUCIDE.track, label: "Symptoms", value: symptomsLine },
+          { id: "bowel", icon: FLARE_FEATURE_LUCIDE.output, label: "Bowel", value: bowelLine },
+          { id: "weight", icon: FLARE_FEATURE_LUCIDE.weight, label: "Weight", value: weightLine },
+          { id: "meds", icon: FLARE_FEATURE_LUCIDE.meds, label: "Missed doses", value: medsLine },
+        ]}
+      />
+    </AppointmentBriefScrollScreen>
   );
 }
 
@@ -118,23 +93,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  fieldList: {
-    gap: SPACING.md,
-  },
-  fieldRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: SPACING.md,
-  },
-  fieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    flexShrink: 0,
-  },
-  fieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    textAlign: "right",
-    flex: 1,
   },
 });

@@ -78,17 +78,40 @@ export const HOME_PILL_BODY_MIN_HEIGHT_FLOOR = 280;
 /** Native `DateTimePicker` time mode — medication reminders, bowel log, etc. */
 export const TIME_PICKER_MINUTE_INTERVAL = 5;
 
-/** Icon row + labels in the custom bottom tab bar (excludes home-indicator padding). */
-export const BOTTOM_TAB_BAR_BODY_HEIGHT = 48;
+/**
+ * Floating custom bottom tab bar (MainBottomTabBar).
+ * Keep in sync with App.tsx styles — no hard-coded literals at the call site.
+ */
+export const TAB_BAR = {
+  /** Outer pill height (icon + label column). */
+  height: 64,
+  /** Inset from left/right screen edges. */
+  insetHorizontal: 20,
+  /** Gap between pill bottom and the safe-area bottom inset. */
+  insetBottom: 28,
+  /** Lucide icon size inside each tab. */
+  iconSize: 22,
+  /** Tab label font size. */
+  labelFontSize: 10,
+  /** 1px border around the floating pill. */
+  borderWidth: 1,
+  /** Soft drop shadow (iOS + Android elevation). */
+  shadowColor: "#000000",
+  shadowOpacity: 0.4,
+  shadowRadius: 16,
+  shadowOffsetY: 8,
+  elevation: 12,
+} as const;
 
-/** Full rendered height of `MainBottomTabBar` — keep in sync with `App.tsx` styles. */
+/** @deprecated Prefer TAB_BAR.height — kept so older imports keep resolving. */
+export const BOTTOM_TAB_BAR_BODY_HEIGHT = TAB_BAR.height;
+
+/** Full rendered clearance of MainBottomTabBar (pill + float gap + safe area). */
 export function bottomTabBarHeight(bottomInset: number): number {
-  const homeIndicatorPad = Math.max(bottomInset, 10);
-  // wrap paddingTop 8 + item (paddingVertical 4 + icon 23 + gap 3 + label ~14) + wrap paddingBottom
-  return 8 + BOTTOM_TAB_BAR_BODY_HEIGHT + homeIndicatorPad;
+  return TAB_BAR.height + TAB_BAR.insetBottom + bottomInset;
 }
 
-/** Scroll padding so content clears the overlaid tab bar on Home / Reminders / Account. */
+/** Scroll padding so content clears the floating tab bar. */
 export function bottomTabBarScrollInset(bottomInset: number): number {
   return bottomTabBarHeight(bottomInset) + SCREEN_EDGE_PADDING;
 }
@@ -146,11 +169,11 @@ export const INFORMATIONAL_PAGE_TITLE = {
 } as const;
 
 export const FLARE_FONT_FAMILY = {
-  regular: "Outfit_400Regular",
-  medium: "Outfit_500Medium",
-  semibold: "Outfit_600SemiBold",
-  bold: "Outfit_700Bold",
-  extrabold: "Outfit_700Bold",
+  regular: "Onest_400Regular",
+  medium: "Onest_500Medium",
+  semibold: "Onest_600SemiBold",
+  bold: "Onest_700Bold",
+  extrabold: "Onest_700Bold",
 } as const;
 
 /** Gap between stacked text lines — list title→subtitle, detail label→value. */
@@ -248,6 +271,51 @@ export const NAV_ROW_CHEVRON_SIZE = FLARE_FONT_SIZE.navTitle;
 export const HEADER_CHROME_ICON_SIZE = 22;
 
 /** Appointment detail mock. Use a shared token instead when one matches. */
+/** Add appointment sheet. Values with no shared token. */
+export const APPOINTMENT_SHEET = {
+  radius: 28,
+  padH: 20,
+  handleWidth: 40,
+  handleHeight: 5,
+  handleRadius: 3,
+  closeSize: 34,
+  fieldHeight: 50,
+  notesHeight: 88,
+  labelGap: 7,
+  pairGap: 10,
+  saveHeight: 54,
+  footerBottom: 26,
+} as const;
+
+/** Track hub tiles. Values with no shared token. */
+export const TRACK_TILES = {
+  gap: 10,
+  height: 68,
+  iconBox: 34,
+  dot: 7,
+} as const;
+
+/** Next visit card on Care. Values with no shared token. */
+export const NEXT_VISIT = {
+  labelGap: 6,
+  labelOpacity: 0.7,
+  labelTracking: 0.08,
+  placeOpacity: 0.75,
+  chipHeight: 32,
+} as const;
+
+/** Your Summary and Health Overview. Values with no shared token. */
+export const SUMMARY_BRIEF = {
+  cardRadius: 20,
+  labelGap: 10,
+  buttonGap: 10,
+  buttonHeight: 52,
+  iconSize: 20,
+  valueGap: 3,
+  chevronSize: 18,
+  buttonIcon: 18,
+} as const;
+
 export const APPOINTMENT_DETAIL = {
   heroPadding: 20,
   pillPadY: 5,
@@ -586,4 +654,239 @@ export function collapsingTitleCollapsedScale(expandedFontSize: number) {
 
 export function collapsingTitleBlockHeight(expandedLineHeight: number) {
   return expandedLineHeight + COLLAPSING_TITLE_CONTENT_GAP;
+}
+/** Today greeting scene card (time-of-day animated hero). */
+export const GREETING_SCENE = {
+  height: 168,
+  /** Match current Today hero corner (TodayScreen used 24 over RADIUS.hero). */
+  borderRadius: 24,
+  borderWidth: 1,
+  /** Matches designTokens SPACING.screen / mockup padding. */
+  padding: 18,
+  /** Matches current Today hero bottom spacing (SPACING.screen). */
+  marginBottom: 18,
+  /** Local-hour inclusive bounds. Night wraps past midnight (21-4). */
+  morningStartHour: 5,
+  morningEndHour: 11,
+  afternoonStartHour: 12,
+  afternoonEndHour: 16,
+  eveningStartHour: 17,
+  eveningEndHour: 20,
+  nightStartHour: 21,
+  greetingFontSize: 24,
+  greetingLineHeight: 28,
+  greetingLetterSpacingRatio: -0.03,
+  lineFontSize: 14,
+  lineLineHeight: 20,
+  lineMaxWidthRatio: 0.92,
+  metaOpacity: 0.8,
+  lineOpacity: 0.8,
+  greetingToLineGap: 6,
+  textShadowOffsetX: 0,
+  textShadowOffsetY: 2,
+  textShadowRadius: 14,
+  /** LinearGradient stop for mid scrim (0-1). */
+  scrimLocationMid: 0.45,
+  scrimLocationEnd: 1,
+  scrimLocationStart: 0,
+  scrimStartX: 0,
+  scrimStartY: 1,
+  scrimEndX: 1,
+  scrimEndY: 0,
+  /** Full loop duration for blob/orb/star motion (ms). */
+  loopDurationMs: 9000,
+  /** How often to re-check local hour for period changes (ms). */
+  periodCheckIntervalMs: 30000,
+  blobOpacity: 0.95,
+  sheenTopOpacity: 0.055,
+  sheenFadeRatio: 0.28,
+  vignetteOpacity: 0.35,
+  orbRingBorderWidth: 1.5,
+  orbRingOpacity: 0.55,
+  orbCoreHighlightX: 0.35,
+  orbCoreHighlightY: 0.32,
+  flareHeight: 2,
+  crescentOpacity: 0.55,
+  washAccentPrimary: { cx: 0.8, cy: 0.75, rx: 0.55, ry: 0.45, opacity: 0.32 },
+  washAccentSecondary: { cx: 0.18, cy: 0.22, rx: 0.45, ry: 0.5, opacity: 0.22 },
+  washAccentTertiary: { cx: 0.45, cy: 0.35, rx: 0.35, ry: 0.3, opacity: 0.1 },
+  blobs: {
+    morning: [
+      { width: 240, height: 200, leftRatio: 0.52, topRatio: 0.48, focusX: 0.45, focusY: 0.55, coreOpacity: 0.8, midOpacity: 0.4, ampX: 14, ampY: 10, scaleAmp: 0.07, phase: 0 },
+      { width: 190, height: 160, leftRatio: 0.68, topRatio: 0.55, focusX: 0.5, focusY: 0.4, coreOpacity: 0.4, midOpacity: 0.15, ampX: 18, ampY: 12, scaleAmp: 0.09, phase: 1.1 },
+      { width: 180, height: 180, leftRatio: -0.08, topRatio: -0.05, focusX: 0.5, focusY: 0.5, coreOpacity: 0.38, midOpacity: 0.12, ampX: 14, ampY: 16, scaleAmp: 0.1, phase: 2.2 },
+      { width: 150, height: 110, leftRatio: 0.3, topRatio: 0.05, focusX: 0.5, focusY: 0.5, coreOpacity: 0.2, midOpacity: 0.08, ampX: 10, ampY: 8, scaleAmp: 0.09, phase: 0.7 },
+    ],
+    afternoon: [
+      { width: 220, height: 220, leftRatio: 0.58, topRatio: -0.08, focusX: 0.4, focusY: 0.4, coreOpacity: 0.85, midOpacity: 0.45, ampX: 18, ampY: 14, scaleAmp: 0.08, phase: 0 },
+      { width: 180, height: 160, leftRatio: 0.72, topRatio: 0.42, focusX: 0.5, focusY: 0.4, coreOpacity: 0.55, midOpacity: 0.2, ampX: 22, ampY: 16, scaleAmp: 0.1, phase: 1.1 },
+      { width: 160, height: 160, leftRatio: -0.05, topRatio: 0.55, focusX: 0.5, focusY: 0.5, coreOpacity: 0.28, midOpacity: 0.08, ampX: 16, ampY: 20, scaleAmp: 0.12, phase: 2.2 },
+      { width: 140, height: 100, leftRatio: 0.28, topRatio: -0.1, focusX: 0.5, focusY: 0.5, coreOpacity: 0.22, midOpacity: 0.08, ampX: 12, ampY: 10, scaleAmp: 0.1, phase: 0.7 },
+    ],
+    evening: [
+      { width: 230, height: 210, leftRatio: 0.55, topRatio: 0.35, focusX: 0.4, focusY: 0.45, coreOpacity: 0.85, midOpacity: 0.4, ampX: 16, ampY: 12, scaleAmp: 0.08, phase: 0 },
+      { width: 180, height: 150, leftRatio: 0.7, topRatio: 0.55, focusX: 0.5, focusY: 0.4, coreOpacity: 0.5, midOpacity: 0.18, ampX: 20, ampY: 14, scaleAmp: 0.1, phase: 1.1 },
+      { width: 170, height: 170, leftRatio: -0.06, topRatio: 0.05, focusX: 0.5, focusY: 0.5, coreOpacity: 0.35, midOpacity: 0.1, ampX: 14, ampY: 18, scaleAmp: 0.11, phase: 2.2 },
+      { width: 140, height: 100, leftRatio: 0.35, topRatio: -0.08, focusX: 0.5, focusY: 0.5, coreOpacity: 0.22, midOpacity: 0.08, ampX: 11, ampY: 9, scaleAmp: 0.1, phase: 0.7 },
+    ],
+    night: [
+      { width: 210, height: 210, leftRatio: 0.6, topRatio: -0.1, focusX: 0.4, focusY: 0.4, coreOpacity: 0.75, midOpacity: 0.35, ampX: 16, ampY: 12, scaleAmp: 0.09, phase: 0 },
+      { width: 170, height: 150, leftRatio: 0.74, topRatio: 0.48, focusX: 0.5, focusY: 0.4, coreOpacity: 0.45, midOpacity: 0.15, ampX: 20, ampY: 14, scaleAmp: 0.1, phase: 1.1 },
+      { width: 170, height: 170, leftRatio: -0.08, topRatio: 0.5, focusX: 0.5, focusY: 0.5, coreOpacity: 0.14, midOpacity: 0.05, ampX: 14, ampY: 18, scaleAmp: 0.11, phase: 2.2 },
+      { width: 130, height: 100, leftRatio: 0.22, topRatio: -0.12, focusX: 0.5, focusY: 0.5, coreOpacity: 0.18, midOpacity: 0.06, ampX: 10, ampY: 9, scaleAmp: 0.1, phase: 0.7 },
+    ],
+  },
+  orb: {
+    morning: {
+      anchor: "bottom" as const,
+      right: 36,
+      edge: 18,
+      wrapWidth: 110,
+      wrapHeight: 90,
+      coreSize: 48,
+      coreBottomOffset: 22,
+      glowWidth: 140,
+      glowHeight: 100,
+      ringSize: 72,
+      riseAmp: 8,
+      sink: false,
+      pulseAmp: 0.055,
+      glowPulseAmp: 0.12,
+      glowOpacityMin: 0.85,
+      glowOpacityMax: 1,
+      ringRotateDeg: 35,
+      showFlare: true,
+      flareWidth: 150,
+      flareOpacityMin: 0.35,
+      flareOpacityMax: 0.65,
+      showCrescent: false,
+      crescentSize: 40,
+      crescentOffsetRight: 4,
+      crescentOffsetTop: 4,
+    },
+    afternoon: {
+      anchor: "top" as const,
+      right: 28,
+      edge: 38,
+      wrapWidth: 96,
+      wrapHeight: 96,
+      coreSize: 52,
+      coreBottomOffset: 0,
+      glowWidth: 120,
+      glowHeight: 120,
+      ringSize: 78,
+      riseAmp: 10,
+      sink: false,
+      pulseAmp: 0.06,
+      glowPulseAmp: 0.12,
+      glowOpacityMin: 0.85,
+      glowOpacityMax: 1,
+      ringRotateDeg: 40,
+      showFlare: true,
+      flareWidth: 160,
+      flareOpacityMin: 0.35,
+      flareOpacityMax: 0.7,
+      showCrescent: false,
+      crescentSize: 40,
+      crescentOffsetRight: 4,
+      crescentOffsetTop: 4,
+    },
+    evening: {
+      anchor: "top" as const,
+      right: 30,
+      edge: 58,
+      wrapWidth: 100,
+      wrapHeight: 100,
+      coreSize: 50,
+      coreBottomOffset: 0,
+      glowWidth: 130,
+      glowHeight: 120,
+      ringSize: 78,
+      riseAmp: 9,
+      sink: true,
+      pulseAmp: 0.055,
+      glowPulseAmp: 0.13,
+      glowOpacityMin: 0.82,
+      glowOpacityMax: 1,
+      ringRotateDeg: -28,
+      showFlare: true,
+      flareWidth: 160,
+      flareOpacityMin: 0.35,
+      flareOpacityMax: 0.7,
+      showCrescent: false,
+      crescentSize: 40,
+      crescentOffsetRight: 4,
+      crescentOffsetTop: 4,
+    },
+    night: {
+      anchor: "top" as const,
+      right: 30,
+      edge: 36,
+      wrapWidth: 96,
+      wrapHeight: 96,
+      coreSize: 48,
+      coreBottomOffset: 0,
+      glowWidth: 118,
+      glowHeight: 118,
+      ringSize: 76,
+      riseAmp: 9,
+      sink: false,
+      pulseAmp: 0.055,
+      glowPulseAmp: 0.14,
+      glowOpacityMin: 0.8,
+      glowOpacityMax: 1,
+      ringRotateDeg: -30,
+      showFlare: false,
+      flareWidth: 0,
+      flareOpacityMin: 0,
+      flareOpacityMax: 0,
+      showCrescent: true,
+      crescentSize: 40,
+      crescentOffsetRight: -2,
+      crescentOffsetTop: -2,
+    },
+  },
+  stars: {
+    size: 2,
+    largeSize: 3,
+    largeEvery: 5,
+    baseOpacityMin: 0.25,
+    baseOpacitySpan: 0.45,
+    evening: [
+      [0.1, 0.14], [0.22, 0.28], [0.38, 0.1], [0.52, 0.22], [0.08, 0.48],
+      [0.18, 0.7], [0.45, 0.55], [0.62, 0.12], [0.75, 0.08], [0.88, 0.2],
+      [0.92, 0.45], [0.7, 0.35], [0.3, 0.4], [0.05, 0.32],
+    ] as const,
+    night: [
+      [0.08, 0.18], [0.18, 0.42], [0.28, 0.12], [0.42, 0.28], [0.55, 0.08],
+      [0.12, 0.68], [0.35, 0.55], [0.48, 0.72], [0.62, 0.48], [0.7, 0.18],
+      [0.78, 0.62], [0.85, 0.38], [0.22, 0.88], [0.4, 0.4], [0.58, 0.9],
+      [0.9, 0.78], [0.05, 0.5], [0.95, 0.12], [0.15, 0.3], [0.33, 0.75],
+      [0.68, 0.85], [0.82, 0.22], [0.45, 0.15], [0.75, 0.55],
+    ] as const,
+  },
+  particles: {
+    size: 3,
+    softSize: 5,
+    softEvery: 3,
+    ampXMin: 4,
+    ampXSpan: 9,
+    ampYMin: 5,
+    ampYSpan: 12,
+    opacityMin: 0.22,
+    opacitySpan: 0.45,
+    countByPeriod: { morning: 12, afternoon: 14, evening: 12, night: 10 },
+  },
+} as const;
+
+
+export type GreetingScenePeriod = "morning" | "afternoon" | "evening" | "night";
+
+/** Resolve local hour to a greeting scene period using GREETING_SCENE bounds. */
+export function greetingPeriodForHour(hour: number): GreetingScenePeriod {
+  const g = GREETING_SCENE;
+  if (hour >= g.morningStartHour && hour <= g.morningEndHour) return "morning";
+  if (hour >= g.afternoonStartHour && hour <= g.afternoonEndHour) return "afternoon";
+  if (hour >= g.eveningStartHour && hour <= g.eveningEndHour) return "evening";
+  return "night";
 }

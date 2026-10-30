@@ -1,14 +1,10 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../components/FlareAlertHost";
-import { ScrollView } from "../lib/scrollViews";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
 import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { formatUkDate } from "../lib/formatUkDate";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { TYPOGRAPHY } from "../designTokens";
 import type { AppointmentBriefData } from "../lib/appointmentBriefShared";
 import { useFlareColors } from "../theme";
 
@@ -24,8 +20,8 @@ export function AppointmentBriefEmailSheet({
   onClose: () => void;
 }) {
   const c = useFlareColors();
-  const insets = useSafeAreaInsets();
   const errTextStyle = flareFieldErrorStyle(c, "input");
+  const fieldStyle = formFieldStyle(c);
   const [consultantEmail, setConsultantEmail] = useState("");
   const [consultantName, setConsultantName] = useState("");
   const [emailNote, setEmailNote] = useState("");
@@ -89,78 +85,60 @@ export function AppointmentBriefEmailSheet({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
-      <KeyboardAvoidingView style={[styles.root, { backgroundColor: c.screen }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={[styles.sheetHeader, { borderBottomColor: c.cardBorder, paddingTop: Math.max(insets.top, 12) }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={handleClose} hitSlop={12} style={styles.sheetClose}>
-            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={26} color={c.textMuted} />
-          </Pressable>
-          <Text style={[styles.sheetTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>Email summary</Text>
-          <View style={styles.sheetClose} />
-        </View>
-        <ScrollView
-          contentContainerStyle={[styles.sheetScroll, { paddingBottom: insets.bottom + 24 }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <SectionLabel text="Clinician email *" style={{ marginLeft: 0 }} />
-          <FlareTextInput
-            value={consultantEmail}
-            onChangeText={setConsultantEmail}
-            placeholder="email@example.com"
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-          <SectionLabel text="Clinician name (optional)" style={{ marginLeft: 0, marginTop: SPACING.md }} />
-          <FlareTextInput value={consultantName} onChangeText={setConsultantName} placeholder="Dr Smith" />
-          <SectionLabel text="Note to include (optional)" style={{ marginLeft: 0, marginTop: SPACING.md }} />
-          <FlareTextInput multiline value={emailNote} onChangeText={setEmailNote} placeholder="Optional note" />
-          {emailError ? <Text style={[errTextStyle, { marginTop: SPACING.sm }]}>{emailError}</Text> : null}
-          {brief ? (
-            <Text style={[styles.period, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              {`This summary will cover the period from ${formatUkDate(brief.period.start)} to ${formatUkDate(brief.period.end)}.`}
-            </Text>
-          ) : null}
-          <View style={styles.buttonWrap}>
-            <PrimaryButton title={sendingEmail ? "Sending…" : "Send summary"} onPress={handleSend} disabled={sendingEmail} />
-            <SecondaryButton title="Cancel" onPress={handleClose} />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+    <FormSheet
+      visible={visible}
+      title="Email summary"
+      saveLabel="Send summary"
+      busyLabel="Sending…"
+      saving={sendingEmail}
+      onClose={handleClose}
+      onSave={() => void handleSend()}
+    >
+      <View>
+        <SheetFieldLabel>Clinician email *</SheetFieldLabel>
+        <FlareTextInput
+          value={consultantEmail}
+          onChangeText={setConsultantEmail}
+          placeholder="email@example.com"
+          placeholderTextColor={c.sheetPlaceholder}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          style={fieldStyle}
+        />
+      </View>
+      <View>
+        <SheetFieldLabel>Clinician name</SheetFieldLabel>
+        <FlareTextInput
+          value={consultantName}
+          onChangeText={setConsultantName}
+          placeholder="Dr Smith"
+          placeholderTextColor={c.sheetPlaceholder}
+          style={fieldStyle}
+        />
+      </View>
+      <View>
+        <SheetFieldLabel>Note to include</SheetFieldLabel>
+        <FlareTextInput
+          multiline
+          value={emailNote}
+          onChangeText={setEmailNote}
+          placeholder="Optional note"
+          placeholderTextColor={c.sheetPlaceholder}
+          style={[fieldStyle, formSheetStyles.notesInput]}
+        />
+      </View>
+      {emailError ? <Text style={errTextStyle}>{emailError}</Text> : null}
+      {brief ? (
+        <Text style={[styles.period, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+          {`This summary will cover the period from ${formatUkDate(brief.period.start)} to ${formatUkDate(brief.period.end)}.`}
+        </Text>
+      ) : null}
+    </FormSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACING.sm,
-    paddingBottom: SPACING.screen,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  sheetClose: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sheetTitle: {
-    fontSize: TYPOGRAPHY.fontSize.lg,
-  },
-  sheetScroll: {
-    paddingHorizontal: SPACING.screen,
-    paddingTop: SPACING.md,
-  },
   period: {
     fontSize: TYPOGRAPHY.fontSize.md,
-    marginTop: SPACING.md,
-    textAlign: "left",
-  },
-  buttonWrap: {
-    marginTop: SPACING.lg,
-    gap: SPACING.sm,
   },
 });

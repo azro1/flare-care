@@ -82,9 +82,7 @@ function DetailFact({
   const c = useFlareColors();
   return (
     <View style={[styles.fact, divided ? styles.factDivided : null, divided ? { borderTopColor: c.cardBorder } : null]}>
-      <View style={[styles.iconTile, { backgroundColor: c.appointmentIconTile }]}>
-        <FlareLucideIcon icon={icon} size={APPOINTMENT_DETAIL.iconSize} color={c.primary} />
-      </View>
+      <FlareLucideIcon icon={icon} size={APPOINTMENT_DETAIL.iconSize} color={c.primary} />
       <View style={styles.factText}>
         <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
         <Text style={[styles.factValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{value}</Text>
@@ -257,10 +255,11 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
               <View
                 style={[
                   styles.dayPill,
+                  c.raised.shadow,
                   {
-                    backgroundColor: c.mossCardFace,
-                    borderColor: c.mossCardFaceBorder,
-                    borderWidth: c.isDark ? 0 : 1,
+                    backgroundColor: c.raised.onHero.bg,
+                    borderColor: c.raised.onHero.border,
+                    borderWidth: 1,
                   },
                 ]}
               >
@@ -353,13 +352,6 @@ const styles = StyleSheet.create({
   },
   factDivided: {
     borderTopWidth: 1,
-  },
-  iconTile: {
-    width: APPOINTMENT_DETAIL.iconBox,
-    height: APPOINTMENT_DETAIL.iconBox,
-    borderRadius: APPOINTMENT_DETAIL.iconBoxRadius,
-    alignItems: "center",
-    justifyContent: "center",
   },
   factText: {
     flex: 1,

@@ -6,8 +6,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useForm } from "react-hook-form";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -22,7 +20,8 @@ import type { BowelReturnParams, BristolGuideParams } from "./BristolGuideScreen
 import { Card } from "../components/MidnightLagoonCard";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { FLARE_BUTTON_BORDER_RADIUS, FLARE_BUTTON_MIN_HEIGHT, FLARE_BUTTON_PADDING_H, PrimaryButton, SecondaryButton } from "../components/FlareButton";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
+import { FLARE_BUTTON_BORDER_RADIUS, FLARE_BUTTON_MIN_HEIGHT, FLARE_BUTTON_PADDING_H } from "../components/FlareButton";
 import { FLARE_INPUT_BORDER_RADIUS, flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
 import { ConfirmModal } from "../components/ConfirmModal";
@@ -123,7 +122,7 @@ function TriChipRow({
                 },
               ]}
             >
-              <Text style={[styles.triChipText, { color: selected ? c.white : c.text }]}>{opt.label}</Text>
+              <Text style={[styles.triChipText, { color: selected ? c.onCta : c.text }]}>{opt.label}</Text>
             </Pressable>
           );
         })}
@@ -156,8 +155,8 @@ export function BowelLogSheet({
   onOpenGuide: (highlightedType: number | null) => void;
 }) {
   const c = useFlareColors();
-  const insets = useSafeAreaInsets();
   const errTextStyle = flareFieldErrorStyle(c, "input");
+  const fieldStyle = formFieldStyle(c);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [pickerDraftDate, setPickerDraftDate] = useState<Date | null>(null);
   const [timePickerOpen, setTimePickerOpen] = useState(false);
@@ -215,33 +214,34 @@ export function BowelLogSheet({
   };
 
   return (
-    <Modal
+    <FormSheet
       visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
+      title={editingId ? "Edit log" : "Add bowel movement"}
+      saveLabel="Save log"
+      saving={saving}
+      onClose={onClose}
+      onSave={handleSubmit(onSave)}
+      dock={
+        <>
+          {datePickerOpen && pickerDraftDate ? (
+            <DateTimePicker value={pickerDraftDate} mode="date" display="default" maximumDate={new Date()} onChange={handleDatePickerChange} />
+          ) : null}
+          {timePickerOpen && pickerDraftTime ? (
+            <DateTimePicker
+              value={pickerDraftTime}
+              mode="time"
+              display="default"
+              minuteInterval={TIME_PICKER_MINUTE_INTERVAL}
+              onChange={handleTimePickerChange}
+            />
+          ) : null}
+        </>
+      }
     >
-      <KeyboardAvoidingView
-        style={[styles.sheetRoot, { backgroundColor: c.screen }]}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <View style={[styles.sheetHeader, { borderBottomColor: c.cardBorder, paddingTop: Math.max(insets.top, 12) }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={12} style={styles.sheetClose}>
-            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={26} color={c.textMuted} />
-          </Pressable>
-          <Text style={[styles.sheetTitle, { color: c.text }]}>{editingId ? "Edit log" : "Add bowel movement"}</Text>
-          <View style={styles.sheetClose} />
-        </View>
-
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.sheetScroll, { paddingBottom: insets.bottom + 24 }]}
-          showsVerticalScrollIndicator={false}
-        >
           <View style={styles.whenBlock}>
-          <View style={styles.whenRow}>
-            <View style={styles.whenCol}>
-              <FlareScreenSectionTitle compact>Date *</FlareScreenSectionTitle>
+          <View style={formSheetStyles.whenRow}>
+            <View style={formSheetStyles.whenCol}>
+              <SheetFieldLabel>Date *</SheetFieldLabel>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Date"
@@ -251,16 +251,16 @@ export function BowelLogSheet({
                   setPickerDraftDate(form.date ? parseYmd(form.date) : new Date());
                   setDatePickerOpen(true);
                 }}
-                style={[styles.whenPill, { backgroundColor: c.surfaceSubtle, borderColor: c.cardBorder }]}
+                style={[formSheetStyles.whenPill, fieldStyle]}
               >
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={18} color={c.textSecondary} />
-                <Text style={[styles.whenPillText, { color: form.date ? c.text : c.textMuted }]}>
-                  {form.date ? formatUkDate(form.date) : ""}
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+                <Text style={[formSheetStyles.whenPillText, { color: form.date ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                  {form.date ? formatUkDate(form.date) : "Select date"}
                 </Text>
               </Pressable>
             </View>
-            <View style={styles.whenCol}>
-              <FlareScreenSectionTitle compact>Time *</FlareScreenSectionTitle>
+            <View style={formSheetStyles.whenCol}>
+              <SheetFieldLabel>Time *</SheetFieldLabel>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Time"
@@ -270,11 +270,11 @@ export function BowelLogSheet({
                   setPickerDraftTime(formDateTimeToDate(form.date, form.time));
                   setTimePickerOpen(true);
                 }}
-                style={[styles.whenPill, { backgroundColor: c.surfaceSubtle, borderColor: c.cardBorder }]}
+                style={[formSheetStyles.whenPill, fieldStyle]}
               >
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={18} color={c.textSecondary} />
-                <Text style={[styles.whenPillText, { color: form.time ? c.text : c.textMuted }]}>
-                  {form.time}
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+                <Text style={[formSheetStyles.whenPillText, { color: form.time ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                  {form.time || "Select time"}
                 </Text>
               </Pressable>
             </View>
@@ -320,7 +320,7 @@ export function BowelLogSheet({
                     },
                   ]}
                 >
-                  <Text style={[styles.bristolBubbleNum, { color: selected ? c.white : c.text }]}>{item.type}</Text>
+                  <Text style={[styles.bristolBubbleNum, { color: selected ? c.onCta : c.text }]}>{item.type}</Text>
                 </Pressable>
               );
             })}
@@ -372,51 +372,20 @@ export function BowelLogSheet({
                 value={form.urgency}
                 onChange={(urgency) => setValue("urgency", urgency)}
               />
-              <Text style={[styles.triLabel, { color: c.textMuted }]}>Notes</Text>
+              <SheetFieldLabel>Notes</SheetFieldLabel>
               <FlareTextInput
                 multiline
                 value={form.notes}
                 onChangeText={(notes) => setValue("notes", notes)}
                 placeholder="Only if you want to add something"
-                style={styles.notesInput}
+                placeholderTextColor={c.sheetPlaceholder}
+                style={[fieldStyle, formSheetStyles.notesInput]}
               />
             </View>
           ) : null}
 
-          {saveError ? <Text style={[errTextStyle, styles.saveError]}>{saveError}</Text> : null}
-
-          <View style={styles.sheetActions}>
-            <PrimaryButton
-              title={saving ? "Saving…" : "Save"}
-              onPress={handleSubmit(onSave)}
-              disabled={saving}
-            />
-            <SecondaryButton title="Cancel" onPress={onClose} />
-          </View>
-        </ScrollView>
-
-        {datePickerOpen && pickerDraftDate ? (
-          <DateTimePicker
-            value={pickerDraftDate}
-            mode="date"
-            display="default"
-            maximumDate={new Date()}
-            onChange={handleDatePickerChange}
-          />
-        ) : null}
-
-        {timePickerOpen && pickerDraftTime ? (
-          <DateTimePicker
-            value={pickerDraftTime}
-            mode="time"
-            display="default"
-            minuteInterval={TIME_PICKER_MINUTE_INTERVAL}
-            onChange={handleTimePickerChange}
-          />
-        ) : null}
-
-      </KeyboardAvoidingView>
-    </Modal>
+          {saveError ? <Text style={errTextStyle}>{saveError}</Text> : null}
+    </FormSheet>
   );
 }
 

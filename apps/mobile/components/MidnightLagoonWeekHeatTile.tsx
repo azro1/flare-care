@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Pressable, View, Text, StyleSheet, type LayoutChangeEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useFlareColors } from "../theme";
-import { RADIUS, SPACING, TYPOGRAPHY, OPACITY, DIMENSIONS } from "../designTokens";
+import { RADIUS, SPACING, TYPOGRAPHY, DIMENSIONS } from "../designTokens";
 
 const WAVE_AMP = SPACING.sm;
 
@@ -25,27 +25,19 @@ type FillStatTileProps = {
   value: string;
   total: string;
   caption: string;
-  /** 0 empty through 1 full. The wash rises from the bottom of the card. */
+  /** 0 empty through 1 full. The fill rises from the bottom. */
   ratio: number;
-  hue: string;
+  /** Opaque mix of the accent into the card colour. */
+  fill: string;
   onPress?: () => void;
 };
 
-function withAlpha(hex: string, alpha: number): string {
-  const clamped = Math.min(1, Math.max(0, alpha));
-  const channel = Math.round(clamped * 255)
-    .toString(16)
-    .padStart(2, "0");
-  return `${hex}${channel}`;
-}
-
-export function FillStatTile({ label, value, total, caption, ratio, hue, onPress }: FillStatTileProps) {
+export function FillStatTile({ label, value, total, caption, ratio, fill, onPress }: FillStatTileProps) {
   const colors = useFlareColors();
-  const fill = Math.min(1, Math.max(0, ratio));
+  const level = Math.min(1, Math.max(0, ratio));
   const fillHeight = useRef(new Animated.Value(0)).current;
   const waveShift = useRef(new Animated.Value(0)).current;
   const [tileWidth, setTileWidth] = useState(0);
-  const wash = withAlpha(hue, OPACITY.iconTile);
   const wavePath = useMemo(() => (tileWidth > 0 ? surfaceWavePath(tileWidth, WAVE_AMP) : ""), [tileWidth]);
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -55,15 +47,15 @@ export function FillStatTile({ label, value, total, caption, ratio, hue, onPress
 
   useEffect(() => {
     Animated.timing(fillHeight, {
-      toValue: fill * DIMENSIONS.statTileHeight,
-      duration: 900,
+      toValue: level * DIMENSIONS.statTileHeight,
+      duration: 400,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start();
-  }, [fill, fillHeight]);
+  }, [fillHeight, level]);
 
   useEffect(() => {
-    if (tileWidth <= 0) return;
+    if (tileWidth <= 0 || level <= 0 || level >= 1) return;
     waveShift.setValue(0);
     const loop = Animated.loop(
       Animated.timing(waveShift, {
@@ -75,7 +67,7 @@ export function FillStatTile({ label, value, total, caption, ratio, hue, onPress
     );
     loop.start();
     return () => loop.stop();
-  }, [tileWidth, waveShift]);
+  }, [level, tileWidth, waveShift]);
 
   return (
     <Pressable
@@ -85,21 +77,12 @@ export function FillStatTile({ label, value, total, caption, ratio, hue, onPress
       accessibilityLabel={onPress ? `${label}, ${value} of ${total}, ${caption}` : undefined}
       style={[styles.container, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.fill,
-          {
-            height: fillHeight,
-            backgroundColor: wash,
-          },
-        ]}
-      />
-      {tileWidth > 0 ? (
+      <Animated.View pointerEvents="none" style={[styles.fill, { height: fillHeight, backgroundColor: fill }]} />
+      {tileWidth > 0 && level > 0 && level < 1 ? (
         <Animated.View pointerEvents="none" style={[styles.waveClip, { bottom: fillHeight, width: tileWidth }]}>
           <Animated.View style={{ width: tileWidth * 2, height: WAVE_AMP, transform: [{ translateX: waveShift }] }}>
             <Svg width={tileWidth * 2} height={WAVE_AMP}>
-              <Path d={wavePath} fill={wash} />
+              <Path d={wavePath} fill={fill} />
             </Svg>
           </Animated.View>
         </Animated.View>

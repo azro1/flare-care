@@ -109,7 +109,7 @@ export function TrackerThumbFab({
           },
         ]}
       >
-        <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={30} color={c.white} />
+        <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={30} color={c.onCta} />
       </Pressable>
     </Animated.View>
   );
