@@ -4,11 +4,9 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "../components/MidnightLagoonCard";
-import { TrayRow } from "../components/MidnightLagoonTray";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { flareFieldErrorStyle } from "../components/FlareInput";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
 import type { AppointmentBriefRouteParams } from "../lib/appointmentBriefShared";
 import { useAppointmentBrief } from "../lib/useAppointmentBrief";
 import { useFlareColors } from "../theme";
@@ -72,9 +70,15 @@ export function AppointmentBriefChangesScreen({ user }: { user: SessionUser }) {
             </Text>
           </Card>
         ) : (
-          <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+          <Card noPadding>
             {talkingPointItems.map((item, index) => (
-              <View key={item.id} style={[styles.pointRow, index < talkingPointItems.length - 1 && styles.pointRowBorder, { borderBottomColor: c.cardBorder }]}>
+              <View
+                key={item.id}
+                style={[
+                  styles.pointRow,
+                  index > 0 ? { borderTopWidth: 1, borderTopColor: c.cardBorder } : null,
+                ]}
+              >
                 <Text style={[styles.pointText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                   {item.title}
                 </Text>
@@ -103,10 +107,7 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.md,
   },
   pointRow: {
-    paddingVertical: SPACING.md,
-  },
-  pointRowBorder: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    padding: SPACING.lg,
   },
   pointText: {
     fontSize: TYPOGRAPHY.fontSize.md,

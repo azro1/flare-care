@@ -1,15 +1,14 @@
 import React, { useState, useCallback } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
-import { SPACING, DIMENSIONS, TYPOGRAPHY } from "../designTokens";
+import { SPACING, DIMENSIONS } from "../designTokens";
 import { Card } from "../components/MidnightLagoonCard";
-import { HeroCard } from "../components/MidnightLagoonHeroCard";
 import { FillStatTile } from "../components/MidnightLagoonWeekHeatTile";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
+import { GreetingSceneCard } from "../components/GreetingSceneCard";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import {
@@ -17,34 +16,81 @@ import {
   formatMedicationReminderTime,
   medicationClockLabel,
   stillToDoMedication,
-  type StillToDoMed,
 } from "../lib/medicationShared";
 import { HYDRATION_TARGET } from "../lib/hydrationShared";
 import {
   fetchKitListEntries,
+  getMedicalSupplyKitListCache,
   nextDueSupplyKit,
   supplyDueListLabel,
   type KitListEntry,
 } from "../lib/medicalSuppliesShared";
 import {
   fetchAppointmentsForUser,
+  getAppointmentsListCache,
   type AppointmentRow,
 } from "../lib/appointmentShared";
+import {
+  getTodayStillSnapshot,
+  saveTodayStillSnapshot,
+  type TodayStillMed,
+  type TodayStillSnapshot,
+  type TodayStillSupply,
+  type TodayStillVisit,
+} from "../lib/todayStillCache";
 import { findNearTermAppointment, nearTermAppointmentWhen } from "../lib/todayPriorities";
-import { type WellbeingScale } from "../lib/wellbeingShared";
-import { formatUkCheckInDate } from "../lib/formatUkDate";
 import type { SessionUser } from "../lib/supabase";
+import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 
 type TodayScreenProps = {
   user: SessionUser;
 };
 
-function nearAppointmentValue(row: AppointmentRow): string {
-  const when = nearTermAppointmentWhen(row);
+function medFromLive(meds: Parameters<typeof stillToDoMedication>[0], taken: Set<string>): TodayStillMed | null {
+  const still = stillToDoMedication(meds, taken);
+  if (!still) return null;
+  if (still.kind === "count") return still;
+  return { kind: "medicine", id: still.med.id, name: still.med.name, timeOfDay: still.med.time_of_day };
+}
+
+function supplyFromEntry(entry: KitListEntry | null): TodayStillSupply | null {
+  if (!entry || (entry.status !== "due" && entry.status !== "overdue")) return null;
+  return {
+    kitId: entry.kit.id,
+    name: entry.kit.name,
+    label: supplyDueListLabel(entry.kit, entry.itemCount),
+    status: entry.status,
+  };
+}
+
+function visitFromRow(row: AppointmentRow | null): TodayStillVisit | null {
+  if (!row) return null;
+  return { id: row.id, type: row.type, date: row.date, time: row.time };
+}
+
+function visitValue(row: TodayStillVisit): string {
+  const when = nearTermAppointmentWhen({ date: row.date, time: row.time } as AppointmentRow);
   const hm = row.time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
   const time = hm ? formatMedicationReminderTime(hm) : "";
   return time && time !== "Not set" ? `${when} · ${time}` : when;
+}
+
+function seedStill(userId: string): TodayStillSnapshot | null {
+  const today = todayYmd();
+  const saved = getTodayStillSnapshot(userId);
+  if (saved) {
+    const next = saved.day === today ? saved : { ...saved, day: today, med: null };
+    return next.med || next.supply || next.visit ? next : null;
+  }
+  const supplies = getMedicalSupplyKitListCache(userId);
+  const appointments = getAppointmentsListCache(userId);
+  if (supplies === undefined && appointments === undefined) return null;
+  const supply = supplies ? supplyFromEntry(nextDueSupplyKit(supplies)) : null;
+  const visit = appointments ? visitFromRow(findNearTermAppointment(appointments, today)) : null;
+  if (!supply && !visit) return null;
+  return { userId, day: today, med: null, supply, visit };
 }
 
 export function TodayScreen({ user }: TodayScreenProps) {
@@ -56,18 +102,42 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const [medsTaken, setMedsTaken] = useState(0);
   const [medsTotal, setMedsTotal] = useState(0);
   const [hydration, setHydration] = useState(0);
-  const [stillMed, setStillMed] = useState<StillToDoMed | null>(null);
-  const [nextSupply, setNextSupply] = useState<KitListEntry | null>(null);
-  const [nearAppointment, setNearAppointment] = useState<AppointmentRow | null>(null);
+  const [still, setStill] = useState<TodayStillSnapshot | null>(() => seedStill(user.id));
+  const [weather, setWeather] = useState<WeatherMeta | null>(() => getCachedWeather(user.id));
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      void fetchWeatherMeta().then((meta) => {
+        if (cancelled || !meta) return;
+        setWeather(meta);
+        storeWeatherOnSnapshot(user.id, meta);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [user.id]),
+  );
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       const today = todayYmd();
 
+      const saved = seedStill(user.id);
+      let med = saved?.med ?? null;
+      let supply = saved?.supply ?? null;
+      let visit = saved?.visit ?? null;
+      const publish = () => {
+        if (cancelled) return;
+        const next: TodayStillSnapshot = { userId: user.id, day: today, med, supply, visit };
+        setStill(next.med || next.supply || next.visit ? next : null);
+        void saveTodayStillSnapshot(next);
+      };
+
       void (async () => {
         try {
-          const [medsListRes, takenMedsRes, hydrationRes, supplyEntries, appointmentRows] = await Promise.all([
+          const [medsListRes, takenMedsRes, hydrationRes] = await Promise.all([
             fetchMedicationsForUser(user.id),
             supabase
               .from(TABLES.MEDICATION_TAKEN)
@@ -80,28 +150,41 @@ export function TodayScreen({ user }: TodayScreenProps) {
               .eq("user_id", user.id)
               .eq("date", today)
               .maybeSingle(),
-            fetchKitListEntries(user.id),
-            fetchAppointmentsForUser(user.id),
           ]);
-
           if (cancelled) return;
           if (takenMedsRes.error) throw takenMedsRes.error;
           if (hydrationRes.error) throw hydrationRes.error;
-
           const activeMeds = medsListRes.filter((m) => !m.paused && !m.archived);
           const takenSet = new Set((takenMedsRes.data ?? []).map((row) => String(row.medication_id)));
-          const taken = activeMeds.filter((med) => takenSet.has(String(med.id))).length;
-
           setMedsTotal(activeMeds.length);
-          setMedsTaken(taken);
+          setMedsTaken(activeMeds.filter((item) => takenSet.has(String(item.id))).length);
           setHydration(hydrationRes.data?.glasses ?? 0);
-          setStillMed(stillToDoMedication(activeMeds, takenSet));
-          setNextSupply(nextDueSupplyKit(supplyEntries));
-          setNearAppointment(findNearTermAppointment(appointmentRows, today));
+          med = medFromLive(activeMeds, takenSet);
+          publish();
         } catch (error) {
           console.error("TodayScreen data fetch failed:", error);
         }
       })();
+
+      void fetchKitListEntries(user.id)
+        .then((entries) => {
+          if (cancelled) return;
+          supply = supplyFromEntry(nextDueSupplyKit(entries));
+          publish();
+        })
+        .catch((error) => {
+          console.error("TodayScreen supplies fetch failed:", error);
+        });
+
+      void fetchAppointmentsForUser(user.id)
+        .then((rows) => {
+          if (cancelled) return;
+          visit = visitFromRow(findNearTermAppointment(rows, today));
+          publish();
+        })
+        .catch((error) => {
+          console.error("TodayScreen appointments fetch failed:", error);
+        });
 
       return () => {
         cancelled = true;
@@ -109,15 +192,10 @@ export function TodayScreen({ user }: TodayScreenProps) {
     }, [user.id]),
   );
 
-  const handleMoodPress = useCallback(
-    (index: number) => {
-      const mood = (index + 1) as WellbeingScale;
-      navigation.navigate("WellbeingWizard", { mood });
-    },
-    [navigation],
-  );
 
-  const moodFaces = ["😣", "😕", "😐", "🙂", "😄"];
+  const stillMed = still?.med ?? null;
+  const stillSupply = still?.supply ?? null;
+  const stillVisit = still?.visit ?? null;
   const medsRatio = medsTotal > 0 ? medsTaken / medsTotal : 0;
   const hydrationRatio = HYDRATION_TARGET > 0 ? hydration / HYDRATION_TARGET : 0;
 
@@ -127,42 +205,12 @@ export function TodayScreen({ user }: TodayScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
         ]}
       >
-        <ScreenHeader title={`Hi, ${userName}`} />
+        <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 8 }}><HeaderOverflowMenu navigation={navigation} routeName="Today" edgePadding={0} compact /></View>
 
-        <HeroCard
-          fillStart={colors.mossCardStart}
-          fillEnd={colors.mossCardEnd}
-          style={[styles.hero, { borderColor: colors.mossCardBorder }]}
-        >
-          <Text style={[styles.checkInDate, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-            {formatUkCheckInDate()}
-          </Text>
-          <Text style={[styles.checkInQuestion, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
-            How are you feeling today?
-          </Text>
-          <View style={styles.moodFaces}>
-            {moodFaces.map((face, index) => (
-              <Pressable
-                key={index}
-                onPress={() => handleMoodPress(index)}
-                accessibilityRole="button"
-                style={[
-                  styles.moodFace,
-                  {
-                    backgroundColor: colors.mossCardFace,
-                    borderColor: colors.mossCardFaceBorder,
-                    borderWidth: colors.isDark ? 0 : 1,
-                  },
-                ]}
-              >
-                <Text style={styles.moodEmoji}>{face}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </HeroCard>
+        <GreetingSceneCard userId={user.id} userName={userName} weather={weather} />
 
         <View style={styles.statRings}>
           <FillStatTile
@@ -171,7 +219,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
             total={String(medsTotal)}
             caption="taken today"
             ratio={medsRatio}
-            hue={colors.primary}
+            fill={colors.medsFill}
             onPress={() => navigation.navigate("Meds")}
           />
           <FillStatTile
@@ -180,21 +228,21 @@ export function TodayScreen({ user }: TodayScreenProps) {
             total={String(HYDRATION_TARGET)}
             caption="cups today"
             ratio={hydrationRatio}
-            hue={colors.hydration}
+            fill={colors.hydrationFill}
             onPress={() => navigation.navigate("Hydration")}
           />
         </View>
 
-        {stillMed || nextSupply || nearAppointment ? (
+        {stillMed || stillSupply || stillVisit ? (
           <>
             <SectionLabel style={{ marginTop: 0 }}>Still to do</SectionLabel>
 
             <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
               {stillMed?.kind === "medicine" ? (
                 <TrayRow
-                  label={`Take ${stillMed.med.name}`}
-                  value={medicationClockLabel(stillMed.med.time_of_day) ?? undefined}
-                  onPress={() => navigation.navigate("MedicationDetail", { medicationId: stillMed.med.id })}
+                  label={`Take ${stillMed.name}`}
+                  value={medicationClockLabel(stillMed.timeOfDay) ?? undefined}
+                  onPress={() => navigation.navigate("MedicationDetail", { medicationId: stillMed.id })}
                 />
               ) : null}
               {stillMed?.kind === "count" ? (
@@ -203,24 +251,24 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   onPress={() => navigation.navigate("Meds")}
                 />
               ) : null}
-              {nextSupply ? (
+              {stillSupply ? (
                 <TrayRow
-                  label={nextSupply.kit.name}
-                  value={supplyDueListLabel(nextSupply.kit, nextSupply.itemCount)}
-                  valueColor={nextSupply.status === "overdue" ? colors.danger : colors.accent}
+                  label={stillSupply.name}
+                  value={stillSupply.label}
+                  valueColor={stillSupply.status === "overdue" ? colors.danger : colors.accent}
                   onPress={() =>
                     navigation.navigate("MedicalSupplyOrder", {
-                      kitId: nextSupply.kit.id,
-                      orderName: nextSupply.kit.name,
+                      kitId: stillSupply.kitId,
+                      orderName: stillSupply.name,
                     })
                   }
                 />
               ) : null}
-              {nearAppointment ? (
+              {stillVisit ? (
                 <TrayRow
-                  label={nearAppointment.type?.trim() || "Appointment"}
-                  value={nearAppointmentValue(nearAppointment)}
-                  onPress={() => navigation.navigate("AppointmentDetail", { id: String(nearAppointment.id) })}
+                  label={stillVisit.type?.trim() || "Appointment"}
+                  value={visitValue(stillVisit)}
+                  onPress={() => navigation.navigate("AppointmentDetail", { id: String(stillVisit.id) })}
                 />
               ) : null}
             </Card>
@@ -232,21 +280,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    marginTop: 0,
-    marginBottom: SPACING.screen,
-    borderWidth: 1,
-  },
-  checkInDate: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.08,
-    opacity: 0.8,
-    marginBottom: 6,
-  },
-  checkInQuestion: {
-    fontSize: TYPOGRAPHY.fontSize.heroTitle,
-    marginBottom: SPACING.card,
-  },
   statRings: {
     flexDirection: "row",
     alignItems: "stretch",
@@ -262,20 +295,5 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
-  },
-  moodFaces: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
-  },
-  moodFace: {
-    flex: 1,
-    aspectRatio: 1,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  moodEmoji: {
-    fontSize: 24,
   },
 });

@@ -37,7 +37,7 @@ export function OptionChip({
         style={[
           styles.label,
           {
-            color: selected ? c.white : c.text,
+            color: selected ? c.onCta : c.text,
             fontFamily: selected ? TYPOGRAPHY.fontFamily.semibold : TYPOGRAPHY.fontFamily.regular,
           },
         ]}

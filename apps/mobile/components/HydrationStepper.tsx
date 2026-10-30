@@ -119,8 +119,8 @@ export function HydrationStepper({
             label="Increase cups"
             symbol="+"
             disabled={!canIncrement}
-            color={c.white}
-            mutedColor={c.white}
+            color={c.onCta}
+            mutedColor={c.onCta}
             backgroundColor={canIncrement ? c.primary : c.primaryDisabledBg}
             borderColor={canIncrement ? c.primary : c.primaryDisabledBg}
             filled

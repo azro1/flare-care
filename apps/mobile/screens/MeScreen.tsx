@@ -5,10 +5,9 @@ import { useNavigation } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { FLARE_FONT_SIZE } from "../lib/layoutConstants";
-import { confirmLogOut } from "../components/HeaderOverflowMenu";
+import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -37,11 +36,12 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
         ]}
       >
-        <ScreenHeader title="Profile" />
-
+        <View style={styles.menuRow}>
+          <HeaderOverflowMenu navigation={navigation} routeName="Me" edgePadding={0} compact />
+        </View>
         <Card style={{ marginBottom: SPACING.xl }}>
           <View style={styles.profileRow}>
             <View style={[styles.profileAvatar, { backgroundColor: colors.surfaceSubtle }]}>
@@ -125,6 +125,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
+  },
+  menuRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginBottom: SPACING.sm,
   },
   profileRow: {
     flexDirection: "row",

@@ -1,12 +1,12 @@
 /**
  * Midnight Lagoon font family constants for use throughout the app.
- * Maps from old Inter references to new Outfit fonts.
+ * Onest weights used across the app.
  */
 export const MIDNIGHT_LAGOON_FONTS = {
-  regular: 'Outfit_400Regular',
-  medium: 'Outfit_500Medium',
-  semibold: 'Outfit_600SemiBold',
-  bold: 'Outfit_700Bold',
+  regular: 'Onest_400Regular',
+  medium: 'Onest_500Medium',
+  semibold: 'Onest_600SemiBold',
+  bold: 'Onest_700Bold',
 } as const;
 
 /** Backward compatibility - use these in existing code that references FLARE_FONT_FAMILY */

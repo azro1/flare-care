@@ -4,8 +4,6 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -15,9 +13,8 @@ import {
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
-import { flareFieldErrorStyle, FlareInputTrigger, FlareTextInput, FLARE_INPUT_BORDER_RADIUS } from "../components/FlareInput";
-import { FlareScreenSectionTitle } from "../components/FlareScreenSectionTitle";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
+import { flareFieldErrorStyle, FlareTextInput, FLARE_INPUT_BORDER_RADIUS } from "../components/FlareInput";
 import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
@@ -107,8 +104,8 @@ export function IntakeLogSheet({
   onSave: (values: IntakeFormState) => void;
 }) {
   const c = useFlareColors();
-  const insets = useSafeAreaInsets();
   const errTextStyle = flareFieldErrorStyle(c, "input");
+  const fieldStyle = formFieldStyle(c);
   const [form, setForm] = useState<IntakeFormState>(initialValues);
   const [fieldError, setFieldError] = useState("");
   const [datePickerOpen, setDatePickerOpen] = useState(false);
@@ -174,28 +171,34 @@ export function IntakeLogSheet({
   const kindLabel = intakeKindLabel(form.kind);
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[styles.sheetRoot, { backgroundColor: c.screen }]}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <>
+      <FormSheet
+        visible={visible}
+        title={editingId ? "Edit entry" : "Log entry"}
+        saveLabel="Save entry"
+        saving={saving}
+        onClose={onClose}
+        onSave={handleSavePress}
+        dock={
+          <>
+            {datePickerOpen && pickerDraftDate ? (
+              <DateTimePicker value={pickerDraftDate} mode="date" display="default" maximumDate={new Date()} onChange={handleDatePickerChange} />
+            ) : null}
+            {timePickerOpen && pickerDraftTime ? (
+              <DateTimePicker
+                value={pickerDraftTime}
+                mode="time"
+                display="default"
+                minuteInterval={TIME_PICKER_MINUTE_INTERVAL as 1 | 5 | 10 | 15 | 30}
+                onChange={handleTimePickerChange}
+              />
+            ) : null}
+          </>
+        }
       >
-        <View style={[styles.sheetHeader, { borderBottomColor: c.cardBorder, paddingTop: Math.max(insets.top, 12) }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={12} style={styles.sheetClose}>
-            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={26} color={c.textMuted} />
-          </Pressable>
-          <Text style={[styles.sheetTitle, { color: c.text }]}>
-            {editingId ? "Edit entry" : "Log entry"}
-          </Text>
-          <View style={styles.sheetClose} />
-        </View>
-
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.sheetScroll, { paddingBottom: insets.bottom + 24 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          <FlareScreenSectionTitle compact>Type *</FlareScreenSectionTitle>
-          <FlareInputTrigger
+        <View>
+          <SheetFieldLabel>Type *</SheetFieldLabel>
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel={kindLabel ? `Type, ${kindLabel}` : "Choose type"}
             onPress={() => {
@@ -205,136 +208,116 @@ export function IntakeLogSheet({
               setPickerDraftTime(null);
               setKindPickerOpen(true);
             }}
+            style={[formSheetStyles.whenPill, fieldStyle]}
           >
-            <View style={styles.kindPickerRow}>
-              <Text style={[styles.kindPickerText, { color: kindLabel ? c.text : c.textMuted }]} numberOfLines={1}>
-                {kindLabel || "Select"}
+            <Text style={[formSheetStyles.whenPillText, { color: kindLabel ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]} numberOfLines={1}>
+              {kindLabel || "Select"}
+            </Text>
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
+          </Pressable>
+        </View>
+
+        <View style={formSheetStyles.whenRow}>
+          <View style={formSheetStyles.whenCol}>
+            <SheetFieldLabel>Date *</SheetFieldLabel>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Date"
+              onPress={() => {
+                setKindPickerOpen(false);
+                setTimePickerOpen(false);
+                setPickerDraftTime(null);
+                setPickerDraftDate(form.date ? parseYmd(form.date) : new Date());
+                setDatePickerOpen(true);
+              }}
+              style={[formSheetStyles.whenPill, fieldStyle]}
+            >
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+              <Text style={[formSheetStyles.whenPillText, { color: form.date ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                {form.date ? formatUkDate(form.date) : "Select date"}
               </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={NAV_ROW_CHEVRON_SIZE} color={c.textMuted} />
-            </View>
-          </FlareInputTrigger>
-
-          <View style={[styles.whenRow, { marginTop: 16 }]}>
-            <View style={styles.whenCol}>
-              <FlareScreenSectionTitle compact>Date *</FlareScreenSectionTitle>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Date"
-                onPress={() => {
-                  setKindPickerOpen(false);
-                  setTimePickerOpen(false);
-                  setPickerDraftTime(null);
-                  setPickerDraftDate(form.date ? parseYmd(form.date) : new Date());
-                  setDatePickerOpen(true);
-                }}
-                style={[styles.whenPill, { backgroundColor: c.surfaceSubtle, borderColor: c.cardBorder }]}
-              >
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={18} color={c.textSecondary} />
-                <Text style={[styles.whenPillText, { color: form.date ? c.text : c.textMuted }]}>
-                  {form.date ? formatUkDate(form.date) : ""}
-                </Text>
-              </Pressable>
-            </View>
-            <View style={styles.whenCol}>
-              <FlareScreenSectionTitle compact>Time *</FlareScreenSectionTitle>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Time"
-                onPress={() => {
-                  setKindPickerOpen(false);
-                  setDatePickerOpen(false);
-                  setPickerDraftDate(null);
-                  setPickerDraftTime(formDateTimeToDate(form.date, form.time));
-                  setTimePickerOpen(true);
-                }}
-                style={[styles.whenPill, { backgroundColor: c.surfaceSubtle, borderColor: c.cardBorder }]}
-              >
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={18} color={c.textSecondary} />
-                <Text style={[styles.whenPillText, { color: form.time ? c.text : c.textMuted }]}>{form.time || ""}</Text>
-              </Pressable>
-            </View>
+            </Pressable>
           </View>
+          <View style={formSheetStyles.whenCol}>
+            <SheetFieldLabel>Time *</SheetFieldLabel>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Time"
+              onPress={() => {
+                setKindPickerOpen(false);
+                setDatePickerOpen(false);
+                setPickerDraftDate(null);
+                setPickerDraftTime(formDateTimeToDate(form.date, form.time));
+                setTimePickerOpen(true);
+              }}
+              style={[formSheetStyles.whenPill, fieldStyle]}
+            >
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+              <Text style={[formSheetStyles.whenPillText, { color: form.time ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                {form.time || "Select time"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
 
-          <FlareScreenSectionTitle compact style={{ marginTop: 16 }}>
-            Item *
-          </FlareScreenSectionTitle>
+        <View>
+          <SheetFieldLabel>Item *</SheetFieldLabel>
           <FlareTextInput
             value={form.body}
             onChangeText={(body) => setField("body", body)}
             placeholder={form.kind === "drink" ? "e.g. Water" : "e.g. Sandwich"}
+            placeholderTextColor={c.sheetPlaceholder}
             autoCapitalize="sentences"
+            style={fieldStyle}
           />
+        </View>
 
-          {form.kind === "drink" ? (
-            <>
-              <FlareScreenSectionTitle compact style={{ marginTop: 16 }}>
-                Amount (ml) *
-              </FlareScreenSectionTitle>
-              <FlareTextInput
-                value={form.amountMl}
-                onChangeText={(amountMl) => setField("amountMl", normalizeIntakeMlInput(amountMl))}
-                placeholder="e.g. 300"
-                keyboardType="decimal-pad"
-              />
-            </>
-          ) : null}
+        {form.kind === "drink" ? (
+          <View>
+            <SheetFieldLabel>Amount (ml) *</SheetFieldLabel>
+            <FlareTextInput
+              value={form.amountMl}
+              onChangeText={(amountMl) => setField("amountMl", normalizeIntakeMlInput(amountMl))}
+              placeholder="e.g. 300"
+              placeholderTextColor={c.sheetPlaceholder}
+              keyboardType="decimal-pad"
+              style={fieldStyle}
+            />
+          </View>
+        ) : null}
 
-          <FlareScreenSectionTitle compact style={{ marginTop: 16 }}>
-            Notes
-          </FlareScreenSectionTitle>
+        <View>
+          <SheetFieldLabel>Notes</SheetFieldLabel>
           <FlareTextInput
             multiline
             value={form.notes}
             onChangeText={(notes) => setField("notes", notes)}
             placeholder="Optional"
-            style={styles.notesInput}
+            placeholderTextColor={c.sheetPlaceholder}
+            style={[fieldStyle, formSheetStyles.notesInput]}
           />
+        </View>
 
-          {fieldError ? <Text style={[errTextStyle, styles.fieldError]}>{fieldError}</Text> : null}
-          {saveError ? <Text style={[errTextStyle, styles.fieldError]}>{saveError}</Text> : null}
-
-          <View style={styles.sheetActions}>
-            <PrimaryButton title={saving ? "Saving…" : "Save"} onPress={handleSavePress} disabled={saving} />
-            <SecondaryButton title="Cancel" onPress={onClose} />
-          </View>
-        </ScrollView>
-
-        {datePickerOpen && pickerDraftDate ? (
-          <DateTimePicker
-            value={pickerDraftDate}
-            mode="date"
-            display="default"
-            maximumDate={new Date()}
-            onChange={handleDatePickerChange}
-          />
-        ) : null}
-        {timePickerOpen && pickerDraftTime ? (
-          <DateTimePicker
-            value={pickerDraftTime}
-            mode="time"
-            display="default"
-            minuteInterval={TIME_PICKER_MINUTE_INTERVAL as 1 | 5 | 10 | 15 | 30}
-            onChange={handleTimePickerChange}
-          />
-        ) : null}
-        <OptionPickerModal
-          visible={kindPickerOpen}
-          options={INTAKE_KIND_OPTIONS.map((o) => o.label)}
-          onSelect={(label) => {
-            const match = INTAKE_KIND_OPTIONS.find((o) => o.label === label);
-            if (match) {
-              setForm((prev) => ({
-                ...prev,
-                kind: match.value,
-                amountMl: match.value === "food" ? "" : prev.amountMl,
-              }));
-            }
-            setKindPickerOpen(false);
-          }}
-          onCancel={() => setKindPickerOpen(false)}
-        />
-      </KeyboardAvoidingView>
-    </Modal>
+        {fieldError ? <Text style={errTextStyle}>{fieldError}</Text> : null}
+        {saveError ? <Text style={errTextStyle}>{saveError}</Text> : null}
+      </FormSheet>
+      <OptionPickerModal
+        visible={kindPickerOpen}
+        options={INTAKE_KIND_OPTIONS.map((o) => o.label)}
+        onSelect={(label) => {
+          const match = INTAKE_KIND_OPTIONS.find((o) => o.label === label);
+          if (match) {
+            setForm((prev) => ({
+              ...prev,
+              kind: match.value,
+              amountMl: match.value === "food" ? "" : prev.amountMl,
+            }));
+          }
+          setKindPickerOpen(false);
+        }}
+        onCancel={() => setKindPickerOpen(false)}
+      />
+    </>
   );
 }
 

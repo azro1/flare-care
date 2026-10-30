@@ -8,9 +8,12 @@ import { useFlareColors } from "../theme";
 export function AppointmentBriefScrollScreen({
   children,
   contentStyle,
+  paddingTop,
 }: {
   children: React.ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Space under the nav header. Defaults to the screen edge inset. */
+  paddingTop?: number;
 }) {
   const c = useFlareColors();
   const insets = useSafeAreaInsets();
@@ -18,7 +21,7 @@ export function AppointmentBriefScrollScreen({
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: c.screen }]}
+      style={[styles.screen, { backgroundColor: c.screen, paddingTop: paddingTop ?? SCREEN_EDGE_PADDING }]}
       contentContainerStyle={[{ paddingBottom: bottomPad }, contentStyle]}
       showsVerticalScrollIndicator={false}
     >

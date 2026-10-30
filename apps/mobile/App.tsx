@@ -10,7 +10,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useFonts } from "expo-font";
 import { Inter_400Regular, Inter_500Medium, Inter_700Bold, Inter_800ExtraBold } from "@expo-google-fonts/inter";
-import { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold } from "@expo-google-fonts/outfit";
+import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from "@expo-google-fonts/onest";
 import { Ionicons } from "@expo/vector-icons";
 import {
   NavigationContainer,
@@ -103,7 +103,6 @@ import {
   FLARE_CHROME_LUCIDE,
   FLARE_FEATURE_LUCIDE,
   FLARE_TAB_LUCIDE,
-  FLARE_TAB_LUCIDE_SIZE,
   FLARE_WEATHER_LUCIDE,
   FlareLucideIcon,
   owmIconIdToLucide,
@@ -129,6 +128,7 @@ import { HYDRATION_TARGET, saveHydrationReset } from "./lib/hydrationShared";
 import { EMPTY_ACTIVITY_INSIGHT } from "./lib/activityInsights";
 import {
   bottomTabBarHeight,
+  TAB_BAR,
   ACCOUNT_LIST_ROW_PADDING,
   CARD_INNER_PADDING,
   TRAY_ROW_PADDING_H,
@@ -194,6 +194,7 @@ import { formatAddedAtHeader } from "./lib/logDisplay";
 import { useWizardLogHistory } from "./lib/wizardLogHistory";
 import { openAppNotificationSettings } from "./lib/openAppNotificationSettings";
 import { hydrateCareCardCache } from "./lib/careCardCache";
+import { hydrateTodayStillCache } from "./lib/todayStillCache";
 import {
   clearCachedReminderStatus,
   getCachedReminderStatus,
@@ -206,6 +207,7 @@ import {
   REMINDERS_SETUP_INTRO_OFF,
 } from "./lib/reminderSetupCopy";
 import { clearLocalSupabaseSession, supabase, TABLES } from "./lib/supabase";
+import { fetchWeatherMeta } from "./lib/weatherShared";
 import {
   dashboardSnapshotByUserId,
   dedupeNewsItems,
@@ -366,7 +368,7 @@ function FlareBrandLockup({
           {
             color: nameColor,
             fontSize: nameSize,
-            fontFamily: nameWeight === "extrabold" ? "Outfit_700Bold" : "Outfit_700Bold",
+            fontFamily: nameWeight === "extrabold" ? "Onest_700Bold" : "Onest_700Bold",
           },
         ]}
       >
@@ -1193,7 +1195,7 @@ function AuthScreen({
                           ? cAuth.primaryHover
                           : onPrimaryChrome
                             ? cAuth.primary
-                            : cAuth.white
+                            : cAuth.onCta
                       }
                     />
                   }
@@ -1928,49 +1930,20 @@ function DashboardScreen({ user }: { user: SessionUser }) {
       }
 
       const loadWeather = async () => {
-        try {
-          const apiBase =
-            process.env.EXPO_PUBLIC_API_BASE_URL ||
-            (process.env.EXPO_PUBLIC_SUPABASE_URL ? `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1` : "") ||
-            process.env.EXPO_PUBLIC_WEB_API_BASE_URL ||
-            "";
-          if (!apiBase) {
-            snap.weatherMeta = null;
-            snap.weather = "Weather unavailable";
-          } else if (apiBase.includes("/functions/v1")) {
-            const weatherUrl = `${apiBase}/weather?lat=51.5074&lon=-0.1278`;
-            const weatherRes = await fetch(weatherUrl);
-            if (!weatherRes.ok) throw new Error("weather function failed");
-            const weatherJson = await weatherRes.json();
-            if (weatherJson?.city && weatherJson?.temp != null) {
-              const desc = weatherJson.desc ?? weatherJson.main ?? "Weather";
-              snap.weatherMeta = {
-                city: weatherJson.city,
-                temp: weatherJson.temp,
-                desc,
-                icon: weatherJson.icon ?? null,
-              };
-              snap.weather = "Connected";
-            } else {
-              snap.weatherMeta = null;
-              snap.weather = "Weather unavailable";
-            }
-          } else {
-            snap.weatherMeta = null;
-            snap.weather = "Weather unavailable";
-          }
-          if (cancelled) return;
-          setWeatherMeta(snap.weatherMeta);
-          setWeather(snap.weather);
-        } catch {
-          // Keep seeded weather on failure — don't blank a good greeting for a flaky fetch.
+        const meta = await fetchWeatherMeta();
+        if (cancelled) return;
+        if (!meta) {
           if (seedSnap?.weatherMeta) return;
           snap.weatherMeta = null;
           snap.weather = "Weather unavailable";
-          if (cancelled) return;
           setWeatherMeta(null);
           setWeather(snap.weather);
+          return;
         }
+        snap.weatherMeta = meta;
+        snap.weather = "Connected";
+        setWeatherMeta(meta);
+        setWeather(snap.weather);
       };
 
       const load = async () => {
@@ -4579,9 +4552,6 @@ function MainBottomTabBar({
   const { colors } = useFlareTheme();
   const c = useFlareColors();
   const insets = useSafeAreaInsets();
-  const bottomPadRef = useRef(Math.max(insets.bottom, 10));
-  if (insets.bottom > bottomPadRef.current) bottomPadRef.current = Math.max(insets.bottom, 10);
-  const tabBottomPad = Math.max(bottomPadRef.current, insets.bottom);
   const { chrome } = useListSelectionChrome();
   const selectionChrome = chrome?.routeName === routeName ? chrome : null;
 
@@ -4623,6 +4593,7 @@ function MainBottomTabBar({
           routeName === "History" ||
           routeName === "Wellbeing")) ||
       (target === "Me" && routeName === "Account");
+    const tone = active ? colors.primary : colors.textSecondary;
     return (
       <Pressable
         key={target}
@@ -4632,7 +4603,7 @@ function MainBottomTabBar({
         style={styles.bottomTabItem}
       >
         {icon({ active })}
-        <Text style={[styles.bottomTabLabel, { color: active ? colors.primary : colors.textMuted }]}>{label}</Text>
+        <Text style={[styles.bottomTabLabel, { color: tone }]}>{label}</Text>
       </Pressable>
     );
   };
@@ -4649,7 +4620,7 @@ function MainBottomTabBar({
     >
       <FlareLucideIcon
         icon={FLARE_TAB_LUCIDE.delete}
-        size={FLARE_TAB_LUCIDE_SIZE}
+        size={TAB_BAR.iconSize}
         color={selectionChrome.deleteDisabled ? colors.textSecondary : c.destructiveFill}
       />
       <Text
@@ -4667,54 +4638,80 @@ function MainBottomTabBar({
       ({ active }) => (
         <FlareLucideIcon
           icon={FLARE_TAB_LUCIDE.me}
-          size={FLARE_TAB_LUCIDE_SIZE}
+          size={TAB_BAR.iconSize}
           color={active ? colors.primary : colors.textSecondary}
         />
       ),
-      "Profile",
+      "Me",
     )
   );
 
   return (
-    <View style={[styles.bottomTabBarWrap, { backgroundColor: c.card, borderTopColor: c.cardBorder, paddingBottom: tabBottomPad }]}>
-      {item(
-        "Today",
-        ({ active }) => (
-          <FlareLucideIcon
-            icon={FLARE_TAB_LUCIDE.today}
-            size={FLARE_TAB_LUCIDE_SIZE}
-            color={active ? colors.primary : colors.textSecondary}
-          />
-        ),
-        "Today",
-      )}
-      {item(
-        "Track",
-        ({ active }) => (
-          <FlareLucideIcon
-            icon={FLARE_TAB_LUCIDE.track}
-            size={FLARE_TAB_LUCIDE_SIZE}
-            color={active ? colors.primary : colors.textSecondary}
-          />
-        ),
-        "Track",
-      )}
-      {item(
-        "Care",
-        ({ active }) => (
-          <FlareLucideIcon
-            icon={FLARE_TAB_LUCIDE.care}
-            size={FLARE_TAB_LUCIDE_SIZE}
-            color={active ? colors.primary : colors.textSecondary}
-          />
-        ),
-        "Care",
-      )}
-      {deleteSlot}
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.bottomTabBarFloat,
+        {
+          paddingBottom: insets.bottom + TAB_BAR.insetBottom,
+          paddingHorizontal: TAB_BAR.insetHorizontal,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.bottomTabBarWrap,
+          {
+            backgroundColor: c.card,
+            borderColor: c.cardBorder,
+            height: TAB_BAR.height,
+            borderRadius: RADIUS.hero,
+            borderWidth: TAB_BAR.borderWidth,
+            shadowColor: TAB_BAR.shadowColor,
+            shadowOpacity: TAB_BAR.shadowOpacity,
+            shadowRadius: TAB_BAR.shadowRadius,
+            shadowOffset: { width: 0, height: TAB_BAR.shadowOffsetY },
+            elevation: TAB_BAR.elevation,
+          },
+        ]}
+      >
+        {item(
+          "Today",
+          ({ active }) => (
+            <FlareLucideIcon
+              icon={FLARE_TAB_LUCIDE.today}
+              size={TAB_BAR.iconSize}
+              color={active ? colors.primary : colors.textSecondary}
+            />
+          ),
+          "Today",
+        )}
+        {item(
+          "Track",
+          ({ active }) => (
+            <FlareLucideIcon
+              icon={FLARE_TAB_LUCIDE.track}
+              size={TAB_BAR.iconSize}
+              color={active ? colors.primary : colors.textSecondary}
+            />
+          ),
+          "Track",
+        )}
+        {item(
+          "Care",
+          ({ active }) => (
+            <FlareLucideIcon
+              icon={FLARE_TAB_LUCIDE.care}
+              size={TAB_BAR.iconSize}
+              color={active ? colors.primary : colors.textSecondary}
+            />
+          ),
+          "Care",
+        )}
+        {deleteSlot}
+      </View>
     </View>
   );
 }
-
 function AppTabs({
   user,
   onLogout,
@@ -4930,6 +4927,9 @@ function AppTabs({
       Trends: "",
       Reports: "Reports",
     };
+    const isSummaryRestyle =
+      route.name === "AppointmentBriefResult" || route.name === "AppointmentBriefHealth";
+    const isNextAppointment = route.name === "AppointmentBriefNext";
     const isSymptomLogWizard = route.name === "SymptomLogWizard";
     const isMedicationTrackingWizard = route.name === "MedicationTrackingWizard";
     const isWellbeingWizard = route.name === "WellbeingWizard";
@@ -5063,9 +5063,12 @@ function AppTabs({
       headerLargeTitleShadowVisible: false,
       headerStyle: { backgroundColor: colors.screen },
       headerTitleStyle: {
-        fontFamily: FLARE_FONT_FAMILY.bold,
+        fontFamily: isSummaryRestyle ? FLARE_FONT_FAMILY.semibold : FLARE_FONT_FAMILY.bold,
         fontSize:
-          route.name === "AppointmentDetail" || route.name === "MedicationDetail"
+          isSummaryRestyle ||
+          isNextAppointment ||
+          route.name === "AppointmentDetail" ||
+          route.name === "MedicationDetail"
             ? FLARE_FONT_SIZE.sectionTitle
             : FLARE_FONT_SIZE.navTitle,
         color: colors.text,
@@ -5103,6 +5106,7 @@ function AppTabs({
             )
           : undefined,
       headerRight: headerRightContent ? () => headerRightContent : undefined,
+      headerShown: !isTabRoot,
       freezeOnBlur: true,
       /** Progress modal open uses a one-shot `none` so the cover can lift onto a settled screen. */
       animation: suppressNextPushAnimation ? ("none" as const) : ("default" as const),
@@ -5281,10 +5285,10 @@ function AppRoot() {
   /** While Auth finishes OTP/Google handoff, ignore onAuthStateChange setUser (prevents splash blink). */
   const authSessionHandoffRef = useRef(false);
   const [fontsLoaded] = useFonts({
-    Outfit_400Regular,
-    Outfit_500Medium,
-    Outfit_600SemiBold,
-    Outfit_700Bold,
+    Onest_400Regular,
+    Onest_500Medium,
+    Onest_600SemiBold,
+    Onest_700Bold,
   });
 
   useEffect(() => {
@@ -5294,7 +5298,7 @@ function AppRoot() {
       if (sessionUser) {
         // Cold start with a restored session: decide the lock here (the one place we auto-lock on
         // launch). Reopening the app shows the lock screen; fresh in-app logins never do.
-        await hydrateCareCardCache(sessionUser.id);
+        await Promise.all([hydrateCareCardCache(sessionUser.id), hydrateTodayStillCache(sessionUser.id)]);
         const snap = await loadBioLockSnapshot();
         const on = snap.enabled;
         setBioLabel(snap.label);
@@ -5318,7 +5322,7 @@ function AppRoot() {
         // AuthScreen owns setUser during OTP/Google handoff — applying the session here first
         // forced a splash frame (pending still null) before welcome.
         if (authSessionHandoffRef.current) return;
-        await hydrateCareCardCache(next.id);
+        await Promise.all([hydrateCareCardCache(next.id), hydrateTodayStillCache(next.id)]);
         // Do not touch newUserIntroPending here. Google OAuth often fires SIGNED_IN during
         // exchangeCodeForSession *before* AuthScreen.onSignedIn; if we null pending after the
         // user.id effect already resolved to false, splash sticks forever (effect won't re-run).
@@ -5479,7 +5483,7 @@ function AppRoot() {
     setSignOutNotice(null);
     const { data } = await supabase.auth.getSession();
     const sessionUser = data.session?.user;
-    if (sessionUser) await hydrateCareCardCache(sessionUser.id);
+    if (sessionUser) await Promise.all([hydrateCareCardCache(sessionUser.id), hydrateTodayStillCache(sessionUser.id)]);
     setUser(sessionUser ? sessionUserFromSupabaseAuthUser(sessionUser) : null);
   }, []);
 
@@ -5611,7 +5615,7 @@ function AppRoot() {
               setPostSignInSplash(true);
             }
           }
-          void hydrateCareCardCache(next.id).finally(() => {
+          void Promise.all([hydrateCareCardCache(next.id), hydrateTodayStillCache(next.id)]).finally(() => {
             setUser(next);
             authSessionHandoffRef.current = false;
           });
@@ -5710,7 +5714,7 @@ const styles = StyleSheet.create({
   },
   homeSwipeHintText: {
     fontSize: 13,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     textAlign: "center",
   },
   homePagerDots: {
@@ -5763,12 +5767,12 @@ const styles = StyleSheet.create({
     paddingBottom: WIZARD_LANDING_BLOCK_PADDING_BOTTOM,
   },
   authLogo: { width: 92, height: 92 },
-  authBrandName: { fontSize: 28, fontFamily: "Outfit_400Regular" },
+  authBrandName: { fontSize: 28, fontFamily: "Onest_400Regular" },
   authBrandTagline: {
     textAlign: "center",
     fontSize: 16,
     lineHeight: 22,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     paddingHorizontal: 8,
   },
   authCardPlain: { flex: 1, paddingHorizontal: 0 },
@@ -5787,7 +5791,7 @@ const styles = StyleSheet.create({
   flareBrandLockupName: {
     textAlign: "center",
     fontSize: 28,
-    fontFamily: "Outfit_700Bold",
+    fontFamily: "Onest_700Bold",
     flexShrink: 0,
   },
   /** Brand sits tight above tagline / step title (landing + email/code/Almost there). */
@@ -5796,7 +5800,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 16,
     lineHeight: 24,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     /** Section air above CTAs — matches `authSecureNote` below. */
     marginBottom: 28,
   },
@@ -5811,23 +5815,23 @@ const styles = StyleSheet.create({
   authQuickUnlockActions: { width: "100%", alignItems: "center", paddingBottom: 8, zIndex: 0 },
   authQuickUnlock: { alignItems: "center", gap: 12 },
   authFingerprintDisc: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
-  authQuickUnlockLabel: { fontSize: 14, fontFamily: "Outfit_500Medium", textAlign: "center" },
+  authQuickUnlockLabel: { fontSize: 14, fontFamily: "Onest_500Medium", textAlign: "center" },
   /** Same metrics as lock-screen Sign out so fingerprint Y matches when that link isn’t present. */
   authQuickUnlockFooterSlot: { alignSelf: "center", marginTop: 14, paddingVertical: 6 },
-  authQuickUnlockFooterSlotText: { fontSize: 14, fontFamily: "Outfit_500Medium" },
+  authQuickUnlockFooterSlotText: { fontSize: 14, fontFamily: "Onest_500Medium" },
   authSheetContent: { paddingTop: 8, paddingBottom: 8 },
   /** Neutralize the full-screen panels' `flex: 1` centering when hosted in the slide-up sheet. */
   authSheetPanel: { flex: 0, justifyContent: "flex-start" },
   authLegalSheetBody: { paddingTop: 12, paddingBottom: 20, gap: 24 },
-  authLegalSheetTitle: { fontSize: 20, fontFamily: "Outfit_700Bold", textAlign: "center" },
+  authLegalSheetTitle: { fontSize: 20, fontFamily: "Onest_700Bold", textAlign: "center" },
   authLegalSheetCopy: {
     fontSize: 14,
     lineHeight: 22,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     textAlign: "center",
     paddingHorizontal: 4,
   },
-  authLegalLink: { fontFamily: "Outfit_600SemiBold" },
+  authLegalLink: { fontFamily: "Onest_600SemiBold" },
   legalModalRoot: { flex: 1 },
   legalModalHeader: {
     flexDirection: "row",
@@ -5837,24 +5841,24 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  legalModalTitle: { fontSize: 17, fontFamily: "Outfit_700Bold" },
+  legalModalTitle: { fontSize: 17, fontFamily: "Onest_700Bold" },
   legalModalScroll: { flex: 1 },
   legalModalScrollContent: { paddingHorizontal: 16, paddingTop: 16 },
   /** Same section air as tagline → CTAs. */
   authSecureNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 28 },
-  authSecureNoteText: { fontSize: 13, lineHeight: 18, fontFamily: "Outfit_400Regular" },
+  authSecureNoteText: { fontSize: 13, lineHeight: 18, fontFamily: "Onest_400Regular" },
   /** Email / code / Almost there titles — real title weight, smaller than landing Flarecare (26). */
   authPromptTitle: {
     textAlign: "center",
     fontSize: 22,
     lineHeight: 28,
-    fontFamily: "Outfit_700Bold",
+    fontFamily: "Onest_700Bold",
   },
   authPromptSub: {
     textAlign: "center",
     fontSize: 15,
     lineHeight: 22,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     marginTop: 8,
   },
   /** Gap under support before the email/code field. */
@@ -5862,15 +5866,15 @@ const styles = StyleSheet.create({
   authOtpCountdown: {
     textAlign: "center",
     fontSize: 13,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     marginTop: 4,
   },
   authOtpResendPressable: { alignSelf: "center", marginTop: 10, paddingVertical: 4 },
-  authOtpResendLabel: { fontSize: 14, fontFamily: "Outfit_500Medium", textAlign: "center" },
+  authOtpResendLabel: { fontSize: 14, fontFamily: "Onest_500Medium", textAlign: "center" },
   authOtpLimitMessage: {
     textAlign: "center",
     fontSize: 13,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     marginTop: 10,
     lineHeight: 18,
   },
@@ -5897,7 +5901,7 @@ const styles = StyleSheet.create({
   cardBodyCompact: { gap: 0 },
   cardTitle: {
     fontSize: 18,
-    fontFamily: "Outfit_700Bold",
+    fontFamily: "Onest_700Bold",
     textAlign: "left",
     alignSelf: "stretch",
     marginBottom: 12,
@@ -6035,8 +6039,8 @@ const styles = StyleSheet.create({
     marginTop: SECTION_TITLE_MARGIN_TOP,
     textAlign: "left",
   },
-  text: { fontSize: 14, fontFamily: "Outfit_400Regular" },
-  muted: { fontSize: 13, fontFamily: "Outfit_400Regular" },
+  text: { fontSize: 14, fontFamily: "Onest_400Regular" },
+  muted: { fontSize: 13, fontFamily: "Onest_400Regular" },
   remindersSetupBlock: { gap: 12, marginTop: 16 },
   remindersStatusLoading: { alignItems: "center", marginTop: 20, paddingVertical: 8 },
   remindersSetupStep: { gap: 10, marginTop: 16 },
@@ -6048,7 +6052,7 @@ const styles = StyleSheet.create({
   remindersStatusRow: { flexDirection: "row", alignItems: "flex-start" },
   remindersStatusSubtitle: {
     fontSize: 14,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     lineHeight: 20,
     marginTop: 4,
   },
@@ -6061,7 +6065,7 @@ const styles = StyleSheet.create({
   },
   notificationHelpStepList: { gap: 6 },
   notificationHelpStepRow: { flexDirection: "row", alignItems: "flex-start" },
-  notificationHelpStepBullet: { fontSize: 13, lineHeight: 20, marginRight: 8, fontFamily: "Outfit_700Bold" },
+  notificationHelpStepBullet: { fontSize: 13, lineHeight: 20, marginRight: 8, fontFamily: "Onest_700Bold" },
   notificationHelpStepText: { flex: 1, fontSize: 13, lineHeight: 20 },
   helpCardIntro: { fontSize: 13, lineHeight: 20 },
   notificationHelpEmphasis: { fontStyle: "italic" },
@@ -6082,7 +6086,7 @@ const styles = StyleSheet.create({
   helpSectionToggleMark: {
     fontSize: 20,
     lineHeight: 20,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     minWidth: 20,
     textAlign: "center",
   },
@@ -6098,7 +6102,7 @@ const styles = StyleSheet.create({
   remindersGuideLink: {
     ...HELP_NAV_LINK_LABEL,
   },
-  bigText: { fontSize: 30, fontFamily: "Outfit_700Bold", marginBottom: 8 },
+  bigText: { fontSize: 30, fontFamily: "Onest_700Bold", marginBottom: 8 },
   headerIconButton: {
     width: 34,
     height: 34,
@@ -6137,15 +6141,24 @@ const styles = StyleSheet.create({
     bottom: 0,
     zIndex: 10,
   },
+  bottomTabBarFloat: {
+    width: "100%",
+  },
   bottomTabBarWrap: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-around",
-    paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  bottomTabItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 4 },
-  bottomTabLabel: { fontSize: 11, fontFamily: "Outfit_500Medium" },
+  bottomTabItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: SPACING.xs,
+  },
+  bottomTabLabel: {
+    fontSize: TAB_BAR.labelFontSize,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+  },
   accountIdentityRow: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 },
   accountIdentityNavRow: {
     flexDirection: "row",
@@ -6186,9 +6199,9 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
   },
   accountIdentityTextCol: { flex: 1, minWidth: 0 },
-  accountFirstName: { fontSize: TYPOGRAPHY.fontSize.cardTitle, fontFamily: "Outfit_500Medium" },
-  accountEmailLine: { fontSize: TYPOGRAPHY.fontSize.md, fontFamily: "Outfit_400Regular", marginTop: 3 },
-  accountMemberSince: { fontSize: 13, fontFamily: "Outfit_400Regular", marginTop: 6 },
+  accountFirstName: { fontSize: TYPOGRAPHY.fontSize.cardTitle, fontFamily: "Onest_500Medium" },
+  accountEmailLine: { fontSize: TYPOGRAPHY.fontSize.md, fontFamily: "Onest_400Regular", marginTop: 3 },
+  accountMemberSince: { fontSize: 13, fontFamily: "Onest_400Regular", marginTop: 6 },
   accountNavRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -6244,7 +6257,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "stretch",
   },
-  appearanceChipText: { fontSize: 14, fontFamily: "Outfit_700Bold" },
+  appearanceChipText: { fontSize: 14, fontFamily: "Onest_700Bold" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 },
   reportBox: {
     minHeight: 130,
@@ -6279,26 +6292,26 @@ const styles = StyleSheet.create({
   },
   weatherIcon: { fontSize: 24 },
   weatherLeft: { flex: 1, paddingRight: 8 },
-  weatherCity: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Outfit_500Medium" },
+  weatherCity: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Onest_500Medium" },
   weatherGreeting: {
     flex: 1,
     fontSize: 21,
-    fontFamily: "Outfit_700Bold",
+    fontFamily: "Onest_700Bold",
     paddingRight: 8,
     marginLeft: 8,
   },
   weatherDate: {
     fontSize: FLARE_FONT_SIZE.caption,
     lineHeight: FLARE_LINE_HEIGHT.caption,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     marginRight: 12,
     flexShrink: 0,
     textAlign: "right",
   },
-  weatherDesc: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Outfit_400Regular", textTransform: "capitalize" },
+  weatherDesc: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Onest_400Regular", textTransform: "capitalize" },
   weatherTempWrap: { flexDirection: "row", alignItems: "flex-start", marginRight: 8 },
-  weatherTemp: { fontSize: 30, fontFamily: "Outfit_700Bold" },
-  weatherUnit: { fontSize: 12, fontFamily: "Outfit_700Bold", marginTop: 6, marginLeft: 2 },
+  weatherTemp: { fontSize: 30, fontFamily: "Onest_700Bold" },
+  weatherUnit: { fontSize: 12, fontFamily: "Onest_700Bold", marginTop: 6, marginLeft: 2 },
   checkinSection: {},
   /** Daily Check-in + Tools grid — shared tile shell. */
   homeDashboardTile: {
@@ -6335,7 +6348,7 @@ const styles = StyleSheet.create({
   moreGrid: { flexDirection: "row", flexWrap: "wrap", gap: HOME_TILE_GAP },
   moreGridLabel: {
     fontSize: 13,
-    fontFamily: "Outfit_500Medium",
+    fontFamily: "Onest_500Medium",
     textAlign: "center",
     lineHeight: 18,
     width: "100%",
@@ -6346,8 +6359,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   summaryWebLeft: { flexDirection: "row", alignItems: "center", flex: 1, paddingRight: 8 },
-  summaryWebLabel: { fontSize: 14, fontFamily: "Outfit_400Regular", flex: 1 },
-  summaryWebValue: { fontSize: 14, fontFamily: "Outfit_500Medium" },
+  summaryWebLabel: { fontSize: 14, fontFamily: "Onest_400Regular", flex: 1 },
+  summaryWebValue: { fontSize: 14, fontFamily: "Onest_500Medium" },
   activityListWrap: {
     borderRadius: 10,
     overflow: "hidden",
@@ -6355,7 +6368,7 @@ const styles = StyleSheet.create({
   /** After today’s list — away from Daily Check-in title band. */
   activityNoteRowDivider: { borderBottomWidth: 1 },
   aboutTagline: {
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     fontSize: 13,
     textAlign: "left",
     lineHeight: 20,
@@ -6365,7 +6378,7 @@ const styles = StyleSheet.create({
   ibdSubsectionTitle: {
     fontSize: FLARE_FONT_SIZE.body,
     lineHeight: FLARE_LINE_HEIGHT.body,
-    fontFamily: "Outfit_700Bold",
+    fontFamily: "Onest_700Bold",
     textAlign: "left",
     marginTop: 16,
     marginBottom: 10,
@@ -6376,7 +6389,7 @@ const styles = StyleSheet.create({
   guideAccordionSubhead: {
     fontSize: FLARE_FONT_SIZE.body,
     lineHeight: FLARE_LINE_HEIGHT.body,
-    fontFamily: "Outfit_700Bold",
+    fontFamily: "Onest_700Bold",
     textAlign: "left",
   },
   ibdAtWorkLinkRow: {
@@ -6393,7 +6406,7 @@ const styles = StyleSheet.create({
   infoSectionContentEnd: { marginBottom: 0 },
   ibdBulletList: { gap: 8 },
   ibdBulletRow: { flexDirection: "row", alignItems: "flex-start" },
-  ibdBulletDot: { fontSize: 14, lineHeight: 20, marginRight: 8, fontFamily: "Outfit_700Bold" },
+  ibdBulletDot: { fontSize: 14, lineHeight: 20, marginRight: 8, fontFamily: "Onest_700Bold" },
   ibdBulletText: { flex: 1, fontSize: 13, lineHeight: 20 },
   ibdCheckList: { gap: 8 },
   ibdCheckRow: { flexDirection: "row", alignItems: "flex-start" },
@@ -6406,7 +6419,7 @@ const styles = StyleSheet.create({
   aboutSupportButton: { alignSelf: "flex-start", marginTop: 10, paddingVertical: 10, paddingHorizontal: 4 },
   aboutSupportButtonPressed: { opacity: 0.75 },
   aboutSupportButtonText: {
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Onest_400Regular",
     fontSize: 13,
     lineHeight: 20,
   },
@@ -6419,7 +6432,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
   },
-  moreNavRowLabel: { fontSize: 14, fontFamily: "Outfit_400Regular", flex: 1, paddingRight: 10 },
+  moreNavRowLabel: { fontSize: 14, fontFamily: "Onest_400Regular", flex: 1, paddingRight: 10 },
   headerTitleWithHint: {
     flexDirection: "row",
     alignItems: "center",
@@ -6439,8 +6452,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
   },
-  recentLogsRowDate: { fontSize: 14, fontFamily: "Outfit_500Medium" },
-  recentLogsRowTime: { fontSize: 12, fontFamily: "Outfit_400Regular" },
+  recentLogsRowDate: { fontSize: 14, fontFamily: "Onest_500Medium" },
+  recentLogsRowTime: { fontSize: 12, fontFamily: "Onest_400Regular" },
   recentLogsEmpty: { alignItems: "center", paddingVertical: 16, paddingHorizontal: 8 },
   recentLogsEmptyCta: { marginTop: 8 },
   /** Logged-at line above symptom detail review cards. */

@@ -4,7 +4,7 @@ import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 
 type ScreenHeaderProps = {
-  title: string;
+  title?: string;
   subtitle?: string;
   onMenuPress?: () => void;
   rightAction?: React.ReactNode;
@@ -27,16 +27,18 @@ export function ScreenHeader({ title, subtitle, onMenuPress, rightAction, suppor
             {subtitle}
           </Text>
         )}
-        <Text
-          style={[
-            styles.title,
-            { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold },
-          ]}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-        >
-          {title}
-        </Text>
+        {title ? (
+          <Text
+            style={[
+              styles.title,
+              { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold },
+            ]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {title}
+          </Text>
+        ) : null}
         {supportLine ? (
           <Text
             style={[

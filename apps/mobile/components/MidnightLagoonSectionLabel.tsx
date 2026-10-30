@@ -32,9 +32,9 @@ export function SectionLabel({ children, text, style }: SectionLabelProps) {
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: TYPOGRAPHY.fontSize.xs,
     fontWeight: TYPOGRAPHY.fontWeight.semibold,
-    letterSpacing: TYPOGRAPHY.letterSpacing.section,
+    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.08,
     marginTop: SPACING.lg,
     marginBottom: SPACING.sm,
     marginHorizontal: 2,

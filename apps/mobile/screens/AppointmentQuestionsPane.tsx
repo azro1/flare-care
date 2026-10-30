@@ -1,11 +1,10 @@
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
 import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
 import { Card } from "../components/MidnightLagoonCard";
 import { InfoHintButton } from "../components/InfoHintButton";
@@ -15,8 +14,6 @@ import { useDeferredListLoading } from "../lib/useDeferredListLoading";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import { formatUkDate } from "../lib/formatUkDate";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, SCREEN_EDGE_PADDING } from "../lib/layoutConstants";
-import { STACKED_DETAIL_ROW_EDGE } from "../components/StackedDetailField";
 import {
   APPOINTMENT_QUESTIONS_HINT,
   appointmentQuestionFormFromRow,
@@ -55,8 +52,8 @@ function QuestionSheet({
   onSave: (values: AppointmentQuestionFormState) => void;
 }) {
   const c = useFlareColors();
-  const insets = useSafeAreaInsets();
   const errTextStyle = flareFieldErrorStyle(c, "input");
+  const fieldStyle = formFieldStyle(c);
   const [form, setForm] = useState(initialValues);
   const [fieldError, setFieldError] = useState("");
 
@@ -78,48 +75,28 @@ function QuestionSheet({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[styles.sheetRoot, { backgroundColor: c.screen, paddingTop: insets.top }]}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <View style={[styles.sheetHeader, { borderBottomColor: c.cardBorder }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-            onPress={onClose}
-            style={styles.sheetClose}
-            hitSlop={10}
-          >
-            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={22} color={c.text} />
-          </Pressable>
-          <Text style={[styles.sheetTitle, { color: c.text }]}>
-            {editingId ? "Edit question" : "New question"}
-          </Text>
-          <View style={styles.sheetClose} />
-        </View>
-
-        <ScrollView
-          contentContainerStyle={[styles.sheetScroll, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
-          keyboardShouldPersistTaps="handled"
-        >
-          <FlareTextInput
-            value={form.body}
-            onChangeText={(body) => setForm({ body })}
-            placeholder="Ask about…"
-            multiline
-            style={styles.bodyInput}
-          />
-          {fieldError ? <Text style={[errTextStyle, styles.fieldError]}>{fieldError}</Text> : null}
-          {saveError ? <Text style={[errTextStyle, styles.fieldError]}>{saveError}</Text> : null}
-
-          <View style={styles.sheetActions}>
-            <PrimaryButton title={saving ? "Saving…" : "Save"} onPress={handleSavePress} disabled={saving} />
-            <SecondaryButton title="Cancel" onPress={onClose} />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+    <FormSheet
+      visible={visible}
+      title={editingId ? "Edit question" : "New question"}
+      saveLabel="Save question"
+      saving={saving}
+      onClose={onClose}
+      onSave={handleSavePress}
+    >
+      <View>
+        <SheetFieldLabel>Question *</SheetFieldLabel>
+        <FlareTextInput
+          value={form.body}
+          onChangeText={(body) => setForm({ body })}
+          placeholder="Ask about…"
+          placeholderTextColor={c.sheetPlaceholder}
+          multiline
+          style={[fieldStyle, formSheetStyles.notesInput]}
+        />
+      </View>
+      {fieldError ? <Text style={errTextStyle}>{fieldError}</Text> : null}
+      {saveError ? <Text style={errTextStyle}>{saveError}</Text> : null}
+    </FormSheet>
   );
 }
 
@@ -374,22 +351,4 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.md,
     textAlign: "center",
   },
-  sheetRoot: { flex: 1 },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 8,
-    paddingBottom: SCREEN_EDGE_PADDING,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  sheetClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  sheetTitle: { fontSize: FLARE_FONT_SIZE.navTitle, fontFamily: FLARE_FONT_FAMILY.bold },
-  sheetScroll: { paddingHorizontal: 20, paddingTop: 14 },
-  bodyInput: {
-    minHeight: 120,
-    textAlignVertical: "top",
-  },
-  fieldError: { marginTop: 8, marginBottom: 4 },
-  sheetActions: { marginTop: STACKED_DETAIL_ROW_EDGE, gap: 8 },
 });

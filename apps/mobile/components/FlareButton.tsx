@@ -1,14 +1,15 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE } from "../lib/layoutConstants";
+import { APPOINTMENT_SHEET, FLARE_FONT_FAMILY, FLARE_FONT_SIZE } from "../lib/layoutConstants";
+import { RADIUS, TYPOGRAPHY } from "../designTokens";
 import { useFlareColors } from "../theme";
 
 /** Shared by primary/secondary buttons and appearance toggles on Settings. */
-export const FLARE_BUTTON_BORDER_RADIUS = 10;
-export const FLARE_BUTTON_MIN_HEIGHT = 46;
+export const FLARE_BUTTON_BORDER_RADIUS = RADIUS.button;
+export const FLARE_BUTTON_MIN_HEIGHT = APPOINTMENT_SHEET.saveHeight;
 export const FLARE_BUTTON_PADDING_H = 12;
 /** Label size for all primary/secondary CTAs — 16 (`navTitle`), not body 14. */
-export const FLARE_BUTTON_FONT_SIZE = FLARE_FONT_SIZE.navTitle;
+export const FLARE_BUTTON_FONT_SIZE = TYPOGRAPHY.fontSize.cardTitle;
 
 /**
  * Entry / orientation CTAs (welcome, auth, wizard landings).
@@ -28,7 +29,7 @@ export const flareButtonStyles = StyleSheet.create({
     paddingHorizontal: FLARE_BUTTON_PADDING_H,
     marginTop: 6,
   },
-  buttonText: { fontFamily: FLARE_FONT_FAMILY.bold, fontSize: FLARE_BUTTON_FONT_SIZE },
+  buttonText: { fontFamily: TYPOGRAPHY.fontFamily.semibold, fontSize: FLARE_BUTTON_FONT_SIZE },
   entryButton: {
     borderRadius: FLARE_ENTRY_BUTTON_BORDER_RADIUS,
     minHeight: FLARE_ENTRY_BUTTON_MIN_HEIGHT,
@@ -40,7 +41,7 @@ export const flareButtonStyles = StyleSheet.create({
     width: "100%",
   },
   entryButtonText: {
-    fontFamily: FLARE_FONT_FAMILY.bold,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
     fontSize: FLARE_ENTRY_BUTTON_FONT_SIZE,
   },
   buttonSecondary: {
@@ -52,7 +53,7 @@ export const flareButtonStyles = StyleSheet.create({
     marginTop: 6,
   },
   buttonSecondaryContent: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  buttonSecondaryText: { fontFamily: FLARE_FONT_FAMILY.bold, fontSize: FLARE_BUTTON_FONT_SIZE },
+  buttonSecondaryText: { fontFamily: TYPOGRAPHY.fontFamily.semibold, fontSize: FLARE_BUTTON_FONT_SIZE },
 });
 
 /** Optional denser label (14) — height stays `FLARE_BUTTON_MIN_HEIGHT`. */
@@ -86,7 +87,8 @@ export function PrimaryButton({
   const destructive = variant === "destructive";
   const danger = variant === "danger";
   const inactive = disabled || loading;
-  const spinnerColor = onPrimary ? (inactive ? c.primaryHover : c.primary) : inactive ? c.primaryHover : c.white;
+  const labelOnFill = danger ? c.white : c.onCta;
+  const spinnerColor = onPrimary ? (inactive ? c.primaryHover : c.primary) : inactive ? c.primaryHover : labelOnFill;
   return (
     <Pressable
       onPress={onPress}
@@ -115,7 +117,7 @@ export function PrimaryButton({
               compact ? { fontSize: FLARE_FONT_SIZE.body } : null,
               onPrimary
                 ? { color: inactive ? c.primaryHover : c.primary }
-                : { color: inactive ? c.primaryHover : c.white },
+                : { color: inactive ? c.primaryHover : labelOnFill },
             ]}
           >
             {title}
@@ -153,7 +155,7 @@ export function EntryPrimaryButton({
   const c = useFlareColors();
   const onPrimary = variant === "onPrimary";
   const inactive = disabled || loading;
-  const spinnerColor = onPrimary ? (inactive ? c.primaryHover : c.primary) : inactive ? c.primaryHover : c.white;
+  const spinnerColor = onPrimary ? (inactive ? c.primaryHover : c.primary) : inactive ? c.primaryHover : c.onCta;
   return (
     <Pressable
       onPress={onPress}
@@ -177,7 +179,7 @@ export function EntryPrimaryButton({
               compactLabel ? { fontSize: FLARE_FONT_SIZE.body } : null,
               onPrimary
                 ? { color: inactive ? c.primaryHover : c.primary }
-                : { color: inactive ? c.primaryHover : c.white },
+                : { color: inactive ? c.primaryHover : c.onCta },
             ]}
           >
             {title}

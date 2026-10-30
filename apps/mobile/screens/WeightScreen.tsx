@@ -5,8 +5,6 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   InteractionManager,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -16,9 +14,8 @@ import {
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
 import { flareFieldErrorStyle, FlareTextInput, FLARE_INPUT_BORDER_RADIUS } from "../components/FlareInput";
-import { FlareScreenSectionTitle } from "../components/FlareScreenSectionTitle";
 import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
@@ -93,8 +90,8 @@ export function WeightLogSheet({
   onSave: (values: WeightFormState) => void;
 }) {
   const c = useFlareColors();
-  const insets = useSafeAreaInsets();
   const errTextStyle = flareFieldErrorStyle(c, "input");
+  const fieldStyle = formFieldStyle(c);
   const [form, setForm] = useState<WeightFormState>(initialValues);
   const [fieldError, setFieldError] = useState("");
   const [datePickerOpen, setDatePickerOpen] = useState(false);
@@ -136,71 +133,15 @@ export function WeightLogSheet({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[styles.sheetRoot, { backgroundColor: c.screen }]}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <View style={[styles.sheetHeader, { borderBottomColor: c.cardBorder, paddingTop: Math.max(insets.top, 12) }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={12} style={styles.sheetClose}>
-            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={26} color={c.textMuted} />
-          </Pressable>
-          <Text style={[styles.sheetTitle, { color: c.text }]}>{editingId ? "Edit weight" : "Log weight"}</Text>
-          <View style={styles.sheetClose} />
-        </View>
-
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.sheetScroll, { paddingBottom: insets.bottom + 24 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          <FlareScreenSectionTitle compact>Date *</FlareScreenSectionTitle>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Date"
-            onPress={() => {
-              setPickerDraftDate(form.date ? parseYmd(form.date) : new Date());
-              setDatePickerOpen(true);
-            }}
-            style={[styles.datePill, { backgroundColor: c.surfaceSubtle, borderColor: c.cardBorder }]}
-          >
-            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={18} color={c.textSecondary} />
-            <Text style={[styles.datePillText, { color: form.date ? c.text : c.textMuted }]}>
-              {form.date ? formatUkDate(form.date) : ""}
-            </Text>
-          </Pressable>
-
-          <FlareScreenSectionTitle compact style={{ marginTop: 16 }}>
-            Weight (kg) *
-          </FlareScreenSectionTitle>
-          <FlareTextInput
-            value={form.valueKg}
-            onChangeText={(valueKg) => setField("valueKg", normalizeWeightKgInput(valueKg))}
-            placeholder="e.g. 70.5"
-            keyboardType="decimal-pad"
-          />
-
-          <FlareScreenSectionTitle compact style={{ marginTop: 16 }}>
-            Notes
-          </FlareScreenSectionTitle>
-          <FlareTextInput
-            multiline
-            value={form.notes}
-            onChangeText={(notes) => setField("notes", notes)}
-            placeholder="e.g. morning, after breakfast"
-            style={styles.notesInput}
-          />
-
-          {fieldError ? <Text style={[errTextStyle, styles.fieldError]}>{fieldError}</Text> : null}
-          {saveError ? <Text style={[errTextStyle, styles.fieldError]}>{saveError}</Text> : null}
-
-          <View style={styles.sheetActions}>
-            <PrimaryButton title={saving ? "Saving…" : "Save"} onPress={handleSavePress} disabled={saving} />
-            <SecondaryButton title="Cancel" onPress={onClose} />
-          </View>
-        </ScrollView>
-
-        {datePickerOpen && pickerDraftDate ? (
+    <FormSheet
+      visible={visible}
+      title={editingId ? "Edit weight" : "Log weight"}
+      saveLabel="Save weight"
+      saving={saving}
+      onClose={onClose}
+      onSave={handleSavePress}
+      dock={
+        datePickerOpen && pickerDraftDate ? (
           <DateTimePicker
             value={pickerDraftDate}
             mode="date"
@@ -208,9 +149,54 @@ export function WeightLogSheet({
             maximumDate={new Date()}
             onChange={handleDatePickerChange}
           />
-        ) : null}
-      </KeyboardAvoidingView>
-    </Modal>
+        ) : null
+      }
+    >
+      <View>
+        <SheetFieldLabel>Date *</SheetFieldLabel>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Date"
+          onPress={() => {
+            setPickerDraftDate(form.date ? parseYmd(form.date) : new Date());
+            setDatePickerOpen(true);
+          }}
+          style={[formSheetStyles.whenPill, fieldStyle]}
+        >
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+          <Text style={[formSheetStyles.whenPillText, { color: form.date ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            {form.date ? formatUkDate(form.date) : "Select date"}
+          </Text>
+        </Pressable>
+      </View>
+
+      <View>
+        <SheetFieldLabel>Weight (kg) *</SheetFieldLabel>
+        <FlareTextInput
+          value={form.valueKg}
+          onChangeText={(valueKg) => setField("valueKg", normalizeWeightKgInput(valueKg))}
+          placeholder="e.g. 70.5"
+          placeholderTextColor={c.sheetPlaceholder}
+          keyboardType="decimal-pad"
+          style={fieldStyle}
+        />
+      </View>
+
+      <View>
+        <SheetFieldLabel>Notes</SheetFieldLabel>
+        <FlareTextInput
+          multiline
+          value={form.notes}
+          onChangeText={(notes) => setField("notes", notes)}
+          placeholder="e.g. morning, after breakfast"
+          placeholderTextColor={c.sheetPlaceholder}
+          style={[fieldStyle, formSheetStyles.notesInput]}
+        />
+      </View>
+
+      {fieldError ? <Text style={errTextStyle}>{fieldError}</Text> : null}
+      {saveError ? <Text style={errTextStyle}>{saveError}</Text> : null}
+    </FormSheet>
   );
 }
 

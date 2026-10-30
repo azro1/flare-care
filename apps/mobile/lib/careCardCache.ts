@@ -3,7 +3,7 @@ import type { AppointmentRow } from "./appointmentShared";
 
 export type CareCardNext = Pick<
   AppointmentRow,
-  "date" | "time" | "type" | "location" | "reminder_minutes_before"
+  "id" | "date" | "time" | "type" | "location" | "reminder_minutes_before"
 >;
 
 export type CareCardSnapshot = {

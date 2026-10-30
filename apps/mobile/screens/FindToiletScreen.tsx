@@ -499,7 +499,7 @@ export function FindToiletScreen() {
                 style={[
                   styles.modeChipLabel,
                   {
-                    color: !placeMode && anchor?.kind !== "place" ? c.white : c.text,
+                    color: !placeMode && anchor?.kind !== "place" ? c.onCta : c.text,
                   },
                 ]}
               >
@@ -528,7 +528,7 @@ export function FindToiletScreen() {
                 style={[
                   styles.modeChipLabel,
                   {
-                    color: placeMode || anchor?.kind === "place" ? c.white : c.text,
+                    color: placeMode || anchor?.kind === "place" ? c.onCta : c.text,
                   },
                 ]}
               >
@@ -561,7 +561,7 @@ export function FindToiletScreen() {
                     },
                   ]}
                 >
-                  <Text style={[styles.chipLabel, { color: on ? c.white : c.text }]}>
+                  <Text style={[styles.chipLabel, { color: on ? c.onCta : c.text }]}>
                     {item.label}
                   </Text>
                 </Pressable>

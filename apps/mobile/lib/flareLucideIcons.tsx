@@ -41,6 +41,7 @@ import {
   List,
   Lock,
   Mail,
+  MessageSquare,
   Moon,
   Newspaper,
   Package,
@@ -48,11 +49,13 @@ import {
   Pill,
   Plus,
   Scale,
+  Share,
   Send,
   Share2,
   Shrink,
   Snowflake,
   SquarePen,
+  Stethoscope,
   Sun,
   Thermometer,
   Toilet,
@@ -78,8 +81,8 @@ import {
 /** Shared stroke for every Lucide glyph — keep outline weight identical. */
 export const FLARE_LUCIDE_STROKE = 2;
 
-/** Bottom tab bar icon size (matches prior Ion/MCI size). */
-export const FLARE_TAB_LUCIDE_SIZE = 23;
+/** Bottom tab bar icon size — keep in sync with `TAB_BAR.iconSize`. */
+export const FLARE_TAB_LUCIDE_SIZE = 22;
 
 /**
  * Feature icons — Lucide outline only.
@@ -162,6 +165,8 @@ export const FLARE_CHROME_LUCIDE = {
   fingerprint: Fingerprint,
   send: Send,
   share: Share2,
+  shareUp: Share,
+  message: MessageSquare,
   mail: Mail,
   sun: Sun,
   moon: Moon,
@@ -175,6 +180,7 @@ export const FLARE_CHROME_LUCIDE = {
   settings: Settings,
   help: CircleHelp,
   bell: Bell,
+  stethoscope: Stethoscope,
 } as const;
 
 /**

@@ -1,17 +1,19 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
+import { RaisedVerticalFill } from "../components/RaisedVerticalFill";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
+import { FLARE_FONT_SIZE, NEXT_VISIT } from "../lib/layoutConstants";
 import { Card } from "../components/MidnightLagoonCard";
 import { HeroCard } from "../components/MidnightLagoonHeroCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { FLARE_FEATURE_LUCIDE, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_FEATURE_LUCIDE, FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import {
   fetchAppointmentsForUser,
   appointmentHasReminder,
@@ -23,21 +25,15 @@ import { fetchAppointmentQuestionsForUser, getAppointmentQuestionsCache } from "
 import { getCareCardSnapshot, saveCareCardSnapshot, type CareCardNext } from "../lib/careCardCache";
 import { formatUkGreetingDate } from "../lib/formatUkDate";
 import { formatMedicationReminderTime } from "../lib/medicationShared";
-import { WriggleReminderBell } from "../components/WriggleReminderBell";
-
 type CareScreenProps = {
   user: SessionUser;
 };
 
-function appointmentWhenLine(row: CareCardNext): string {
+function appointmentChips(row: CareCardNext): string[] {
   const date = row.date ? formatUkGreetingDate(row.date) : "";
   const hm = row.time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
   const time = hm ? formatMedicationReminderTime(hm) : "";
-  return [date, time && time !== "Not set" ? time : ""].filter(Boolean).join(" · ");
-}
-
-function appointmentPlaceLine(row: CareCardNext): string {
-  return [row.type?.trim(), row.location?.trim()].filter(Boolean).join(", ");
+  return [date, time && time !== "Not set" ? time : ""].filter((part) => part.length > 0);
 }
 
 function countLabel(count: number, one: string, many: string): string {
@@ -64,6 +60,7 @@ export function CareScreen({ user }: CareScreenProps) {
   const [nextAppointment, setNextAppointment] = useState<CareCardNext | null>(initialCare?.next ?? null);
   const [upcomingCount, setUpcomingCount] = useState(initialCare?.upcoming ?? 0);
   const [questionCount, setQuestionCount] = useState(initialCare?.questions ?? 0);
+  const visitChips = nextAppointment ? appointmentChips(nextAppointment) : [];
 
   useFocusEffect(
     useCallback(() => {
@@ -81,6 +78,7 @@ export function CareScreen({ user }: CareScreenProps) {
             userId: user.id,
             next: next
               ? {
+                  id: next.id,
                   date: next.date,
                   time: next.time,
                   type: next.type,
@@ -112,71 +110,78 @@ export function CareScreen({ user }: CareScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
         ]}
       >
-        <ScreenHeader title="Care" />
+        <View style={styles.menuRow}>
+          <HeaderOverflowMenu navigation={navigation} routeName="Care" edgePadding={0} compact />
+        </View>
+        <Pressable
+          accessibilityRole={nextAppointment?.id != null ? "button" : undefined}
+          onPress={
+            nextAppointment?.id != null
+              ? () => navigation.navigate("AppointmentDetail", { id: String(nextAppointment.id) })
+              : undefined
+          }
+        >
         <HeroCard
           fillStart={colors.mossCardStart}
           fillEnd={colors.mossCardEnd}
           style={[styles.heroCard, { borderColor: colors.mossCardBorder }]}
         >
-          <Text style={[styles.heroLabel, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-            NEXT VISIT
-          </Text>
-          <View
+          <View style={styles.heroTop}>
+            <Text style={[styles.heroLabel, { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+              NEXT VISIT
+            </Text>
+            {nextAppointment && appointmentHasReminder(nextAppointment) ? (
+              <FlareLucideIcon
+                icon={FLARE_CHROME_LUCIDE.bell}
+                size={FLARE_FONT_SIZE.navTitle}
+                color={colors.mossCardText}
+                style={{ opacity: NEXT_VISIT.labelOpacity }}
+              />
+            ) : null}
+          </View>
+          <Text
             style={[
-              styles.heroWhen,
-              !(nextAppointment && appointmentPlaceLine(nextAppointment)) && { marginBottom: SPACING.md },
+              styles.heroTitle,
+              { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold },
+              visitChips.length > 0 ? styles.heroTitleBare : null,
             ]}
           >
-            {nextAppointment && appointmentHasReminder(nextAppointment) ? (
-              <WriggleReminderBell color={colors.mossCardText} />
-            ) : null}
-            <Text style={[styles.heroTitle, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-              {careReady ? (nextAppointment ? appointmentWhenLine(nextAppointment) : "No upcoming appointments") : " "}
-            </Text>
-          </View>
-          {careReady && nextAppointment && appointmentPlaceLine(nextAppointment) ? (
-            <Text style={[styles.heroSubtitle, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              {appointmentPlaceLine(nextAppointment)}
-            </Text>
+            {careReady
+              ? nextAppointment
+                ? nextAppointment.type?.trim() || "Appointment"
+                : "No upcoming appointments"
+              : " "}
+          </Text>
+          {visitChips.length > 0 ? (
+            <View style={styles.heroActions}>
+              {visitChips.map((label, index) => (
+                <View
+                  key={`${index}-${label}`}
+                  style={[
+                    styles.heroButton,
+                    colors.raised.shadow,
+                    {
+                      backgroundColor: colors.raised.onHero.bg,
+                      borderColor: colors.raised.onHero.border,
+                      borderWidth: 1,
+                    },
+                  ]}
+                >
+                  {colors.raised.onHero.bgEnd ? (
+                    <RaisedVerticalFill from={colors.raised.onHero.bg} to={colors.raised.onHero.bgEnd} />
+                  ) : null}
+                  <Text style={[styles.heroButtonText, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+                    {label}
+                  </Text>
+                </View>
+              ))}
+            </View>
           ) : null}
-          <View style={styles.heroActions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigation.navigate("Appointments", { tab: "questions" })}
-              style={[
-                styles.heroButton,
-                {
-                  backgroundColor: colors.mossCardFace,
-                  borderColor: colors.mossCardFaceBorder,
-                  borderWidth: colors.isDark ? 0 : 1,
-                },
-              ]}
-            >
-              <Text style={[styles.heroButtonText, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                {careReady ? countLabel(questionCount, "question", "questions") : " "}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigation.navigate("Appointments", { tab: "summary" })}
-              style={[
-                styles.heroButton,
-                {
-                  backgroundColor: colors.mossCardFace,
-                  borderColor: colors.mossCardFaceBorder,
-                  borderWidth: colors.isDark ? 0 : 1,
-                },
-              ]}
-            >
-              <Text style={[styles.heroButtonText, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                Make summary
-              </Text>
-            </Pressable>
-          </View>
         </HeroCard>
+        </Pressable>
 
         <SectionLabel>My Meds</SectionLabel>
 
@@ -256,39 +261,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
   },
+  menuRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginBottom: SPACING.sm,
+  },
   heroCard: {
     marginTop: 0,
     borderWidth: 1,
+    padding: SPACING.screen,
+  },
+  heroTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: NEXT_VISIT.labelGap,
   },
   heroLabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,
-    letterSpacing: TYPOGRAPHY.letterSpacing.section,
-    opacity: 0.8,
-    marginBottom: 6,
-  },
-  heroWhen: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.sm,
+    letterSpacing: TYPOGRAPHY.fontSize.xs * NEXT_VISIT.labelTracking,
   },
   heroTitle: {
     fontSize: TYPOGRAPHY.fontSize.stat,
-    marginBottom: 2,
   },
-  heroSubtitle: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    marginBottom: SPACING.md,
+  heroTitleBare: {
+    marginBottom: SPACING.card,
   },
   heroActions: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: SPACING.sm,
   },
   heroButton: {
+    height: NEXT_VISIT.chipHeight,
     borderRadius: RADIUS.heroButton,
-    paddingVertical: 7,
     paddingHorizontal: SPACING.md,
+    justifyContent: "center",
+    overflow: "hidden",
   },
   heroButtonText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: TYPOGRAPHY.fontSize.sm,
   },
 });

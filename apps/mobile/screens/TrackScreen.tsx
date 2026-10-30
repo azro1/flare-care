@@ -1,14 +1,18 @@
-import React from "react";
-import { View, StyleSheet, Pressable, Text } from "react-native";
+import React, { useCallback, useState } from "react";
+import { View, StyleSheet, Pressable, Text, useWindowDimensions } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
-import { Card } from "../components/MidnightLagoonCard";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
-import { TileGrid } from "../components/MidnightLagoonTileGrid";
-import { FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_FONT_SIZE, SUMMARY_BRIEF, TRACK_TILES } from "../lib/layoutConstants";
+import { supabase, TABLES } from "../lib/supabase";
+import { todayYmd } from "../lib/bowelMovementShared";
+import { dashboardSnapshotByUserId } from "../lib/dashboardSnapshotCache";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
+import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
+import type { LucideIcon } from "lucide-react-native";
 
 type SessionUser = { id: string };
 
@@ -16,21 +20,165 @@ type TrackScreenProps = {
   user: SessionUser;
 };
 
-export function TrackScreen({ user: _user }: TrackScreenProps) {
+type TrackLoggedKey = "symptoms" | "wellbeing" | "medications" | "hydration" | "bowel" | "weight" | "output" | "intake";
+
+type TrackLogged = Record<TrackLoggedKey, boolean>;
+
+const EMPTY_LOGGED: TrackLogged = {
+  symptoms: false,
+  wellbeing: false,
+  medications: false,
+  hydration: false,
+  bowel: false,
+  weight: false,
+  output: false,
+  intake: false,
+};
+
+function loggedFromSnapshot(userId: string): TrackLogged {
+  const summary = dashboardSnapshotByUserId[userId]?.todaySummary;
+  if (!summary) return EMPTY_LOGGED;
+  return {
+    ...EMPTY_LOGGED,
+    symptoms: summary.symptoms > 0,
+    wellbeing: summary.wellbeingLogged,
+    medications: summary.medicationTrackingLogged,
+    hydration: summary.hydration > 0,
+  };
+}
+
+function localDayRange(ymd: string): { start: string; end: string } {
+  const match = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const start = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date();
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+export function TrackScreen({ user }: TrackScreenProps) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
+  const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [logged, setLogged] = useState<TrackLogged>(() => loggedFromSnapshot(user.id));
 
-  const logTiles = [
-    { icon: FLARE_FEATURE_LUCIDE.symptoms, label: "Symptoms", onPress: () => navigation.navigate("SymptomLogWizard") },
-    { icon: FLARE_FEATURE_LUCIDE.wellbeing, label: "Wellbeing", onPress: () => navigation.navigate("WellbeingWizard") },
-    { icon: FLARE_FEATURE_LUCIDE.meds, label: "Medications", onPress: () => navigation.navigate("MedicationTrackingWizard") },
-    { icon: FLARE_FEATURE_LUCIDE.hydration, label: "Hydration", onPress: () => navigation.navigate("Hydration") },
-    { icon: FLARE_FEATURE_LUCIDE.bowel, label: "Bowel", onPress: () => navigation.navigate("Bowel") },
-    { icon: FLARE_FEATURE_LUCIDE.weight, label: "Weight", onPress: () => navigation.navigate("Weight") },
-    { icon: FLARE_FEATURE_LUCIDE.output, label: "Fluid out", onPress: () => navigation.navigate("Output") },
-    { icon: FLARE_FEATURE_LUCIDE.intake, label: "Food & drink", onPress: () => navigation.navigate("Intake") },
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      const today = todayYmd();
+      const day = localDayRange(today);
+      void (async () => {
+        try {
+          const [symptomsRes, wellbeingRes, medsRes, hydrationRes, bowelRes, weightRes, outputRes, intakeRes] =
+            await Promise.all([
+              supabase
+                .from(TABLES.LOG_SYMPTOMS)
+                .select("id")
+                .eq("user_id", user.id)
+                .gte("created_at", `${today}T00:00:00`)
+                .limit(1),
+              supabase.from(TABLES.DAILY_WELLBEING).select("id").eq("user_id", user.id).eq("date", today).maybeSingle(),
+              supabase
+                .from(TABLES.LOG_MEDICATIONS)
+                .select("id")
+                .eq("user_id", user.id)
+                .gte("created_at", `${today}T00:00:00`)
+                .limit(1),
+              supabase.from(TABLES.DAILY_HYDRATION).select("glasses").eq("user_id", user.id).eq("date", today).maybeSingle(),
+              supabase
+                .from(TABLES.BOWEL_MOVEMENTS)
+                .select("id")
+                .eq("user_id", user.id)
+                .gte("occurred_at", day.start)
+                .lt("occurred_at", day.end)
+                .limit(1),
+              supabase.from(TABLES.TRACK_WEIGHT).select("id").eq("user_id", user.id).eq("date", today).limit(1),
+              supabase
+                .from(TABLES.TRACK_OUTPUT)
+                .select("id")
+                .eq("user_id", user.id)
+                .gte("occurred_at", day.start)
+                .lt("occurred_at", day.end)
+                .limit(1),
+              supabase
+                .from(TABLES.TRACK_INTAKE)
+                .select("id")
+                .eq("user_id", user.id)
+                .gte("occurred_at", day.start)
+                .lt("occurred_at", day.end)
+                .limit(1),
+            ]);
+          if (cancelled) return;
+          setLogged({
+            symptoms: (symptomsRes.data?.length ?? 0) > 0,
+            wellbeing: Boolean(wellbeingRes.data?.id),
+            medications: (medsRes.data?.length ?? 0) > 0,
+            hydration: (hydrationRes.data?.glasses ?? 0) > 0,
+            bowel: (bowelRes.data?.length ?? 0) > 0,
+            weight: (weightRes.data?.length ?? 0) > 0,
+            output: (outputRes.data?.length ?? 0) > 0,
+            intake: (intakeRes.data?.length ?? 0) > 0,
+          });
+        } catch (error) {
+          console.error("TrackScreen logged-today fetch failed:", error);
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [user.id]),
+  );
+
+  const logTiles: Array<{ key: TrackLoggedKey; icon: LucideIcon; label: string; onPress: () => void }> = [
+    { key: "symptoms", icon: FLARE_FEATURE_LUCIDE.symptoms, label: "Symptoms", onPress: () => navigation.navigate("SymptomLogWizard") },
+    { key: "wellbeing", icon: FLARE_FEATURE_LUCIDE.wellbeing, label: "Wellbeing", onPress: () => navigation.navigate("WellbeingWizard") },
+    { key: "medications", icon: FLARE_FEATURE_LUCIDE.meds, label: "Medications", onPress: () => navigation.navigate("MedicationTrackingWizard") },
+    { key: "hydration", icon: FLARE_FEATURE_LUCIDE.hydration, label: "Hydration", onPress: () => navigation.navigate("Hydration") },
+    { key: "intake", icon: FLARE_FEATURE_LUCIDE.intake, label: "Food & drink", onPress: () => navigation.navigate("Intake") },
+    { key: "weight", icon: FLARE_FEATURE_LUCIDE.weight, label: "Weight", onPress: () => navigation.navigate("Weight") },
+    { key: "output", icon: FLARE_FEATURE_LUCIDE.output, label: "Fluid out", onPress: () => navigation.navigate("Output") },
+    { key: "bowel", icon: FLARE_FEATURE_LUCIDE.bowel, label: "Bowel", onPress: () => navigation.navigate("Bowel") },
   ];
+
+  const tileWidth = (windowWidth - SPACING.screen * 2 - TRACK_TILES.gap) / 2;
+  const renderTiles = (tiles: typeof logTiles) => (
+    <View style={styles.grid}>
+      {Array.from({ length: Math.ceil(tiles.length / 2) }, (_, rowIndex) => {
+        const row = tiles.slice(rowIndex * 2, rowIndex * 2 + 2);
+        return (
+          <View key={row[0].key} style={styles.row}>
+            {row.map((tile) => (
+              <Pressable
+                key={tile.key}
+                accessibilityRole="button"
+                accessibilityLabel={tile.label}
+                onPress={tile.onPress}
+                style={[
+                  styles.tile, { flex: 0, width: tileWidth },
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.cardBorder,
+                  },
+                ]}
+              >
+                {logged[tile.key] ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
+                <FlareLucideIcon icon={tile.icon} size={SUMMARY_BRIEF.iconSize} color={colors.primary} />
+                <Text
+                  numberOfLines={1}
+                  style={[styles.tileLabel, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}
+                >
+                  {tile.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.screen }]}>
@@ -38,31 +186,30 @@ export function TrackScreen({ user: _user }: TrackScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
         ]}
       >
-        <ScreenHeader
-          title="Track"
-          rightAction={
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="History"
-              onPress={() => navigation.navigate("History")}
-              hitSlop={8}
-              style={styles.historyButton}
-            >
-              <Text style={[styles.historyButtonText, { color: colors.primary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                History
-              </Text>
-            </Pressable>
-          }
-        />
+        <View style={styles.menuRow}>
+          <HeaderOverflowMenu navigation={navigation} routeName="Track" edgePadding={0} compact />
+        </View>
 
-        <Card>
-          <View style={[styles.tray, { backgroundColor: colors.tray }]}>
-            <TileGrid tiles={logTiles} columns={3} plain />
-          </View>
-        </Card>
+        <SectionLabel text="Check-ins" />
+        {renderTiles(logTiles.slice(0, 3))}
+
+        <SectionLabel text="Daily logs" style={{ marginTop: SPACING.xl }} />
+        {renderTiles(logTiles.slice(3))}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="History"
+          onPress={() => navigation.navigate("History")}
+          hitSlop={8}
+          style={styles.historyButton}
+        >
+          <Text style={[styles.historyButtonText, { color: colors.primary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+            History
+          </Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -79,15 +226,48 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
   },
+  menuRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginBottom: SPACING.sm,
+  },
   historyButton: {
-    paddingTop: SPACING.xs,
-    marginRight: SPACING.lg,
+    alignSelf: "center",
+    marginTop: SPACING.card + SPACING.xl,
   },
   historyButtonText: {
     fontSize: TYPOGRAPHY.fontSize.cardTitle,
   },
-  tray: {
-    borderRadius: RADIUS.tray,
-    padding: SPACING.sm,
+  grid: {
+    gap: TRACK_TILES.gap,
+    marginTop: 0,
+  },
+  row: {
+    flexDirection: "row",
+    gap: TRACK_TILES.gap,
+  },
+  tile: {
+    flex: 1,
+    minWidth: 0,
+    height: TRACK_TILES.height,
+    padding: SPACING.md,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: TRACK_TILES.gap,
+  },
+  tileLabel: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: FLARE_FONT_SIZE.body,
+  },
+  dot: {
+    position: "absolute",
+    top: TRACK_TILES.gap,
+    right: TRACK_TILES.gap,
+    width: TRACK_TILES.dot,
+    height: TRACK_TILES.dot,
+    borderRadius: TRACK_TILES.dot / 2,
   },
 });

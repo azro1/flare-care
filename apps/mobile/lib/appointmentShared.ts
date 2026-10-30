@@ -115,29 +115,50 @@ export function getAppointmentDateTime(apt: Pick<AppointmentRow, "date" | "time"
   return dt;
 }
 
-/** Soonest upcoming appointment (any future date), or null. */
+function startOfLocalDay(ms: number): number {
+  const day = new Date(ms);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+}
+
+/** Soonest appointment that has not started yet, or null. */
 export function findNextUpcomingAppointment(
   rows: AppointmentRow[],
   nowMs = Date.now(),
 ): AppointmentRow | null {
-  return splitAppointmentsByTab(rows, nowMs).upcoming[0] ?? null;
+  let next: AppointmentRow | null = null;
+  let nextMs = Infinity;
+  for (const row of rows) {
+    const dt = getAppointmentDateTime(row);
+    if (!dt) continue;
+    const ms = dt.getTime();
+    if (ms < nowMs || ms >= nextMs) continue;
+    next = row;
+    nextMs = ms;
+  }
+  return next;
 }
 
+/**
+ * Upcoming keeps every visit whose calendar day is today or later, even after the
+ * clock passes the start time. Past is only days before today.
+ */
 export function splitAppointmentsByTab(
   rows: AppointmentRow[],
   nowMs = Date.now(),
 ): { upcoming: AppointmentRow[]; past: AppointmentRow[] } {
+  const todayStart = startOfLocalDay(nowMs);
   const withDt = rows
     .map((apt) => ({ apt, dt: getAppointmentDateTime(apt) }))
     .filter((x): x is { apt: AppointmentRow; dt: Date } => x.dt != null);
 
   const upcoming = withDt
-    .filter((x) => x.dt.getTime() >= nowMs)
+    .filter((x) => startOfLocalDay(x.dt.getTime()) >= todayStart)
     .map((x) => x.apt)
     .sort((a, b) => (getAppointmentDateTime(a)?.getTime() ?? 0) - (getAppointmentDateTime(b)?.getTime() ?? 0));
 
   const past = withDt
-    .filter((x) => x.dt.getTime() < nowMs)
+    .filter((x) => startOfLocalDay(x.dt.getTime()) < todayStart)
     .map((x) => x.apt)
     .sort((a, b) => (getAppointmentDateTime(b)?.getTime() ?? 0) - (getAppointmentDateTime(a)?.getTime() ?? 0));
 

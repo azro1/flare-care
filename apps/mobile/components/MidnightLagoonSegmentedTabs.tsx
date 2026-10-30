@@ -20,7 +20,7 @@ export function SegmentedTabs({ tabs, activeValue, onChange, activePrimary = fal
   const colors = useFlareColors();
 
   return (
-    <View style={[styles.track, { backgroundColor: colors.card }]}>
+    <View style={[styles.track, { backgroundColor: colors.card, borderColor: colors.cardBorder, borderWidth: 1 }]}>
       {tabs.map((tab) => {
         const isActive = tab.value === activeValue;
         const useButtonGreen = activePrimary && isActive;
