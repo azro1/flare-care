@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmModal } from "./ConfirmModal";
 
+/** Support line after a new symptom, wellbeing, or medication-tracking log is saved. */
+export const SAVED_TRACK_HISTORY_MESSAGE = "To view your saved log, tap History in Track.";
+
 /** Same shape as React Native `Alert` button options. */
 export type FlareAlertButton = {
   text: string;

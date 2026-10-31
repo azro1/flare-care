@@ -5,7 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, type ScrollView as RNScrollView } from "react-native";
-import { showFlareAlert } from "../components/FlareAlertHost";
+import { SAVED_TRACK_HISTORY_MESSAGE, showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { OptionPickerModal } from "../components/OptionPickerModal";
 import { Card } from "../components/MidnightLagoonCard";
@@ -361,7 +361,7 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
         showFlareAlert("Saved");
       } else {
         navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: "Today" }] }));
-        showFlareAlert("Saved", "To view, see History in Track");
+        showFlareAlert("Saved", SAVED_TRACK_HISTORY_MESSAGE);
       }
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Unknown error";
@@ -581,7 +581,7 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
               <Text style={[styles.landingDesc, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                 Capture medication events that could be important to your IBD care.
               </Text>
-              <PrimaryButton title="Start now" onPress={startWizard} />
+              <PrimaryButton title="Start now" onPress={startWizard} roomy />
             </Card>
           </View>
         ) : null}

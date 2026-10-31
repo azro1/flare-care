@@ -243,9 +243,7 @@ export function MyCardScreen({ userId }: Props) {
             onPress={() => navigation.navigate("Meds")}
             hitSlop={8}
           >
-            <Text style={[styles.manageMedsText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-              Manage
-            </Text>
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={MY_IBD_CARD.pencilSize} color={c.primary} />
           </Pressable>
         </View>
         {hasMeds ? (
@@ -496,9 +494,6 @@ const styles = StyleSheet.create({
   },
   emptyMeds: {
     fontSize: TYPOGRAPHY.fontSize.md,
-  },
-  manageMedsText: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
   },
   chipText: {
     fontSize: TYPOGRAPHY.fontSize.md,

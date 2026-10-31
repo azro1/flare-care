@@ -1,13 +1,11 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { RaisedVerticalFill } from "../components/RaisedVerticalFill";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
 import { FLARE_FONT_SIZE, NEXT_VISIT } from "../lib/layoutConstants";
 import { Card } from "../components/MidnightLagoonCard";
-import { HeroCard } from "../components/MidnightLagoonHeroCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { FLARE_FEATURE_LUCIDE, FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
@@ -124,11 +122,7 @@ export function CareScreen({ user }: CareScreenProps) {
               : undefined
           }
         >
-        <HeroCard
-          fillStart={colors.mossCardStart}
-          fillEnd={colors.mossCardEnd}
-          style={[styles.heroCard, { borderColor: colors.mossCardBorder }]}
-        >
+        <Card style={styles.heroCard}>
           <View style={styles.heroTop}>
             <Text style={[styles.heroLabel, { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
               NEXT VISIT
@@ -137,7 +131,7 @@ export function CareScreen({ user }: CareScreenProps) {
               <FlareLucideIcon
                 icon={FLARE_CHROME_LUCIDE.bell}
                 size={FLARE_FONT_SIZE.navTitle}
-                color={colors.mossCardText}
+                color={colors.text}
                 style={{ opacity: NEXT_VISIT.labelOpacity }}
               />
             ) : null}
@@ -145,7 +139,7 @@ export function CareScreen({ user }: CareScreenProps) {
           <Text
             style={[
               styles.heroTitle,
-              { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold },
+              { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold },
               visitChips.length > 0 ? styles.heroTitleBare : null,
             ]}
           >
@@ -164,23 +158,20 @@ export function CareScreen({ user }: CareScreenProps) {
                     styles.heroButton,
                     colors.raised.shadow,
                     {
-                      backgroundColor: colors.raised.onHero.bg,
-                      borderColor: colors.raised.onHero.border,
+                      backgroundColor: colors.raised.onCard.bg,
+                      borderColor: colors.raised.onCard.border,
                       borderWidth: 1,
                     },
                   ]}
                 >
-                  {colors.raised.onHero.bgEnd ? (
-                    <RaisedVerticalFill from={colors.raised.onHero.bg} to={colors.raised.onHero.bgEnd} />
-                  ) : null}
-                  <Text style={[styles.heroButtonText, { color: colors.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+                  <Text style={[styles.heroButtonText, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
                     {label}
                   </Text>
                 </View>
               ))}
             </View>
           ) : null}
-        </HeroCard>
+        </Card>
         </Pressable>
 
         <SectionLabel>My Meds</SectionLabel>
@@ -268,7 +259,6 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     marginTop: 0,
-    borderWidth: 1,
     padding: SPACING.screen,
   },
   heroTop: {

@@ -1,14 +1,13 @@
-import React, { useState, useCallback } from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useState, useCallback, useEffect } from "react";
+import { View, StyleSheet, Text } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
-import { SPACING, DIMENSIONS } from "../designTokens";
+import { SPACING, DIMENSIONS, TYPOGRAPHY } from "../designTokens";
 import { Card } from "../components/MidnightLagoonCard";
 import { FillStatTile } from "../components/MidnightLagoonWeekHeatTile";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { GreetingSceneCard } from "../components/GreetingSceneCard";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import {
@@ -40,9 +39,20 @@ import {
 } from "../lib/todayStillCache";
 import { findNearTermAppointment, nearTermAppointmentWhen } from "../lib/todayPriorities";
 import type { SessionUser } from "../lib/supabase";
-import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
+import { formatUkCheckInDate } from "../lib/formatUkDate";
+import { getGreetingLine } from "../lib/greetingLine";
+import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
+import { FlareLucideIcon, FLARE_LUCIDE_STROKE, owmIconIdToLucide } from "../lib/flareLucideIcons";
+import {
+  FLARE_FONT_FAMILY,
+  GREETING_SCENE,
+  PLAIN_GREETING_CARD,
+  TODAY_HEADER,
+  greetingPeriodForHour,
+  type GreetingScenePeriod,
+} from "../lib/layoutConstants";
 
 type TodayScreenProps = {
   user: SessionUser;
@@ -77,6 +87,13 @@ function visitValue(row: TodayStillVisit): string {
   return time && time !== "Not set" ? `${when} · ${time}` : when;
 }
 
+function greetingPeriodTitle(period: GreetingScenePeriod): string {
+  if (period === "morning") return "Good morning";
+  if (period === "afternoon") return "Good afternoon";
+  if (period === "evening") return "Good evening";
+  return "Good night";
+}
+
 function seedStill(userId: string): TodayStillSnapshot | null {
   const today = todayYmd();
   const saved = getTodayStillSnapshot(userId);
@@ -99,10 +116,15 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const insets = useSafeAreaInsets();
 
   const userName = (user.displayName ?? "").trim().split(/\s+/)[0] || "there";
+  const greetingName = (user.displayName ?? "").trim().split(/\s+/)[0] ?? "";
   const [medsTaken, setMedsTaken] = useState(0);
   const [medsTotal, setMedsTotal] = useState(0);
   const [hydration, setHydration] = useState(0);
   const [still, setStill] = useState<TodayStillSnapshot | null>(() => seedStill(user.id));
+  const [period, setPeriod] = useState<GreetingScenePeriod>(() =>
+    greetingPeriodForHour(new Date().getHours()),
+  );
+  const [encourageLine, setEncourageLine] = useState("");
   const [weather, setWeather] = useState<WeatherMeta | null>(() => getCachedWeather(user.id));
 
   useFocusEffect(
@@ -118,6 +140,25 @@ export function TodayScreen({ user }: TodayScreenProps) {
       };
     }, [user.id]),
   );
+
+  useEffect(() => {
+    const refreshPeriod = () => {
+      const next = greetingPeriodForHour(new Date().getHours());
+      setPeriod((prev) => (prev === next ? prev : next));
+    };
+    const intervalId = setInterval(refreshPeriod, GREETING_SCENE.periodCheckIntervalMs);
+    return () => clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getGreetingLine(user.id, period).then((next) => {
+      if (!cancelled) setEncourageLine(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user.id, period]);
 
   useFocusEffect(
     useCallback(() => {
@@ -208,9 +249,111 @@ export function TodayScreen({ user }: TodayScreenProps) {
           { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
         ]}
       >
-        <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: 8 }}><HeaderOverflowMenu navigation={navigation} routeName="Today" edgePadding={0} compact /></View>
+        <View
+          style={[
+            styles.headerRow,
+            {
+              height: TODAY_HEADER.rowHeight,
+              marginBottom: TODAY_HEADER.rowMarginBottom,
+            },
+          ]}
+        >
+          <View style={styles.headerSpacer} />
+          <HeaderOverflowMenu navigation={navigation} routeName="Today" edgePadding={0} compact />
+        </View>
 
-        <GreetingSceneCard userId={user.id} userName={userName} weather={weather} />
+        <View
+          style={[
+            styles.greetingCard,
+            {
+              borderRadius: PLAIN_GREETING_CARD.borderRadius,
+              borderWidth: PLAIN_GREETING_CARD.borderWidth,
+              borderColor: colors.cardBorder,
+              backgroundColor: colors.card,
+              paddingTop: PLAIN_GREETING_CARD.paddingTop,
+              paddingHorizontal: PLAIN_GREETING_CARD.paddingHorizontal,
+              paddingBottom: PLAIN_GREETING_CARD.paddingBottom,
+              marginBottom: PLAIN_GREETING_CARD.marginBottom,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.greetingTopRow,
+              { marginBottom: PLAIN_GREETING_CARD.dateMarginBottom },
+            ]}
+          >
+            <Text
+              style={[
+                styles.greetingDate,
+                {
+                  color: colors.textMuted,
+                  fontFamily: TYPOGRAPHY.fontFamily.semibold,
+                  fontSize: PLAIN_GREETING_CARD.dateFontSize,
+                  letterSpacing: PLAIN_GREETING_CARD.dateFontSize * PLAIN_GREETING_CARD.dateLetterSpacingRatio,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {formatUkCheckInDate()}
+            </Text>
+            {weather?.temp != null ? (
+              <View style={styles.greetingWeather}>
+                <FlareLucideIcon
+                  icon={owmIconIdToLucide(weather.icon)}
+                  size={TYPOGRAPHY.fontSize.md}
+                  color={colors.textMuted}
+                  strokeWidth={FLARE_LUCIDE_STROKE}
+                />
+                <Text
+                  style={[
+                    styles.greetingTemp,
+                    {
+                      color: colors.text,
+                      fontFamily: TYPOGRAPHY.fontFamily.medium,
+                      fontSize: TYPOGRAPHY.fontSize.sm,
+                    },
+                  ]}
+                >
+                  {`${Math.round(weather.temp)}\u00B0`}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text
+            style={[
+              styles.greetingTitle,
+              {
+                color: colors.text,
+                fontFamily: TYPOGRAPHY.fontFamily.bold,
+                fontSize: PLAIN_GREETING_CARD.greetingFontSize,
+                lineHeight: PLAIN_GREETING_CARD.greetingLineHeight,
+                letterSpacing:
+                  PLAIN_GREETING_CARD.greetingFontSize * PLAIN_GREETING_CARD.greetingLetterSpacingRatio,
+                marginBottom: PLAIN_GREETING_CARD.greetingMarginBottom,
+              },
+            ]}
+            numberOfLines={2}
+          >
+            {greetingName ? `${greetingPeriodTitle(period)}, ${greetingName}` : greetingPeriodTitle(period)}
+          </Text>
+          {encourageLine ? (
+            <Text
+              style={[
+                styles.greetingEncourage,
+                {
+                  color: colors.textSecondary,
+                  fontFamily: TYPOGRAPHY.fontFamily.regular,
+                  fontSize: PLAIN_GREETING_CARD.lineFontSize,
+                  lineHeight: PLAIN_GREETING_CARD.lineLineHeight,
+                },
+              ]}
+              numberOfLines={3}
+            >
+              {encourageLine}
+            </Text>
+          ) : null}
+        </View>
 
         <View style={styles.statRings}>
           <FillStatTile
@@ -280,6 +423,39 @@ export function TodayScreen({ user }: TodayScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  headerSpacer: {
+    flex: 1,
+  },
+  hiName: {
+    flexShrink: 1,
+    paddingRight: SPACING.sm,
+  },
+  greetingCard: {
+    justifyContent: "flex-start",
+  },
+  greetingTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: SPACING.sm,
+  },
+  greetingDate: {
+    flexShrink: 1,
+    textTransform: "uppercase",
+  },
+  greetingWeather: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+  },
+  greetingTemp: {},
+  greetingTitle: {},
+  greetingEncourage: {},
   statRings: {
     flexDirection: "row",
     alignItems: "stretch",
