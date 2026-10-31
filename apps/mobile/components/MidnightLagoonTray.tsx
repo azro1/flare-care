@@ -174,7 +174,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: SPACING.sm,
+    // Split the row gap above and below so the card has equal space top and bottom.
+    marginVertical: SPACING.sm / 2,
   },
   trayRowLeft: {
     flexDirection: "row",

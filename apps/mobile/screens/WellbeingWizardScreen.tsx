@@ -14,7 +14,7 @@ import {
   View,
   type ScrollView as RNScrollView,
 } from "react-native";
-import { showFlareAlert, dismissFlareAlert } from "../components/FlareAlertHost";
+import { SAVED_TRACK_HISTORY_MESSAGE, showFlareAlert, dismissFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
 import { Card } from "../components/MidnightLagoonCard";
@@ -371,7 +371,7 @@ export function WellbeingWizardScreen({ user }: { user: SessionUser }) {
         invalidateDashboardSnapshot(user.id);
         invalidateWellbeingListCache(user.id);
         navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: "Today" }] }));
-        showFlareAlert("Saved", "To view, see History in Track");
+        showFlareAlert("Saved", SAVED_TRACK_HISTORY_MESSAGE);
       }
     } catch (e: unknown) {
       showFlareAlert("Could not save", e instanceof Error ? e.message : "Unknown error");
@@ -464,7 +464,7 @@ export function WellbeingWizardScreen({ user }: { user: SessionUser }) {
                 </View>
                 <Text style={[styles.landingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>My Wellbeing</Text>
                 <Text style={[styles.landingDesc, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Check in on how you&apos;re feeling today — mood, energy, sleep and more.</Text>
-                <PrimaryButton title="Start now" onPress={startWizard} />
+                <PrimaryButton title="Start now" onPress={startWizard} roomy />
               </Card>
             </View>
           ) : null}

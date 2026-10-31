@@ -16,7 +16,7 @@ import {
   View,
   type ScrollView as RNScrollView,
 } from "react-native";
-import { showFlareAlert } from "../components/FlareAlertHost";
+import { SAVED_TRACK_HISTORY_MESSAGE, showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { Card } from "../components/MidnightLagoonCard";
 import { HeroCard } from "../components/MidnightLagoonHeroCard";
@@ -582,7 +582,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
         showFlareAlert("Saved");
       } else {
         navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: "Today" }] }));
-        showFlareAlert("Saved", "To view, see History in Track");
+        showFlareAlert("Saved", SAVED_TRACK_HISTORY_MESSAGE);
       }
     } catch (e: any) {
       showFlareAlert(e?.message || "Could not save");
@@ -853,7 +853,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
               <Text style={[styles.landingDesc, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                 Track when symptoms occur, severity, lifestyle factors and meals to help identify patterns.
               </Text>
-              <PrimaryButton title="Start now" onPress={startWizard} />
+              <PrimaryButton title="Start now" onPress={startWizard} roomy />
             </Card>
           </View>
         ) : null}

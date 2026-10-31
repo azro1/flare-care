@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { APPOINTMENT_SHEET, FLARE_FONT_FAMILY, FLARE_FONT_SIZE } from "../lib/layoutConstants";
-import { RADIUS, TYPOGRAPHY } from "../designTokens";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { useFlareColors } from "../theme";
 
 /** Shared by primary/secondary buttons and appearance toggles on Settings. */
@@ -68,6 +68,7 @@ export function PrimaryButton({
   leftIcon,
   noTopMargin,
   compact,
+  roomy,
 }: {
   title: string;
   onPress: () => void;
@@ -81,6 +82,8 @@ export function PrimaryButton({
   noTopMargin?: boolean;
   /** Keep label at 14 while using shared button height (e.g. auth landing). */
   compact?: boolean;
+  /** Extra horizontal padding inside the button. */
+  roomy?: boolean;
 }) {
   const c = useFlareColors();
   const onPrimary = variant === "onPrimary";
@@ -95,6 +98,7 @@ export function PrimaryButton({
       disabled={inactive}
       style={[
         flareButtonStyles.button,
+        roomy ? { paddingHorizontal: SPACING.xl } : null,
         noTopMargin ? { marginTop: 0 } : null,
         fitContent ? { alignSelf: "flex-start" } : null,
         onPrimary

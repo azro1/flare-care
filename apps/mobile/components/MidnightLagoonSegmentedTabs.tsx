@@ -40,7 +40,7 @@ export function SegmentedTabs({ tabs, activeValue, onChange, activePrimary = fal
               style={[
                 styles.tabLabel,
                 {
-                  color: useButtonGreen ? colors.white : isActive ? colors.text : colors.textSecondary,
+                  color: useButtonGreen ? colors.onCta : isActive ? colors.text : colors.textSecondary,
                   fontFamily: isActive ? TYPOGRAPHY.fontFamily.semibold : TYPOGRAPHY.fontFamily.regular,
                 },
               ]}
