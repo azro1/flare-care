@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Log list in the Midnight Lagoon style: one card of tray rows, a "load more" link,
  * and an empty state. Used by the Symptom, Medication and Wellbeing history screens
  * so they match the rest of the redesign instead of the old log-list styling.
@@ -33,6 +33,9 @@ type Props = {
   onPressItem: (id: string) => void;
   onLoadMore: () => void;
   onLongPressItem?: (id: string) => void;
+  selectionMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
 };
 
 export function MidnightLagoonLogList({
@@ -46,6 +49,9 @@ export function MidnightLagoonLogList({
   onPressItem,
   onLoadMore,
   onLongPressItem,
+  selectionMode = false,
+  selectedIds,
+  onToggleSelect,
 }: Props) {
   const colors = useFlareColors();
   const insets = useSafeAreaInsets();
@@ -81,8 +87,15 @@ export function MidnightLagoonLogList({
                   label={item.label}
                   value={formatLogWhenLine(item.whenIso)}
                   showChevron
-                  onPress={() => onPressItem(item.id)}
-                  onLongPress={onLongPressItem ? () => onLongPressItem(item.id) : undefined}
+                  selectionMode={selectionMode}
+                  selected={!!selectedIds?.has(item.id)}
+                  onPress={() => {
+                    if (selectionMode && onToggleSelect) onToggleSelect(item.id);
+                    else onPressItem(item.id);
+                  }}
+                  onLongPress={
+                    !selectionMode && onLongPressItem ? () => onLongPressItem(item.id) : undefined
+                  }
                 />
               ))}
             </Card>
@@ -97,7 +110,7 @@ export function MidnightLagoonLogList({
                 {loadingMore ? (
                   <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <Text style={[styles.loadMoreText, { color: colors.primary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text style={[styles.loadMoreText, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                     load more logs
                   </Text>
                 )}

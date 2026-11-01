@@ -1,4 +1,4 @@
-import "react-native-gesture-handler";
+﻿import "react-native-gesture-handler";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
 import Constants from "expo-constants";
@@ -10,7 +10,8 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useFonts } from "expo-font";
 import { Inter_400Regular, Inter_500Medium, Inter_700Bold, Inter_800ExtraBold } from "@expo-google-fonts/inter";
-import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold } from "@expo-google-fonts/onest";
+import { Fredoka_600SemiBold, Fredoka_700Bold } from "@expo-google-fonts/fredoka";
+import { Nunito_400Regular, Nunito_500Medium } from "@expo-google-fonts/nunito";
 import { Ionicons } from "@expo/vector-icons";
 import {
   NavigationContainer,
@@ -57,6 +58,7 @@ import {
 } from "./components/FlareButton";
 import { HydrationProgressRing } from "./components/HydrationProgressRing";
 import { HydrationStepper } from "./components/HydrationStepper";
+import { HydrationTargetSheet } from "./components/HydrationTargetSheet";
 import { InstructionScreenShell } from "./components/InstructionScreenShell";
 import { flareFieldErrorStyle, FlareTextInput, LabeledInput, flareInputStyles } from "./components/FlareInput";
 import { flareCardSectionStyles, FlareScreenSectionTitle } from "./components/FlareScreenSectionTitle";
@@ -124,7 +126,13 @@ import {
   IBD_AT_WORK_NOTE,
   IBD_AT_WORK_TOPICS,
 } from "./lib/ibdAtWorkCopy";
-import { HYDRATION_TARGET, saveHydrationReset } from "./lib/hydrationShared";
+import {
+  HYDRATION_TARGET,
+  fetchHydrationTarget,
+  getHydrationTargetSnapshot,
+  saveHydrationReset,
+  saveHydrationTarget,
+} from "./lib/hydrationShared";
 import { EMPTY_ACTIVITY_INSIGHT } from "./lib/activityInsights";
 import {
   bottomTabBarHeight,
@@ -368,7 +376,7 @@ function FlareBrandLockup({
           {
             color: nameColor,
             fontSize: nameSize,
-            fontFamily: nameWeight === "extrabold" ? "Onest_700Bold" : "Onest_700Bold",
+            fontFamily: nameWeight === "extrabold" ? "Fredoka_700Bold" : "Fredoka_700Bold",
           },
         ]}
       >
@@ -1303,7 +1311,7 @@ function AuthScreen({
                   hitSlop={8}
                   style={styles.authOtpResendPressable}
                 >
-                  <Text style={[styles.authOtpResendLabel, { color: onPrimaryChrome ? cAuth.white : cAuth.primary }]}>
+                  <Text style={[styles.authOtpResendLabel, { color: onPrimaryChrome ? cAuth.white : cAuth.link }]}>
                     Resend code
                   </Text>
                 </Pressable>
@@ -1391,14 +1399,14 @@ function AuthScreen({
           <Text style={[styles.authLegalSheetCopy, { color: cAuth.textMuted }]}>
             To use Flarecare you need to agree to our{" "}
             <Text
-              style={[styles.authLegalLink, { color: cAuth.primary }]}
+              style={[styles.authLegalLink, { color: cAuth.link }]}
               onPress={() => setAuthLegalModal("terms")}
             >
               Terms of Service
             </Text>{" "}
             and{" "}
             <Text
-              style={[styles.authLegalLink, { color: cAuth.primary }]}
+              style={[styles.authLegalLink, { color: cAuth.link }]}
               onPress={() => setAuthLegalModal("privacy")}
             >
               Privacy Policy
@@ -1757,15 +1765,16 @@ function DashboardScreen({ user }: { user: SessionUser }) {
   // After login there’s no snapshot — don’t release the tray until today counts resolve
   // (apt/supply alone was too early and the last row still popped in).
   const [todayCountsReady, setTodayCountsReady] = useState(() => snapshotSeed != null);
+  const [hydrationTarget, setHydrationTarget] = useState(() => getHydrationTargetSnapshot(user.id));
   const priorityItems = useMemo(
     () =>
       buildTodayPriorities({
         todaySummary,
         nearAppointment,
-        hydrationTarget: HYDRATION_TARGET,
+        hydrationTarget,
         suppliesStatus: suppliesSummary?.status ?? null,
       }),
-    [todaySummary, nearAppointment, suppliesSummary],
+    [hydrationTarget, todaySummary, nearAppointment, suppliesSummary],
   );
   const visiblePriorityItems = prioritiesExpanded
     ? priorityItems
@@ -1894,6 +1903,9 @@ function DashboardScreen({ user }: { user: SessionUser }) {
         });
       // Warm hub list caches ASAP (don't wait for weather/news) so first tile open is instant.
       void prefetchHubListCaches(user.id).catch(() => {});
+      void fetchHydrationTarget(user.id).then((next) => {
+        if (!cancelled) setHydrationTarget(next);
+      });
       void Promise.allSettled([appointmentsReady, suppliesReady]).then(() => {
         if (!cancelled) setPrioritiesExtrasReady(true);
       });
@@ -2217,7 +2229,7 @@ function DashboardScreen({ user }: { user: SessionUser }) {
                         showPrioritiesViewAll && pressed && { opacity: 0.7 },
                       ]}
                     >
-                      <Text style={[styles.prioritiesViewAllLabel, { color: c.primary }]}>
+                      <Text style={[styles.prioritiesViewAllLabel, { color: c.link }]}>
                         {prioritiesExpanded ? "Show less" : "View all"}
                       </Text>
                     </Pressable>
@@ -2300,7 +2312,7 @@ function DashboardScreen({ user }: { user: SessionUser }) {
                   hitSlop={8}
                   style={({ pressed }) => pressed && { opacity: 0.7 }}
                 >
-                  <Text style={[styles.dashboardNewsSeeAll, { color: c.primary }]}>See all</Text>
+                  <Text style={[styles.dashboardNewsSeeAll, { color: c.link }]}>See all</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -2492,6 +2504,9 @@ function SymptomHistoryScreen({ user }: { user: SessionUser }) {
         onPressItem={(logId) => navigation.navigate("SymptomDetail", { id: logId })}
         onLoadMore={() => void loadMore()}
         onLongPressItem={enterSelectionWith}
+        selectionMode={selectionMode}
+        selectedIds={selectedIds}
+        onToggleSelect={toggleSelect}
       />
       <ConfirmModal
         visible={bulkDeleteOpen}
@@ -2872,6 +2887,9 @@ function MedicationTrackingHistoryScreen({ user }: { user: SessionUser }) {
         onPressItem={(logId) => navigation.navigate("MedicationLogDetail", { id: logId })}
         onLoadMore={() => void loadMore()}
         onLongPressItem={enterSelectionWith}
+        selectionMode={selectionMode}
+        selectedIds={selectedIds}
+        onToggleSelect={toggleSelect}
       />
       <ConfirmModal
         visible={bulkDeleteOpen}
@@ -3029,11 +3047,14 @@ function HydrationScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
   const bottomScrollInset = useBottomTabScrollInset();
   const [glasses, setGlasses] = useState(() => dashboardSnapshotByUserId[user.id]?.todaySummary.hydration ?? 0);
+  const [target, setTarget] = useState(() => getHydrationTargetSnapshot(user.id));
+  const [targetOpen, setTargetOpen] = useState(false);
+  const [savingTarget, setSavingTarget] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const glassesRef = useRef(glasses);
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const today = todayYmd();
-  const atGoal = glasses >= HYDRATION_TARGET;
+  const atGoal = glasses >= target;
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -3078,16 +3099,24 @@ function HydrationScreen({ user }: { user: SessionUser }) {
     useCallback(() => {
       const cached = dashboardSnapshotByUserId[user.id]?.todaySummary.hydration;
       if (cached !== undefined) setGlasses(cached);
+      setTarget(getHydrationTargetSnapshot(user.id));
+      let cancelled = false;
+      void fetchHydrationTarget(user.id).then((next) => {
+        if (!cancelled) setTarget(next);
+      });
       const task = InteractionManager.runAfterInteractions(() => {
         void load();
       });
-      return () => task.cancel();
+      return () => {
+        cancelled = true;
+        task.cancel();
+      };
     }, [load, user.id]),
   );
 
   const persistGlasses = useCallback(
     (next: number) => {
-      const clamped = Math.max(0, Math.min(HYDRATION_TARGET, next));
+      const clamped = Math.max(0, Math.min(target, next));
       glassesRef.current = clamped;
       setGlasses(clamped);
       if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
@@ -3107,7 +3136,24 @@ function HydrationScreen({ user }: { user: SessionUser }) {
         })();
       }, 280);
     },
-    [load, today, user.id],
+    [load, target, today, user.id],
+  );
+
+  const handleSaveTarget = useCallback(
+    async (cups: number) => {
+      setSavingTarget(true);
+      try {
+        await saveHydrationTarget(user.id, cups);
+        setTarget(cups);
+        setTargetOpen(false);
+      } catch (error) {
+        const message = error && typeof error === "object" && "message" in error ? String(error.message) : "Try again.";
+        showFlareAlert("Could not save target", message);
+      } finally {
+        setSavingTarget(false);
+      }
+    },
+    [user.id],
   );
 
   const handleResetConfirm = useCallback(async () => {
@@ -3122,15 +3168,24 @@ function HydrationScreen({ user }: { user: SessionUser }) {
       contentPaddingBottom={bottomScrollInset + 32}
       instruction={null}
       footer={
-        <ConfirmModal
-          visible={resetConfirmOpen}
-          title="Reset progress"
-          message="This will reset your hydration progress for today and cannot be undone."
-          confirmLabel="Reset"
-          cancelLabel="Cancel"
-          onCancel={() => setResetConfirmOpen(false)}
-          onConfirm={handleResetConfirm}
-        />
+        <>
+          <ConfirmModal
+            visible={resetConfirmOpen}
+            title="Reset progress"
+            message="This will reset your hydration progress for today and cannot be undone."
+            confirmLabel="Reset"
+            cancelLabel="Cancel"
+            onCancel={() => setResetConfirmOpen(false)}
+            onConfirm={handleResetConfirm}
+          />
+          <HydrationTargetSheet
+            visible={targetOpen}
+            value={target}
+            saving={savingTarget}
+            onClose={() => setTargetOpen(false)}
+            onSave={(cups) => void handleSaveTarget(cups)}
+          />
+        </>
       }
       interactiveWhileInstruction={
         <Pressable
@@ -3146,12 +3201,24 @@ function HydrationScreen({ user }: { user: SessionUser }) {
     >
       <LogHistoryCard style={styles.hydrationCard}>
         <View style={styles.hydrationTrackerBody}>
-          <HydrationProgressRing glasses={glasses} target={HYDRATION_TARGET} atGoal={atGoal} />
+          <HydrationProgressRing glasses={glasses} target={target} atGoal={atGoal} />
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Daily target, ${target} cups`}
+            onPress={() => setTargetOpen(true)}
+            style={({ pressed }) => [styles.hydrationTargetRow, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={[styles.hydrationTargetText, { color: c.textSecondary, fontFamily: FLARE_FONT_FAMILY.regular }]}>
+              {`Target · ${target} cups`}
+            </Text>
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={FLARE_FONT_SIZE.navTitle} color={c.primary} />
+          </Pressable>
 
           <HydrationStepper
             value={glasses}
             min={0}
-            max={HYDRATION_TARGET}
+            max={Math.max(target, glasses)}
             onChange={persistGlasses}
             atGoal={atGoal}
             onReset={() => setResetConfirmOpen(true)}
@@ -3179,13 +3246,14 @@ function ReportsScreen({ user }: { user: SessionUser }) {
       supabase.from(TABLES.TRACK_WEIGHT).select("*").eq("user_id", user.id),
       supabase.from(TABLES.APPOINTMENTS).select("*").eq("user_id", user.id),
     ]);
+    const hydrationTarget = await fetchHydrationTarget(user.id);
     const hydrationLines = (hydration.data ?? [])
       .slice()
       .sort((a, b) => String(a.date).localeCompare(String(b.date)))
       .map((entry) => {
         const count = entry.glasses ?? 0;
-        const met = count >= HYDRATION_TARGET ? " (goal met)" : "";
-        return `${entry.date}: ${count}/${HYDRATION_TARGET} cups${met}`;
+        const met = count >= hydrationTarget ? " (goal met)" : "";
+        return `${entry.date}: ${count}/${hydrationTarget} cups${met}`;
       });
     const text = [
       `Symptoms: ${symptoms.data?.length ?? 0}`,
@@ -3842,7 +3910,7 @@ function IbdAtWorkScreen() {
                 onPress={() => Linking.openURL(resource.url).catch(() => {})}
                 style={({ pressed }) => [styles.ibdAtWorkLinkRow, pressed && { opacity: 0.7 }]}
               >
-                <Text style={[styles.ibdAtWorkLinkText, { color: c.primary }]}>{resource.label}</Text>
+                <Text style={[styles.ibdAtWorkLinkText, { color: c.link }]}>{resource.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -3914,7 +3982,7 @@ function AboutScreen() {
         onPress={aboutSupportEmail}
         style={({ pressed }) => [styles.aboutSupportButton, pressed && styles.aboutSupportButtonPressed]}
       >
-        <Text style={[styles.aboutSupportButtonText, { color: c.primary }]}>support@flarecare.app</Text>
+        <Text style={[styles.aboutSupportButtonText, { color: c.link }]}>support@flarecare.app</Text>
       </Pressable>
 
       <View style={styles.aboutFooter}>
@@ -3993,7 +4061,7 @@ function AccountPersonalDetailsScreen({ user }: { user: SessionUser }) {
           <View style={styles.accountIdentityNavRow}>
             <View style={styles.accountIdentityRow}>
               <View style={[styles.accountAvatarWell, { backgroundColor: c.surfaceSubtle }]}>
-                <Text style={[styles.accountAvatarInitial, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+                <Text style={[styles.accountAvatarInitial, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
                   {accountIdentityFirstLine(user).charAt(0).toUpperCase()}
                 </Text>
               </View>
@@ -4593,7 +4661,7 @@ function MainBottomTabBar({
           routeName === "History" ||
           routeName === "Wellbeing")) ||
       (target === "Me" && routeName === "Account");
-    const tone = active ? colors.primary : colors.textSecondary;
+    const tone = active ? colors.navActive : colors.textSecondary;
     return (
       <Pressable
         key={target}
@@ -4639,7 +4707,7 @@ function MainBottomTabBar({
         <FlareLucideIcon
           icon={FLARE_TAB_LUCIDE.me}
           size={TAB_BAR.iconSize}
-          color={active ? colors.primary : colors.textSecondary}
+          color={active ? colors.navActiveIcon : colors.textSecondary}
         />
       ),
       "Me",
@@ -4680,7 +4748,7 @@ function MainBottomTabBar({
             <FlareLucideIcon
               icon={FLARE_TAB_LUCIDE.today}
               size={TAB_BAR.iconSize}
-              color={active ? colors.primary : colors.textSecondary}
+              color={active ? colors.navActiveIcon : colors.textSecondary}
             />
           ),
           "Today",
@@ -4691,7 +4759,7 @@ function MainBottomTabBar({
             <FlareLucideIcon
               icon={FLARE_TAB_LUCIDE.track}
               size={TAB_BAR.iconSize}
-              color={active ? colors.primary : colors.textSecondary}
+              color={active ? colors.navActiveIcon : colors.textSecondary}
             />
           ),
           "Track",
@@ -4702,7 +4770,7 @@ function MainBottomTabBar({
             <FlareLucideIcon
               icon={FLARE_TAB_LUCIDE.care}
               size={TAB_BAR.iconSize}
-              color={active ? colors.primary : colors.textSecondary}
+              color={active ? colors.navActiveIcon : colors.textSecondary}
             />
           ),
           "Care",
@@ -5285,10 +5353,10 @@ function AppRoot() {
   /** While Auth finishes OTP/Google handoff, ignore onAuthStateChange setUser (prevents splash blink). */
   const authSessionHandoffRef = useRef(false);
   const [fontsLoaded] = useFonts({
-    Onest_400Regular,
-    Onest_500Medium,
-    Onest_600SemiBold,
-    Onest_700Bold,
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    Nunito_400Regular,
+    Nunito_500Medium,
   });
 
   useEffect(() => {
@@ -5714,7 +5782,7 @@ const styles = StyleSheet.create({
   },
   homeSwipeHintText: {
     fontSize: 13,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     textAlign: "center",
   },
   homePagerDots: {
@@ -5767,12 +5835,12 @@ const styles = StyleSheet.create({
     paddingBottom: WIZARD_LANDING_BLOCK_PADDING_BOTTOM,
   },
   authLogo: { width: 92, height: 92 },
-  authBrandName: { fontSize: 28, fontFamily: "Onest_400Regular" },
+  authBrandName: { fontSize: 28, fontFamily: "Nunito_400Regular" },
   authBrandTagline: {
     textAlign: "center",
     fontSize: 16,
     lineHeight: 22,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     paddingHorizontal: 8,
   },
   authCardPlain: { flex: 1, paddingHorizontal: 0 },
@@ -5791,7 +5859,7 @@ const styles = StyleSheet.create({
   flareBrandLockupName: {
     textAlign: "center",
     fontSize: 28,
-    fontFamily: "Onest_700Bold",
+    fontFamily: "Fredoka_700Bold",
     flexShrink: 0,
   },
   /** Brand sits tight above tagline / step title (landing + email/code/Almost there). */
@@ -5800,7 +5868,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 16,
     lineHeight: 24,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     /** Section air above CTAs — matches `authSecureNote` below. */
     marginBottom: 28,
   },
@@ -5815,23 +5883,23 @@ const styles = StyleSheet.create({
   authQuickUnlockActions: { width: "100%", alignItems: "center", paddingBottom: 8, zIndex: 0 },
   authQuickUnlock: { alignItems: "center", gap: 12 },
   authFingerprintDisc: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
-  authQuickUnlockLabel: { fontSize: 14, fontFamily: "Onest_500Medium", textAlign: "center" },
+  authQuickUnlockLabel: { fontSize: 14, fontFamily: "Nunito_500Medium", textAlign: "center" },
   /** Same metrics as lock-screen Sign out so fingerprint Y matches when that link isn’t present. */
   authQuickUnlockFooterSlot: { alignSelf: "center", marginTop: 14, paddingVertical: 6 },
-  authQuickUnlockFooterSlotText: { fontSize: 14, fontFamily: "Onest_500Medium" },
+  authQuickUnlockFooterSlotText: { fontSize: 14, fontFamily: "Nunito_500Medium" },
   authSheetContent: { paddingTop: 8, paddingBottom: 8 },
   /** Neutralize the full-screen panels' `flex: 1` centering when hosted in the slide-up sheet. */
   authSheetPanel: { flex: 0, justifyContent: "flex-start" },
   authLegalSheetBody: { paddingTop: 12, paddingBottom: 20, gap: 24 },
-  authLegalSheetTitle: { fontSize: 20, fontFamily: "Onest_700Bold", textAlign: "center" },
+  authLegalSheetTitle: { fontSize: 20, fontFamily: "Fredoka_700Bold", textAlign: "center" },
   authLegalSheetCopy: {
     fontSize: 14,
     lineHeight: 22,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     textAlign: "center",
     paddingHorizontal: 4,
   },
-  authLegalLink: { fontFamily: "Onest_600SemiBold" },
+  authLegalLink: { fontFamily: "Fredoka_600SemiBold" },
   legalModalRoot: { flex: 1 },
   legalModalHeader: {
     flexDirection: "row",
@@ -5841,24 +5909,24 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  legalModalTitle: { fontSize: 17, fontFamily: "Onest_700Bold" },
+  legalModalTitle: { fontSize: 17, fontFamily: "Fredoka_700Bold" },
   legalModalScroll: { flex: 1 },
   legalModalScrollContent: { paddingHorizontal: 16, paddingTop: 16 },
   /** Same section air as tagline → CTAs. */
   authSecureNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 28 },
-  authSecureNoteText: { fontSize: 13, lineHeight: 18, fontFamily: "Onest_400Regular" },
+  authSecureNoteText: { fontSize: 13, lineHeight: 18, fontFamily: "Nunito_400Regular" },
   /** Email / code / Almost there titles — real title weight, smaller than landing Flarecare (26). */
   authPromptTitle: {
     textAlign: "center",
     fontSize: 22,
     lineHeight: 28,
-    fontFamily: "Onest_700Bold",
+    fontFamily: "Fredoka_700Bold",
   },
   authPromptSub: {
     textAlign: "center",
     fontSize: 15,
     lineHeight: 22,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     marginTop: 8,
   },
   /** Gap under support before the email/code field. */
@@ -5866,15 +5934,15 @@ const styles = StyleSheet.create({
   authOtpCountdown: {
     textAlign: "center",
     fontSize: 13,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     marginTop: 4,
   },
   authOtpResendPressable: { alignSelf: "center", marginTop: 10, paddingVertical: 4 },
-  authOtpResendLabel: { fontSize: 14, fontFamily: "Onest_500Medium", textAlign: "center" },
+  authOtpResendLabel: { fontSize: 14, fontFamily: "Nunito_500Medium", textAlign: "center" },
   authOtpLimitMessage: {
     textAlign: "center",
     fontSize: 13,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     marginTop: 10,
     lineHeight: 18,
   },
@@ -5901,7 +5969,7 @@ const styles = StyleSheet.create({
   cardBodyCompact: { gap: 0 },
   cardTitle: {
     fontSize: 18,
-    fontFamily: "Onest_700Bold",
+    fontFamily: "Fredoka_700Bold",
     textAlign: "left",
     alignSelf: "stretch",
     marginBottom: 12,
@@ -6039,8 +6107,8 @@ const styles = StyleSheet.create({
     marginTop: SECTION_TITLE_MARGIN_TOP,
     textAlign: "left",
   },
-  text: { fontSize: 14, fontFamily: "Onest_400Regular" },
-  muted: { fontSize: 13, fontFamily: "Onest_400Regular" },
+  text: { fontSize: 14, fontFamily: "Nunito_400Regular" },
+  muted: { fontSize: 13, fontFamily: "Nunito_400Regular" },
   remindersSetupBlock: { gap: 12, marginTop: 16 },
   remindersStatusLoading: { alignItems: "center", marginTop: 20, paddingVertical: 8 },
   remindersSetupStep: { gap: 10, marginTop: 16 },
@@ -6052,7 +6120,7 @@ const styles = StyleSheet.create({
   remindersStatusRow: { flexDirection: "row", alignItems: "flex-start" },
   remindersStatusSubtitle: {
     fontSize: 14,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     lineHeight: 20,
     marginTop: 4,
   },
@@ -6065,7 +6133,7 @@ const styles = StyleSheet.create({
   },
   notificationHelpStepList: { gap: 6 },
   notificationHelpStepRow: { flexDirection: "row", alignItems: "flex-start" },
-  notificationHelpStepBullet: { fontSize: 13, lineHeight: 20, marginRight: 8, fontFamily: "Onest_700Bold" },
+  notificationHelpStepBullet: { fontSize: 13, lineHeight: 20, marginRight: 8, fontFamily: "Fredoka_700Bold" },
   notificationHelpStepText: { flex: 1, fontSize: 13, lineHeight: 20 },
   helpCardIntro: { fontSize: 13, lineHeight: 20 },
   notificationHelpEmphasis: { fontStyle: "italic" },
@@ -6086,7 +6154,7 @@ const styles = StyleSheet.create({
   helpSectionToggleMark: {
     fontSize: 20,
     lineHeight: 20,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     minWidth: 20,
     textAlign: "center",
   },
@@ -6102,7 +6170,7 @@ const styles = StyleSheet.create({
   remindersGuideLink: {
     ...HELP_NAV_LINK_LABEL,
   },
-  bigText: { fontSize: 30, fontFamily: "Onest_700Bold", marginBottom: 8 },
+  bigText: { fontSize: 30, fontFamily: "Fredoka_700Bold", marginBottom: 8 },
   headerIconButton: {
     width: 34,
     height: 34,
@@ -6199,9 +6267,9 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
   },
   accountIdentityTextCol: { flex: 1, minWidth: 0 },
-  accountFirstName: { fontSize: TYPOGRAPHY.fontSize.cardTitle, fontFamily: "Onest_500Medium" },
-  accountEmailLine: { fontSize: TYPOGRAPHY.fontSize.md, fontFamily: "Onest_400Regular", marginTop: 3 },
-  accountMemberSince: { fontSize: 13, fontFamily: "Onest_400Regular", marginTop: 6 },
+  accountFirstName: { fontSize: TYPOGRAPHY.fontSize.cardTitle, fontFamily: "Nunito_500Medium" },
+  accountEmailLine: { fontSize: TYPOGRAPHY.fontSize.md, fontFamily: "Nunito_400Regular", marginTop: 3 },
+  accountMemberSince: { fontSize: 13, fontFamily: "Nunito_400Regular", marginTop: 6 },
   accountNavRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -6257,7 +6325,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "stretch",
   },
-  appearanceChipText: { fontSize: 14, fontFamily: "Onest_700Bold" },
+  appearanceChipText: { fontSize: 14, fontFamily: "Fredoka_700Bold" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 },
   reportBox: {
     minHeight: 130,
@@ -6292,26 +6360,26 @@ const styles = StyleSheet.create({
   },
   weatherIcon: { fontSize: 24 },
   weatherLeft: { flex: 1, paddingRight: 8 },
-  weatherCity: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Onest_500Medium" },
+  weatherCity: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Nunito_500Medium" },
   weatherGreeting: {
     flex: 1,
     fontSize: 21,
-    fontFamily: "Onest_700Bold",
+    fontFamily: "Fredoka_700Bold",
     paddingRight: 8,
     marginLeft: 8,
   },
   weatherDate: {
     fontSize: FLARE_FONT_SIZE.caption,
     lineHeight: FLARE_LINE_HEIGHT.caption,
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     marginRight: 12,
     flexShrink: 0,
     textAlign: "right",
   },
-  weatherDesc: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Onest_400Regular", textTransform: "capitalize" },
+  weatherDesc: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Nunito_400Regular", textTransform: "capitalize" },
   weatherTempWrap: { flexDirection: "row", alignItems: "flex-start", marginRight: 8 },
-  weatherTemp: { fontSize: 30, fontFamily: "Onest_700Bold" },
-  weatherUnit: { fontSize: 12, fontFamily: "Onest_700Bold", marginTop: 6, marginLeft: 2 },
+  weatherTemp: { fontSize: 30, fontFamily: "Fredoka_700Bold" },
+  weatherUnit: { fontSize: 12, fontFamily: "Fredoka_700Bold", marginTop: 6, marginLeft: 2 },
   checkinSection: {},
   /** Daily Check-in + Tools grid — shared tile shell. */
   homeDashboardTile: {
@@ -6348,7 +6416,7 @@ const styles = StyleSheet.create({
   moreGrid: { flexDirection: "row", flexWrap: "wrap", gap: HOME_TILE_GAP },
   moreGridLabel: {
     fontSize: 13,
-    fontFamily: "Onest_500Medium",
+    fontFamily: "Nunito_500Medium",
     textAlign: "center",
     lineHeight: 18,
     width: "100%",
@@ -6359,8 +6427,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   summaryWebLeft: { flexDirection: "row", alignItems: "center", flex: 1, paddingRight: 8 },
-  summaryWebLabel: { fontSize: 14, fontFamily: "Onest_400Regular", flex: 1 },
-  summaryWebValue: { fontSize: 14, fontFamily: "Onest_500Medium" },
+  summaryWebLabel: { fontSize: 14, fontFamily: "Nunito_400Regular", flex: 1 },
+  summaryWebValue: { fontSize: 14, fontFamily: "Nunito_500Medium" },
   activityListWrap: {
     borderRadius: 10,
     overflow: "hidden",
@@ -6368,7 +6436,7 @@ const styles = StyleSheet.create({
   /** After today’s list — away from Daily Check-in title band. */
   activityNoteRowDivider: { borderBottomWidth: 1 },
   aboutTagline: {
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     fontSize: 13,
     textAlign: "left",
     lineHeight: 20,
@@ -6378,7 +6446,7 @@ const styles = StyleSheet.create({
   ibdSubsectionTitle: {
     fontSize: FLARE_FONT_SIZE.body,
     lineHeight: FLARE_LINE_HEIGHT.body,
-    fontFamily: "Onest_700Bold",
+    fontFamily: "Fredoka_700Bold",
     textAlign: "left",
     marginTop: 16,
     marginBottom: 10,
@@ -6389,7 +6457,7 @@ const styles = StyleSheet.create({
   guideAccordionSubhead: {
     fontSize: FLARE_FONT_SIZE.body,
     lineHeight: FLARE_LINE_HEIGHT.body,
-    fontFamily: "Onest_700Bold",
+    fontFamily: "Fredoka_700Bold",
     textAlign: "left",
   },
   ibdAtWorkLinkRow: {
@@ -6406,7 +6474,7 @@ const styles = StyleSheet.create({
   infoSectionContentEnd: { marginBottom: 0 },
   ibdBulletList: { gap: 8 },
   ibdBulletRow: { flexDirection: "row", alignItems: "flex-start" },
-  ibdBulletDot: { fontSize: 14, lineHeight: 20, marginRight: 8, fontFamily: "Onest_700Bold" },
+  ibdBulletDot: { fontSize: 14, lineHeight: 20, marginRight: 8, fontFamily: "Fredoka_700Bold" },
   ibdBulletText: { flex: 1, fontSize: 13, lineHeight: 20 },
   ibdCheckList: { gap: 8 },
   ibdCheckRow: { flexDirection: "row", alignItems: "flex-start" },
@@ -6419,7 +6487,7 @@ const styles = StyleSheet.create({
   aboutSupportButton: { alignSelf: "flex-start", marginTop: 10, paddingVertical: 10, paddingHorizontal: 4 },
   aboutSupportButtonPressed: { opacity: 0.75 },
   aboutSupportButtonText: {
-    fontFamily: "Onest_400Regular",
+    fontFamily: "Nunito_400Regular",
     fontSize: 13,
     lineHeight: 20,
   },
@@ -6432,7 +6500,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
   },
-  moreNavRowLabel: { fontSize: 14, fontFamily: "Onest_400Regular", flex: 1, paddingRight: 10 },
+  moreNavRowLabel: { fontSize: 14, fontFamily: "Nunito_400Regular", flex: 1, paddingRight: 10 },
   headerTitleWithHint: {
     flexDirection: "row",
     alignItems: "center",
@@ -6452,8 +6520,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
   },
-  recentLogsRowDate: { fontSize: 14, fontFamily: "Onest_500Medium" },
-  recentLogsRowTime: { fontSize: 12, fontFamily: "Onest_400Regular" },
+  recentLogsRowDate: { fontSize: 14, fontFamily: "Nunito_500Medium" },
+  recentLogsRowTime: { fontSize: 12, fontFamily: "Nunito_400Regular" },
   recentLogsEmpty: { alignItems: "center", paddingVertical: 16, paddingHorizontal: 8 },
   recentLogsEmptyCta: { marginTop: 8 },
   /** Logged-at line above symptom detail review cards. */
@@ -6466,6 +6534,15 @@ const styles = StyleSheet.create({
   },
   hydrationCard: { paddingTop: 28, paddingBottom: 24, paddingHorizontal: 16 },
   hydrationTrackerBody: { alignSelf: "stretch", alignItems: "center", gap: 18 },
+  hydrationTargetRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  hydrationTargetText: {
+    fontSize: FLARE_FONT_SIZE.body,
+    lineHeight: FLARE_LINE_HEIGHT.body,
+  },
   hydrationHelpLinkPress: {
     flexDirection: "row",
     alignItems: "center",

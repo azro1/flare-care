@@ -2,7 +2,7 @@
  * Daily stay-on-track scores for the legacy progress graph.
  * Superseded by `lib/trendsLoggingShared.ts` (entry counts). Not used by Trends UI.
  */
-import { HYDRATION_TARGET } from "./hydrationShared";
+import { HYDRATION_TARGET, fetchHydrationTarget } from "./hydrationShared";
 import { fetchMedicationsForUser } from "./medicationShared";
 import { supabase, TABLES } from "./supabase";
 
@@ -54,10 +54,15 @@ export function progressGraphPeriodFromLabel(label: string): ProgressGraphPeriod
 }
 
 /** Same day % as the My progress modal: meds+water average, or water only when no meds. */
-export function dayProgressPct(medsTaken: number, medsTotal: number, hydrationGlasses: number): number {
+export function dayProgressPct(
+  medsTaken: number,
+  medsTotal: number,
+  hydrationGlasses: number,
+  hydrationTarget: number = HYDRATION_TARGET,
+): number {
   const hasMeds = medsTotal > 0;
   const medsRatio = hasMeds ? Math.min(1, medsTaken / medsTotal) : 0;
-  const hydrationRatio = Math.min(1, hydrationGlasses / HYDRATION_TARGET);
+  const hydrationRatio = hydrationTarget > 0 ? Math.min(1, hydrationGlasses / hydrationTarget) : 0;
   return Math.round((hasMeds ? (medsRatio + hydrationRatio) / 2 : hydrationRatio) * 100);
 }
 
@@ -76,7 +81,7 @@ export async function fetchProgressDayPoints(
   const startYmd = toYmd(start);
   const endYmd = toYmd(end);
 
-  const [medications, takenRes, hydrationRes] = await Promise.all([
+  const [medications, takenRes, hydrationRes, hydrationTarget] = await Promise.all([
     fetchMedicationsForUser(userId),
     supabase
       .from(TABLES.MEDICATION_TAKEN)
@@ -90,6 +95,7 @@ export async function fetchProgressDayPoints(
       .eq("user_id", userId)
       .gte("date", startYmd)
       .lte("date", endYmd),
+    fetchHydrationTarget(userId),
   ]);
 
   if (takenRes.error) throw takenRes.error;
@@ -111,7 +117,7 @@ export async function fetchProgressDayPoints(
     const date = toYmd(addDays(start, i));
     points.push({
       date,
-      pct: dayProgressPct(takenByDate.get(date) ?? 0, medsTotal, hydrationByDate.get(date) ?? 0),
+      pct: dayProgressPct(takenByDate.get(date) ?? 0, medsTotal, hydrationByDate.get(date) ?? 0, hydrationTarget),
     });
   }
   return points;

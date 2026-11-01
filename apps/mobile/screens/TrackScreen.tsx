@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+﻿import React, { useCallback, useState } from "react";
 import { View, StyleSheet, Pressable, Text, useWindowDimensions } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -206,7 +206,7 @@ export function TrackScreen({ user }: TrackScreenProps) {
           hitSlop={8}
           style={styles.historyButton}
         >
-          <Text style={[styles.historyButtonText, { color: colors.primary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+          <Text style={[styles.historyButtonText, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
             History
           </Text>
         </Pressable>

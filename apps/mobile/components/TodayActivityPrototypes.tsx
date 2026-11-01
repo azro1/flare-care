@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
@@ -344,14 +344,14 @@ export function TodayActivityBoardScreen({
         onPress={onOpenMeds}
         style={[styles.slab, { backgroundColor: c.card, borderColor: c.cardBorder }]}
       >
-        <View style={[styles.slabIcon, { backgroundColor: c.surfaceSubtle }]}>
-          <FlareLucideIcon icon={MY_MEDS_ICON} size={28} color={c.primary} />
+        <View style={[styles.slabIcon, { backgroundColor: c.listIconTile }]}>
+          <FlareLucideIcon icon={MY_MEDS_ICON} size={28} color={c.listIconGlyph} />
         </View>
         <View style={styles.slabBody}>
           <Text style={[styles.slabTitle, { color: c.text }]}>My Meds</Text>
           <Text style={[styles.slabMeta, { color: c.textMuted }]}>{copy.medsLabel}</Text>
-          <View style={[styles.track, { backgroundColor: c.surfaceSubtle }]}>
-            <View style={[styles.trackFill, { width: `${copy.medsRatio * 100}%`, backgroundColor: c.primary }]} />
+          <View style={[styles.track, { backgroundColor: c.progressTrack }]}>
+            <View style={[styles.trackFill, { width: `${copy.medsRatio * 100}%`, backgroundColor: c.progressFill }]} />
           </View>
         </View>
         <Text style={[styles.slabNum, { color: c.text }]}>
@@ -365,15 +365,15 @@ export function TodayActivityBoardScreen({
         onPress={onOpenHydration}
         style={[styles.slab, { backgroundColor: c.card, borderColor: c.cardBorder }]}
       >
-        <View style={[styles.slabIcon, { backgroundColor: c.surfaceSubtle }]}>
-          <FlareLucideIcon icon={HYDRATION_ICON} size={28} color={c.primary} />
+        <View style={[styles.slabIcon, { backgroundColor: c.listIconTile }]}>
+          <FlareLucideIcon icon={HYDRATION_ICON} size={28} color={c.listIconGlyph} />
         </View>
         <View style={styles.slabBody}>
           <Text style={[styles.slabTitle, { color: c.text }]}>My Hydration</Text>
           <Text style={[styles.slabMeta, { color: c.textMuted }]}>{copy.hydrationLabel}</Text>
-          <View style={[styles.track, { backgroundColor: c.surfaceSubtle }]}>
+          <View style={[styles.track, { backgroundColor: c.progressTrack }]}>
             <View
-              style={[styles.trackFill, { width: `${copy.hydrationRatio * 100}%`, backgroundColor: c.primary }]}
+              style={[styles.trackFill, { width: `${copy.hydrationRatio * 100}%`, backgroundColor: c.progressFill }]}
             />
           </View>
         </View>
@@ -1258,22 +1258,22 @@ export function TodayActivityPulseScreen({
           Complete the steps below to help manage your health each day.
         </Text>
         <View style={styles.pulseScore}>
-          <Text style={[styles.pulseHeroValue, { color: c.primary }]}>{copy.pulsePct}%</Text>
+          <Text style={[styles.pulseHeroValue, { color: c.link }]}>{copy.pulsePct}%</Text>
           <Text style={[styles.pulseHeroSub, { color: c.textSecondary }]}>{copy.statusLine}</Text>
         </View>
         <View style={styles.pulseMeters}>
           <PulseMeterBar
             ratio={copy.medsRatio}
             label="Meds"
-            fillColor={c.primary}
-            trackColor={c.surfaceSubtle}
+            fillColor={c.progressFill}
+            trackColor={c.progressTrack}
             captionColor={c.textMuted}
           />
           <PulseMeterBar
             ratio={copy.hydrationRatio}
             label="Water"
-            fillColor={c.primary}
-            trackColor={c.surfaceSubtle}
+            fillColor={c.progressFill}
+            trackColor={c.progressTrack}
             captionColor={c.textMuted}
           />
         </View>

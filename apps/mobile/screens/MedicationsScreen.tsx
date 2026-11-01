@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -308,9 +308,9 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
-  const medIds = medications.map((m) => String(m.id));
+  const medIds = useMemo(() => medications.map((m) => String(m.id)), [medications]);
   const selection = useLogListSelection({
-    routeName: "My Meds",
+    routeName: "Meds",
     itemIds: medIds,
     navigation,
     headerTitle: "My Meds",
@@ -444,17 +444,26 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
         ) : (
           <>
             <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-              {visibleMeds.map((med) => (
-                <TrayRow
-                  key={med.id}
-                  icon={FLARE_FEATURE_LUCIDE.meds}
-                  label={`${med.name}${med.dosage ? ` ${med.dosage}` : ""}`}
-                  sublabel={medicationListSubtitle(med)}
-                  sublabelLeading={medicationHasReminder(med) ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
-                  showChevron
-                  onPress={() => navigation.navigate("MedicationDetail", { medicationId: med.id })}
-                />
-              ))}
+              {visibleMeds.map((med) => {
+                const id = String(med.id);
+                return (
+                  <TrayRow
+                    key={med.id}
+                    icon={FLARE_FEATURE_LUCIDE.meds}
+                    label={`${med.name}${med.dosage ? ` ${med.dosage}` : ""}`}
+                    sublabel={medicationListSubtitle(med)}
+                    sublabelLeading={medicationHasReminder(med) ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
+                    showChevron
+                    selectionMode={selection.selectionMode}
+                    selected={selection.selectedIds.has(id)}
+                    onPress={() => {
+                      if (selection.selectionMode) selection.toggleSelect(id);
+                      else navigation.navigate("MedicationDetail", { medicationId: med.id });
+                    }}
+                    onLongPress={selection.selectionMode ? undefined : () => selection.enterSelectionWith(id)}
+                  />
+                );
+              })}
             </Card>
 
             {hasMore ? (
@@ -463,7 +472,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
                 onPress={loadMore}
                 style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
               >
-                <Text style={[styles.loadMoreText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                   load more
                 </Text>
               </Pressable>
@@ -472,11 +481,13 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
         )}
       </ScrollView>
 
-      <TrackerThumbFab
-        accessibilityLabel="Add medication"
-        onPress={openAddSheet}
-        tabBarClearance={tabBarClearance}
-      />
+      {!selection.selectionMode ? (
+        <TrackerThumbFab
+          accessibilityLabel="Add medication"
+          onPress={openAddSheet}
+          tabBarClearance={tabBarClearance}
+        />
+      ) : null}
 
       <MedicationSheet
         visible={sheetVisible}

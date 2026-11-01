@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, InteractionManager, Pressable, StyleSheet, Text, View } from "react-native";
@@ -269,7 +269,7 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
             <Text
               style={[
                 styles.changeLinkText,
-                { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.regular },
               ]}
             >
               Send request

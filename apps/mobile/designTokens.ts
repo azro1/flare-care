@@ -50,14 +50,14 @@ export const RADIUS = {
 /** Typography scale */
 export const TYPOGRAPHY = {
   fontFamily: {
-    /** Onest regular (400) */
-    regular: 'Onest_400Regular',
-    /** Onest medium (500) - row labels */
-    medium: 'Onest_500Medium',
-    /** Onest semibold (600) - card titles, buttons, section labels */
-    semibold: 'Onest_600SemiBold',
-    /** Onest bold (700) - screen titles */
-    bold: 'Onest_700Bold',
+    /** Nunito regular (400) — body */
+    regular: 'Nunito_400Regular',
+    /** Nunito medium (500) — row labels */
+    medium: 'Nunito_500Medium',
+    /** Fredoka semibold (600) — card titles, buttons, section labels */
+    semibold: 'Fredoka_600SemiBold',
+    /** Fredoka bold (700) — screen titles, big numbers */
+    bold: 'Fredoka_700Bold',
   },
   fontSize: {
     /** 12px - subtext, helper text */

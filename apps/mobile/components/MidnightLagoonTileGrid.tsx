@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { useFlareColors } from "../theme";
 import { SPACING, RADIUS, TYPOGRAPHY, DIMENSIONS } from "../designTokens";
@@ -51,7 +51,7 @@ export function TileGrid({ tiles, columns = 3, plain = false }: TileGridProps) {
           accessibilityRole="button"
         >
           <View style={styles.iconTile}>
-            <FlareLucideIcon icon={tile.icon} size={HEADER_CHROME_ICON_SIZE} color={colors.primary} />
+            <FlareLucideIcon icon={tile.icon} size={HEADER_CHROME_ICON_SIZE} color={colors.listIconGlyph} />
           </View>
           <Text
             style={[

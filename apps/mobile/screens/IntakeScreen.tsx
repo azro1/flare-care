@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useMemo, useRef, useState } from "react";
@@ -492,12 +492,16 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
                       label={row.body}
                       value={timestamp}
                       showChevron
-                      onPress={() =>
-                        navigation.navigate("IntakeLogDetail", {
-                          id: String(row.id),
-                          kind: row.kind,
-                        })
-                      }
+                      selectionMode={selectionMode}
+                      selected={selectedIds.has(String(row.id))}
+                      onPress={() => {
+                        if (selectionMode) toggleSelect(String(row.id));
+                        else
+                          navigation.navigate("IntakeLogDetail", {
+                            id: String(row.id),
+                            kind: row.kind,
+                          });
+                      }}
                       onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
                     />
                   );
@@ -510,7 +514,7 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
                   onPress={() => void loadMoreHistory()}
                   style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[styles.loadMoreText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                     {historyLoadingMore ? "loading…" : "load more"}
                   </Text>
                 </Pressable>

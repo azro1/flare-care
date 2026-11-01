@@ -1,4 +1,4 @@
-/**
+﻿/**
  * My Card — personal notes the user chooses to share.
  * Tap a card to edit it in place. Only one card is open at a time.
  * Current medications are a read-only preview from My Meds.
@@ -203,7 +203,7 @@ export function MyCardScreen({ userId }: Props) {
             canSave={canSaveCondition}
             onSave={() => void commitField("condition")}
             onCancel={cancelEdit}
-            saveColor={c.primary}
+            saveColor={c.link}
             cancelColor={c.textSecondary}
           />
         </Card>
@@ -412,7 +412,7 @@ function SectionBlock({
           canSave={canSave}
           onSave={onSave}
           onCancel={onCancel}
-          saveColor={c.primary}
+          saveColor={c.link}
           cancelColor={c.textSecondary}
         />
       </Card>

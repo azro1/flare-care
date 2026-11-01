@@ -1,6 +1,6 @@
-import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
+﻿import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { PrimaryButton } from "../components/FlareButton";
@@ -351,7 +351,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
                 }
                 style={[styles.changeLink, styles.editSetupLink]}
               >
-                <Text style={[styles.changeLinkText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                <Text style={[styles.changeLinkText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                   Edit setup
                 </Text>
               </Pressable>
@@ -390,6 +390,8 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
                       label={item.title}
                       value={item.subtitle ?? ""}
                       showChevron
+                      selectionMode={selectionMode}
+                      selected={isSelected}
                       onPress={() => {
                         if (selectionMode) {
                           toggleSelect(item.id);
@@ -410,7 +412,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
                   onPress={loadMore}
                   style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[styles.loadMoreText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                     load more
                   </Text>
                 </Pressable>

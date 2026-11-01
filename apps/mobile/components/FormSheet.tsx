@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from "react";
+﻿import React, { useLayoutEffect, useRef } from "react";
 import {
   Animated,
   KeyboardAvoidingView,
@@ -28,7 +28,7 @@ export function SheetFieldLabel({ children }: { children: string }) {
   return (
     <Text style={[formSheetStyles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
       {text}
-      {required ? <Text style={{ color: c.primary }}> *</Text> : null}
+      {required ? <Text style={{ color: c.link }}> *</Text> : null}
     </Text>
   );
 }

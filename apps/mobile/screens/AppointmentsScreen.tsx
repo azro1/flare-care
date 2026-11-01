@@ -382,7 +382,7 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
               list={appointmentsList}
               embedded
               onSelectionModeChange={setListSelectionMode}
-              ownsHeader={false}
+              ownsHeader={true}
             />
           )}
 

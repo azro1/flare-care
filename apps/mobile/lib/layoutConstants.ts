@@ -169,11 +169,11 @@ export const INFORMATIONAL_PAGE_TITLE = {
 } as const;
 
 export const FLARE_FONT_FAMILY = {
-  regular: "Onest_400Regular",
-  medium: "Onest_500Medium",
-  semibold: "Onest_600SemiBold",
-  bold: "Onest_700Bold",
-  extrabold: "Onest_700Bold",
+  regular: "Nunito_400Regular",
+  medium: "Nunito_500Medium",
+  semibold: "Fredoka_600SemiBold",
+  bold: "Fredoka_700Bold",
+  extrabold: "Fredoka_700Bold",
 } as const;
 
 /** Gap between stacked text lines — list title→subtitle, detail label→value. */
@@ -1213,18 +1213,10 @@ export function greetingPeriodForHour(hour: number): GreetingScenePeriod {
   return "night";
 }
 
-/** Today header — "Hi, {name}" outside the plain greeting card (theme3 mockup). */
-export const TODAY_HEADER = {
-  rowHeight: 44,
-  rowMarginBottom: 10,
-  titleFontSize: 20,
-  titleLineHeight: 25,
-  titleLetterSpacingRatio: -0.035,
-} as const;
-
 /**
- * Plain greeting card on Today (Charcoal Ice / theme3 mockup).
- * No scene art. Content-sized — padding matches option-3 sheet (22/22/24).
+ * Plain greeting card on Today (Gumlemon / Charcoal Ice mockup).
+ * No scene art. Content-sized - padding matches option-3 sheet (22/22/24).
+ * Mascot peeks over top-right; title keeps reserved right padding so text never touches it.
  */
 export const PLAIN_GREETING_CARD = {
   borderRadius: 20,
@@ -1244,4 +1236,12 @@ export const PLAIN_GREETING_CARD = {
   lineLineHeight: 20,
   weatherIconSize: 20,
   weatherTempFontSize: 15,
+  /** Peeking mascot (flame-minimal) — matches Gumlemon mockup var-b denser sizes. */
+  mascotSize: 150,
+  mascotTop: 18,
+  mascotRight: 2,
+  /** Right padding on title/encourage so copy clears the mascot with a visible gap. */
+  titlePaddingRight: 108,
+  /** Extra top padding on wrap so the peeking mascot is not clipped by the scroll. */
+  wrapPaddingTop: 0,
 } as const;

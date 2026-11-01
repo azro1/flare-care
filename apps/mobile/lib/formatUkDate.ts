@@ -45,12 +45,12 @@ function dayOrdinal(day: number): string {
   }
 }
 
-/** Today check-in label — `WED 14 OCT` (ddd D MMM, no ordinal). */
+/** Today check-in label — `Wed 14 Oct` (ddd D MMM, no ordinal). */
 export function formatUkCheckInDate(input: Date = new Date()): string {
   if (Number.isNaN(input.getTime())) return "";
   const weekday = input.toLocaleDateString("en-GB", { weekday: "short" });
   const month = input.toLocaleDateString("en-GB", { month: "short" });
-  return `${weekday} ${input.getDate()} ${month}`.toUpperCase();
+  return `${weekday} ${input.getDate()} ${month}`;
 }
 
 /** Short readable date — e.g. `Wed 4th Aug`. Accepts Date or `YYYY-MM-DD` / ISO strings. */

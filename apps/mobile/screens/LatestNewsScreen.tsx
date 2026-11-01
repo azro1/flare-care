@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+﻿import React, { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { ScrollView } from "../lib/scrollViews";
@@ -141,7 +141,7 @@ export function LatestNewsScreen({ user }: { user: SessionUser }) {
                   pressed && { opacity: 0.7 },
                 ]}
               >
-                <Text style={[logHistoryListStyles.loadMoreLabel, { color: c.primary }]}>load more</Text>
+                <Text style={[logHistoryListStyles.loadMoreLabel, { color: c.link }]}>load more</Text>
               </Pressable>
             ) : null}
           </>

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Pressable, View, Text, StyleSheet } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation } from "@react-navigation/native";
@@ -45,7 +45,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         <Card style={{ marginBottom: SPACING.xl }}>
           <View style={styles.profileRow}>
             <View style={[styles.profileAvatar, { backgroundColor: colors.surfaceSubtle }]}>
-              <Text style={[styles.profileInitial, { color: colors.primary, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+              <Text style={[styles.profileInitial, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
                 {userName.charAt(0).toUpperCase()}
               </Text>
             </View>

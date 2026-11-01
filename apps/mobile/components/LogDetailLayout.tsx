@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { flareCardSectionStyles, FlareScreenSectionTitle } from "./FlareScreenSectionTitle";
 import { WizardReviewEditButton } from "./WizardReviewEditButton";
@@ -103,7 +103,7 @@ export function LogDetailSectionCard({
           ]}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
-            <FlareScreenSectionTitle inCard style={{ color: c.primary }}>
+            <FlareScreenSectionTitle inCard style={{ color: c.link }}>
               {title}
             </FlareScreenSectionTitle>
           </View>

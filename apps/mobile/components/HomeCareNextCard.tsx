@@ -1,4 +1,4 @@
-/**
+﻿/**
  * My care — Account list tray (`OneLineTrayList` chrome) + Reports inside the same card.
  */
 import React from "react";
@@ -111,7 +111,7 @@ export function HomeCareNextCard({
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         style={({ pressed }) => [styles.reportsLink, pressed && { opacity: 0.7 }]}
       >
-        <Text style={[styles.reportsLabel, { color: c.primary }]}>Reports</Text>
+        <Text style={[styles.reportsLabel, { color: c.link }]}>Reports</Text>
       </Pressable>
     </LogHistoryCard>
   );

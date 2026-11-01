@@ -107,7 +107,10 @@ export function WellbeingScreen({ user }: { user: SessionUser }) {
         emptyText="No wellbeing entries yet."
         onPressItem={(logId) => navigation.navigate("WellbeingLogDetail", { id: logId })}
         onLoadMore={() => void loadMoreHistory()}
-        onLongPressItem={selectionMode ? undefined : enterSelectionWith}
+        onLongPressItem={enterSelectionWith}
+        selectionMode={selectionMode}
+        selectedIds={selectedIds}
+        onToggleSelect={toggleSelect}
       />
       <ConfirmModal
         visible={bulkDeleteOpen}

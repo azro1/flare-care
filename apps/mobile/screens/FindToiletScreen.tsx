@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Find a Toilet — map-first.
  * Primary: near me. Secondary: choose a place (planning).
  * Directions → Apple/Google Maps. Short CC BY credit + dataset link (Toilet Map).
@@ -309,7 +309,7 @@ export function FindToiletScreen() {
                 }}
                 hitSlop={8}
               >
-                <Text style={[styles.retry, { color: c.primary }]}>Try again</Text>
+                <Text style={[styles.retry, { color: c.link }]}>Try again</Text>
               </Pressable>
             </>
           ) : null}
@@ -348,7 +348,7 @@ export function FindToiletScreen() {
                   onPress={() => void (anchor ? loadForAnchor(anchor) : loadNearMe())}
                   hitSlop={8}
                 >
-                  <Text style={[styles.retry, { color: c.primary }]}>Try again</Text>
+                  <Text style={[styles.retry, { color: c.link }]}>Try again</Text>
                 </Pressable>
               </View>
             ) : (
@@ -411,7 +411,7 @@ export function FindToiletScreen() {
                           hitSlop={8}
                           style={styles.resultDirections}
                         >
-                          <Text style={[styles.directionsLink, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Directions</Text>
+                          <Text style={[styles.directionsLink, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Directions</Text>
                         </Pressable>
                       </View>
 
@@ -598,7 +598,7 @@ export function FindToiletScreen() {
                 disabled={placeSearching}
                 style={styles.placeSearchBtn}
               >
-                <Text style={[styles.retry, { color: c.primary }]}>
+                <Text style={[styles.retry, { color: c.link }]}>
                   {placeSearching ? "…" : "Search"}
                 </Text>
               </Pressable>
