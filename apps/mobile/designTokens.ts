@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Midnight Lagoon Design System Tokens
  * 
  * Central design tokens for spacing, radii, typography, and shadows.
@@ -57,7 +57,7 @@ export const TYPOGRAPHY = {
     /** Fredoka semibold (600) — card titles, buttons, section labels */
     semibold: 'Fredoka_600SemiBold',
     /** Fredoka bold (700) — screen titles, big numbers */
-    bold: 'Fredoka_700Bold',
+    bold: 'Fredoka_600SemiBold',
   },
   fontSize: {
     /** 12px - subtext, helper text */

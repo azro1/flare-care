@@ -1,7 +1,8 @@
-import React from "react";
+﻿import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useFlareColors } from "../theme";
+import { SlateCardGradient } from "./SlateCardGradient";
 import { RADIUS, TYPOGRAPHY, DIMENSIONS } from "../designTokens";
 
 type StatRingProps = {
@@ -19,7 +20,8 @@ export function StatRing({ value, label, progress }: StatRingProps) {
   const progressOffset = circumference - (progress * circumference);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+    <View style={[styles.container, { backgroundColor: colors.card, borderColor: colors.cardBorder, overflow: "hidden" }]}>
+      <SlateCardGradient radius={RADIUS.card} idKey="stat-ring" />
       <View style={styles.ringContainer}>
         <Svg width={size} height={size}>
           <Circle

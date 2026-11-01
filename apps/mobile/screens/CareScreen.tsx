@@ -21,6 +21,15 @@ import {
 } from "../lib/appointmentShared";
 import { fetchAppointmentQuestionsForUser, getAppointmentQuestionsCache, questionsForAppointment } from "../lib/appointmentQuestionsShared";
 import { getCareCardSnapshot, saveCareCardSnapshot, type CareCardNext } from "../lib/careCardCache";
+import {
+  fetchSupplyDashboardSummary,
+  getMedicalSupplyKitListCache,
+  needsMedicalSuppliesSetup,
+  supplyCareStatusLabel,
+  supplyDashboardSummaryFromKitListCache,
+  type SupplyDashboardSummary,
+} from "../lib/medicalSuppliesShared";
+import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
 import { formatUkGreetingDate } from "../lib/formatUkDate";
 import { formatMedicationReminderTime } from "../lib/medicationShared";
 type CareScreenProps = {
@@ -59,16 +68,42 @@ export function CareScreen({ user }: CareScreenProps) {
   const [nextAppointment, setNextAppointment] = useState<CareCardNext | null>(initialCare?.next ?? null);
   const [upcomingCount, setUpcomingCount] = useState(initialCare?.upcoming ?? 0);
   const [questionCount, setQuestionCount] = useState(initialCare?.questions ?? 0);
+  const initialSupplies = supplyDashboardSummaryFromKitListCache(user.id);
+  const [suppliesSummary, setSuppliesSummary] = useState<SupplyDashboardSummary | null>(initialSupplies);
+  const [suppliesReady, setSuppliesReady] = useState(initialSupplies != null);
   const visitChips = nextAppointment ? appointmentChips(nextAppointment) : [];
+
+  const openSupplies = useCallback(() => {
+    const cached = getMedicalSupplyKitListCache(user.id);
+    if (cached == null || needsMedicalSuppliesSetup(cached.length)) {
+      navigation.navigate("MedicalSuppliesSetup", { startStep: SUPPLIES_SETUP_STEP_INTRO });
+      return;
+    }
+    navigation.navigate("MedicalSupplies");
+  }, [navigation, user.id]);
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       void (async () => {
         try {
+          const cachedSupplies = supplyDashboardSummaryFromKitListCache(user.id);
+          if (cachedSupplies != null) {
+            setSuppliesSummary(cachedSupplies);
+            setSuppliesReady(true);
+          }
           const [appointments, questions] = await Promise.all([
             fetchAppointmentsForUser(user.id),
             fetchAppointmentQuestionsForUser(user.id),
+            fetchSupplyDashboardSummary(user.id)
+              .then((summary) => {
+                if (cancelled) return;
+                setSuppliesSummary(summary);
+                setSuppliesReady(true);
+              })
+              .catch(() => {
+                if (!cancelled) setSuppliesReady(true);
+              }),
           ]);
           if (cancelled) return;
           const next = findNextUpcomingAppointment(appointments);
@@ -224,19 +259,10 @@ export function CareScreen({ user }: CareScreenProps) {
           <TrayRow
             bareIcon
             icon={FLARE_FEATURE_LUCIDE.supplies}
-            label="Stoma bags"
-            sublabel="Every 4 weeks"
-            value="Due today"
-            valueColor={colors.accent}
-            onPress={() => navigation.navigate("MedicalSupplies")}
-          />
-          <TrayRow
-            bareIcon
-            icon={FLARE_FEATURE_LUCIDE.supplies}
-            label="Dressings"
-            sublabel="Every 2 weeks"
-            value="In 9 days"
-            onPress={() => navigation.navigate("MedicalSupplies")}
+            label="Supplies"
+            sublabel={suppliesReady ? supplyCareStatusLabel(suppliesSummary) : " "}
+            showChevron
+            onPress={openSupplies}
           />
         </Card>
       </ScrollView>

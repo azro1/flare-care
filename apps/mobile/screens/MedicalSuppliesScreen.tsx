@@ -89,7 +89,7 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
     routeName: "MedicalSupplies",
     itemIds: orderIds,
     navigation,
-    headerTitle: "Supplies",
+    headerTitle: "",
     renderIdleHeaderRight: renderSuppliesHint,
   });
 

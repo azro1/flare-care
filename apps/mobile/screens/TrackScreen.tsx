@@ -12,7 +12,7 @@ import { dashboardSnapshotByUserId } from "../lib/dashboardSnapshotCache";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../lib/flareLucideIcons";
 
 type SessionUser = { id: string };
 

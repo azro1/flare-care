@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Find a Toilet — nearby usable toilets (GB Toilet Map via FlareCare API).
  * Not an authority on open/accessible status — be honest about freshness.
  *
@@ -7,12 +7,12 @@
  */
 import { Linking, Platform } from "react-native";
 import * as Location from "expo-location";
-import { MapPin, Toilet } from "lucide-react-native";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE } from "./flareLucideIcons";
 import { SCREEN_EDGE_PADDING } from "./layoutConstants";
 
-export const FIND_TOILET_ICON = Toilet;
+export const FIND_TOILET_ICON = FLARE_FEATURE_LUCIDE.bowel;
 /** Inline pin beside distance on each nearby row. */
-export const FIND_TOILET_DISTANCE_ICON = MapPin;
+export const FIND_TOILET_DISTANCE_ICON = FLARE_CHROME_LUCIDE.mapPin;
 
 /** Search radius passed to Toilet Map (metres). */
 export const FIND_TOILET_RADIUS_M = 1500;

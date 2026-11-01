@@ -1,6 +1,6 @@
-import React from "react";
+﻿import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../lib/flareLucideIcons";
 import { Card } from "./MidnightLagoonCard";
 import { SectionLabel } from "./MidnightLagoonSectionLabel";
 import { SPACING, TYPOGRAPHY } from "../designTokens";

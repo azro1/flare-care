@@ -1,11 +1,11 @@
-/**
+﻿/**
  * One-time post-login intro for new accounts — benefit / feature introduction, not a tutorial.
  * Shown once after sign-up (and profile setup), before the dashboard.
  *
  * Keep this lean: highest-value benefits only, not a full feature tour.
  * Layout: icon → title → one short supporting line (same stack language as auth steps).
  */
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "./flareLucideIcons";
 import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE } from "./flareLucideIcons";
 
 export type NewUserIntroSlide = {

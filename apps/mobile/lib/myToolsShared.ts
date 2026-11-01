@@ -1,7 +1,7 @@
-/**
+﻿/**
  * My tools hub — shared door list for the home entry card and Tools screen.
  */
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "./flareLucideIcons";
 import { FLARE_FEATURE_LUCIDE } from "./flareLucideIcons";
 
 export type MyToolDoor = {

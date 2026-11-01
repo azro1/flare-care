@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppointmentRow } from "../lib/appointmentShared";
 import { formatUkDate } from "../lib/formatUkDate";
 import { FLARE_INLINE_ACTION_LINK, HOME_TILE_GAP, ONE_LINE_TRAY_PADDING } from "../lib/layoutConstants";
-import type { SupplyDashboardSummary } from "../lib/medicalSuppliesShared";
+import { supplyCareStatusLabel, type SupplyDashboardSummary } from "../lib/medicalSuppliesShared";
 import {
   LogHistoryCard,
   LogHistoryList,
@@ -38,18 +38,6 @@ function appointmentWhen(row: AppointmentRow): string {
   return parts.join(" · ");
 }
 
-function suppliesTitle(summary: SupplyDashboardSummary | null): string {
-  if (summary == null) return "Loading…";
-  if (summary.status === "empty" || summary.kitCount === 0) return "No supplies set up";
-  if (summary.status === "overdue") {
-    return summary.dueKitName ? `Overdue · ${summary.dueKitName}` : "Supplies overdue";
-  }
-  if (summary.status === "due") {
-    return summary.dueKitName ? `Due today · ${summary.dueKitName}` : "Supplies due today";
-  }
-  return "Supplies on track";
-}
-
 export function HomeCareNextCard({
   nextAppointment,
   supplies,
@@ -60,7 +48,7 @@ export function HomeCareNextCard({
   const c = useFlareColors();
   const aptTitle = nextAppointment ? appointmentTitle(nextAppointment) : "No upcoming appointments";
   const aptWhen = nextAppointment ? appointmentWhen(nextAppointment) : "";
-  const supplyTitle = suppliesTitle(supplies);
+  const supplyTitle = supplyCareStatusLabel(supplies);
 
   const items = [
     {

@@ -1,4 +1,4 @@
-import { Dimensions, Platform } from "react-native";
+﻿import { Dimensions, Platform } from "react-native";
 
 /** Horizontal inset for screens, cards, and header controls. */
 export const SCREEN_EDGE_PADDING = 12;
@@ -84,23 +84,25 @@ export const TIME_PICKER_MINUTE_INTERVAL = 5;
  */
 export const TAB_BAR = {
   /** Outer pill height (icon + label column). */
-  height: 64,
+  height: 68,
+  /** Outer pill corner radius (s1 tab-bar). */
+  borderRadius: 28,
   /** Inset from left/right screen edges. */
-  insetHorizontal: 20,
+  insetHorizontal: 16,
   /** Gap between pill bottom and the safe-area bottom inset. */
-  insetBottom: 28,
+  insetBottom: 26,
   /** Lucide icon size inside each tab. */
   iconSize: 22,
   /** Tab label font size. */
-  labelFontSize: 10,
+  labelFontSize: 11,
   /** 1px border around the floating pill. */
   borderWidth: 1,
   /** Soft drop shadow (iOS + Android elevation). */
   shadowColor: "#000000",
-  shadowOpacity: 0.4,
-  shadowRadius: 16,
-  shadowOffsetY: 8,
-  elevation: 12,
+  shadowOpacity: 0.45,
+  shadowRadius: 28,
+  shadowOffsetY: 10,
+  elevation: 16,
 } as const;
 
 /** @deprecated Prefer TAB_BAR.height — kept so older imports keep resolving. */
@@ -172,8 +174,8 @@ export const FLARE_FONT_FAMILY = {
   regular: "Nunito_400Regular",
   medium: "Nunito_500Medium",
   semibold: "Fredoka_600SemiBold",
-  bold: "Fredoka_700Bold",
-  extrabold: "Fredoka_700Bold",
+  bold: "Fredoka_600SemiBold",
+  extrabold: "Fredoka_600SemiBold",
 } as const;
 
 /** Gap between stacked text lines — list title→subtitle, detail label→value. */
@@ -1219,7 +1221,7 @@ export function greetingPeriodForHour(hour: number): GreetingScenePeriod {
  * Mascot peeks over top-right; title keeps reserved right padding so text never touches it.
  */
 export const PLAIN_GREETING_CARD = {
-  borderRadius: 20,
+  borderRadius: 26,
   borderWidth: 1,
   paddingTop: 22,
   paddingHorizontal: 22,
@@ -1231,17 +1233,17 @@ export const PLAIN_GREETING_CARD = {
   greetingFontSize: 25,
   greetingLineHeight: 30,
   greetingLetterSpacingRatio: -0.03,
-  greetingMarginBottom: 8,
+  greetingMarginBottom: 10,
   lineFontSize: 14,
   lineLineHeight: 20,
   weatherIconSize: 20,
   weatherTempFontSize: 15,
-  /** Peeking mascot (flame-minimal) — matches Gumlemon mockup var-b denser sizes. */
-  mascotSize: 150,
-  mascotTop: 18,
-  mascotRight: 2,
+  /** Corner-perch mascot (ember-pose-*) — overhangs top-right of greeting card. */
+  mascotSize: 100,
+  mascotTop: 100,
+  mascotRight: -6,
   /** Right padding on title/encourage so copy clears the mascot with a visible gap. */
-  titlePaddingRight: 108,
+  titlePaddingRight: 120,
   /** Extra top padding on wrap so the peeking mascot is not clipped by the scroll. */
   wrapPaddingTop: 0,
 } as const;
