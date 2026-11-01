@@ -1,5 +1,5 @@
-import { supabase, TABLES } from "./supabase";
-import { HYDRATION_TARGET } from "./hydrationShared";
+﻿import { supabase, TABLES } from "./supabase";
+import { fetchHydrationTarget } from "./hydrationShared";
 import { todayYmd } from "./bowelMovementShared";
 import type { GreetingScenePeriod } from "./layoutConstants";
 
@@ -197,14 +197,15 @@ export async function getGreetingLine(userId: string, period: GreetingScenePerio
       else good += 1;
     }
 
-    const hydrationToughMax = HYDRATION_TARGET * HYDRATION_TOUGH_RATIO;
+    const hydrationTarget = await fetchHydrationTarget(userId);
+    const hydrationToughMax = hydrationTarget * HYDRATION_TOUGH_RATIO;
     for (const row of hydrationRes.data ?? []) {
       const date = typeof row.date === "string" ? row.date : null;
       if (date) signalDays.add(date);
       const glasses = safeNumber(row.glasses);
       if (glasses == null) continue;
       if (glasses < hydrationToughMax) tough += 1;
-      else if (glasses >= HYDRATION_TARGET) good += 1;
+      else if (glasses >= hydrationTarget) good += 1;
     }
 
     const tone = classifyTone({ wellbeingDays: signalDays, tough, good });
@@ -216,4 +217,12 @@ export async function getGreetingLine(userId: string, period: GreetingScenePerio
     greetingLineCache.set(userId, { day, line: fallback });
     return fallback;
   }
+}
+
+/** Which tone a greeting line belongs to (used to pick the mascot face). Evening rest line counts as tough. */
+export function greetingToneForLine(line: string): GreetingTone {
+  if ((GREETING_LINES_TOUGH as readonly string[]).includes(line) || line === GREETING_LINE_EVENING_REST) return "tough";
+  if ((GREETING_LINES_GOOD as readonly string[]).includes(line)) return "good";
+  if ((GREETING_LINES_MIXED as readonly string[]).includes(line)) return "mixed";
+  return "new";
 }

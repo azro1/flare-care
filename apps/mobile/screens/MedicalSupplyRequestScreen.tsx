@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import * as Clipboard from "expo-clipboard";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useState } from "react";
@@ -341,7 +341,7 @@ export function MedicalSupplyRequestScreen({ user }: { user: SessionUser }) {
                 />
 
                 <Pressable accessibilityRole="button" onPress={handleRebuildList} style={styles.rebuildLink}>
-                  <Text style={[styles.rebuildLinkText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                  <Text style={[styles.rebuildLinkText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                     Rebuild list from {kit?.name || "this order"}
                   </Text>
                 </Pressable>

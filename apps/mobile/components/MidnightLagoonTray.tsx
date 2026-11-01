@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { View, Text, Pressable, StyleSheet, ViewStyle, TextStyle } from "react-native";
 import { useFlareColors } from "../theme";
 import { SPACING, RADIUS, TYPOGRAPHY, DIMENSIONS, OPACITY } from "../designTokens";
@@ -40,12 +40,15 @@ type TrayRowProps = {
   showChevron?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
+  /** Long-press selection. A tick replaces the chevron so more rows can be added. */
+  selectionMode?: boolean;
+  selected?: boolean;
   disabled?: boolean;
   /** No filled tray background, so the row sits flat on its card. */
   plain?: boolean;
   /** No coloured square behind the icon. Lists use this. Pass false for a square, as on Security. */
   bareIcon?: boolean;
-  /** Glyph colour. Defaults to the theme primary. The tile wash uses the same colour. */
+  /** Glyph colour. Defaults to listIconGlyph (lemon). Custom iconColor also tints the tile wash. */
   iconColor?: string;
   /** Drop the icon slot so the label sits next to the glyph. */
   hugIcon?: boolean;
@@ -63,6 +66,8 @@ export function TrayRow({
   showChevron,
   onPress,
   onLongPress,
+  selectionMode = false,
+  selected = false,
   disabled,
   plain,
   bareIcon = true,
@@ -83,13 +88,13 @@ export function TrayRow({
               bareIcon
                 ? null
                 : {
-                    backgroundColor:
-                      (iconColor ?? colors.primary) +
-                      Math.round(OPACITY.iconTile * 255).toString(16).padStart(2, "0"),
+                    backgroundColor: iconColor
+                      ? iconColor + Math.round(OPACITY.iconTile * 255).toString(16).padStart(2, "0")
+                      : colors.listIconTile,
                   },
             ]}
           >
-            <FlareLucideIcon icon={icon} size={18} color={iconColor ?? colors.primary} />
+            <FlareLucideIcon icon={icon} size={18} color={iconColor ?? colors.listIconGlyph} />
           </View>
         )}
         <View style={styles.trayRowLabels}>
@@ -122,7 +127,7 @@ export function TrayRow({
           ) : null}
         </View>
       </View>
-      {value || showChevron ? (
+      {value || showChevron || selectionMode ? (
         <View style={styles.trayRowTrailing}>
           {value ? (
             <Text
@@ -137,7 +142,13 @@ export function TrayRow({
               {value}
             </Text>
           ) : null}
-          {showChevron ? (
+          {selectionMode ? (
+            <FlareLucideIcon
+              icon={selected ? FLARE_CHROME_LUCIDE.checkCircle : FLARE_CHROME_LUCIDE.circle}
+              size={22}
+              color={selected ? colors.primary : colors.textMuted}
+            />
+          ) : showChevron ? (
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={colors.text} />
           ) : null}
         </View>
@@ -150,8 +161,10 @@ export function TrayRow({
       <Pressable
         onPress={onPress}
         onLongPress={onLongPress}
+        delayLongPress={onLongPress ? 400 : undefined}
         style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
         accessibilityRole="button"
+        accessibilityState={selectionMode ? { selected } : undefined}
       >
         {content}
       </Pressable>

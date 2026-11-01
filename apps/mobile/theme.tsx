@@ -1,4 +1,4 @@
-import { darkTheme as darkTokens, lightTheme as lightTokens } from "@expo/styleguide-base";
+﻿import { darkTheme as darkTokens, lightTheme as lightTokens } from "@expo/styleguide-base";
 import type { Theme as NavTheme } from "@react-navigation/native";
 import { DarkTheme as NavDark, DefaultTheme as NavLight } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -107,8 +107,112 @@ export const GRAPHITE_CHARTREUSE_THEME = {
   },
 } as const;
 
+/**
+ * Gumlemon (palette-1). Hot pink + lemon on black/white — Gumroad-style pop.
+ * Flip ACTIVE_THEME to "gumlemon" to use. Charcoal Ice & Graphite stay intact.
+ */
+export const GUMLEMON_THEME = {
+  dark: {
+    screen: "#0A0A0A",
+    card: "#161616",
+    text: "#FAFAFA",
+    textSecondary: "#C8C8C8",
+    muted: "#8A8A8A",
+    accent: "#FF90E8",
+    primary: "#FF90E8",
+    meds: "#FF90E8",
+    medsFill: "#3A1F36",
+    hydration: "#FFC900",
+    hydrationFill: "#333333",
+    border: "#2C2C2C",
+    tray: "#1E1E1E",
+    navBar: "#0A0A0A",
+    onCta: "#0A0A0A",
+    accentTodo: "#FF5EC8",
+    accentKit: "#FFE566",
+    progressTrack: "#1E1E1E",
+    progressFill: "#FF90E8",
+  },
+  light: {
+    screen: "#F4F4F0",
+    card: "#FFFFFF",
+    text: "#0A0A0A",
+    textSecondary: "#3A3A3A",
+    muted: "#6A6A6A",
+    accent: "#B01090",
+    primary: "#B01090",
+    meds: "#C218A0",
+    medsFill: "#FCE4F7",
+    hydration: "#9A7A00",
+    hydrationFill: "#FFF6C8",
+    border: "#D4D4CE",
+    tray: "#EBEBE6",
+    navBar: "#FFFFFF",
+    onCta: "#FFFFFF",
+    accentTodo: "#B01090",
+    accentKit: "#8A7400",
+    progressTrack: "#E5E5E0",
+    progressFill: "#B01090",
+  },
+} as const;
+
+/**
+ * Ink Lemon (palette-3). Black, grey + lemon; pink only as a small extra.
+ * Set USE_INK_LEMON = false to go back to Gumlemon.
+ */
+export const USE_INK_LEMON = true;
+export const INK_LEMON_THEME = {
+  dark: {
+    screen: "#000000",
+    card: "#141414",
+    text: "#FFFFFF",
+    textSecondary: "#B8B8B8",
+    muted: "#808080",
+    accent: "#FFE600",
+    primary: "#FFE600",
+    meds: "#FFE600",
+    medsFill: "#3A3610",
+    hydration: "#FFF066",
+    hydrationFill: "#333333",
+    border: "#2A2A2A",
+    tray: "#1C1C1C",
+    navBar: "#000000",
+    onCta: "#000000",
+    accentTodo: "#FFE600",
+    accentKit: "#FFF9A8",
+    progressTrack: "#1C1C1C",
+    progressFill: "#FFE600",
+  },
+  light: {
+    screen: "#F7F7F5",
+    card: "#FFFFFF",
+    text: "#141414",
+    textSecondary: "#3D3D3D",
+    muted: "#7A7A7A",
+    accent: "#141414",
+    primary: "#F5D400",
+    meds: "#8A7400",
+    medsFill: "#FFE98A",
+    hydration: "#2E7A94",
+    hydrationFill: "#B4DCE8",
+    border: "#E2E2DE",
+    tray: "#EEEEEC",
+    navBar: "#FFFFFF",
+    onCta: "#FFFFFF",
+    accentTodo: "#141414",
+    accentKit: "#F5D400",
+    progressTrack: "#E8E8E4",
+    progressFill: "#F5D400",
+  },
+} as const;
+
 /** Care appointment card. All four stay, even if only one is on screen. */
 export const CARE_CARD_PALETTES = {
+  /** Ink Lemon care card - charcoal tray (dark) / lemon wash (light). No brown. */
+  inkLemon: {
+    dark: { start: "#141414", end: "#1C1C1C" },
+    light: { start: "#FFE600", end: "#FFD800" },
+  },
   clay: {
     dark: { start: "#8A4B32", end: "#5E2F1F" },
     light: { start: "#9C5538", end: "#6E3824" },
@@ -783,6 +887,138 @@ const GREETING_SCENE_PALETTES_DARK: {
   },
 };
 
+
+/** Ink Lemon greeting scenes - ink / grey / lemon only (no blue/orange sky). */
+function inkLemonGreetingPeriod(isDark: boolean): GreetingScenePeriodPalette {
+  if (isDark) {
+    return {
+      base: "#141414",
+      skyWashStart: "#141414",
+      skyWashMid: "#1C1C1C",
+      skyWashEnd: "#000000",
+      skyWashMidOffset: 0.45,
+      skyAccent0: "rgba(255,230,0,1)",
+      skyAccent1: "rgba(255,230,0,1)",
+      skyAccent2: "#FFE600",
+      skyAccent0Opacity: 0.06,
+      skyAccent1Opacity: 0.04,
+      skyAccent2Opacity: 0,
+      textFade: "#000000",
+      textFadeOpacity0: 0.7,
+      textFadeOpacity1: 0.4,
+      textFadeOpacity2: 0.1,
+      glow0: "#FFE600",
+      glow1: "#FFF066",
+      glow2: "#B8B800",
+      glow3: "#6A6A00",
+      glowOpacity0: 0.22,
+      glowOpacity1: 0.1,
+      glowOpacity2: 0.04,
+      glowOpacity3: 0,
+      glowInnerOpacity: 0.4,
+      body0: "#FFF9A8",
+      body1: "#FFE600",
+      body2: "#E6CF00",
+      body3: "#B8A600",
+      body4: "#7A7000",
+      spec0: "#FFFFFF",
+      spec1: "#FFFFFF",
+      sparkle: "#FFFFFF",
+      sparkOpacity: 0.4,
+      cloudTop0: "#3A3A3A",
+      cloudTop1: "#2A2A2A",
+      cloudTop2: "#1C1C1C",
+      cloudBot0: "#2A2A2A",
+      cloudBot1: "#141414",
+      cloudPeak: "#3A3A3A",
+      cloudSoftA: "#4A4A4A",
+      cloudSoftB: "#2A2A2A",
+      cloudRimA: "#4A4A4A",
+      cloudRimB: "#3A3A3A",
+      dawnBand: "#FFE600",
+      sunUnderside: "#B8A600",
+      moonCrater: "#808080",
+      moonCraterOpacities: [0.18, 0.14, 0.16, 0.12, 0.1] as const,
+      star: "#FFE600",
+      starWarm: "#FFF9A8",
+      starCool: "#FFFFFF",
+      sheen: "#FFFFFF",
+      sheenOpacity: 0.03,
+      edgeStroke: "rgba(255,255,255,0.04)",
+      dateText: "rgba(255,255,255,0.58)",
+      tempText: "rgba(255,255,255,0.88)",
+      greetingText: "#FFFFFF",
+      taglineText: "rgba(255,255,255,0.78)",
+      textShadow: "rgba(0,0,0,0.5)",
+    };
+  }
+  return {
+    base: "#FFFFFF",
+    skyWashStart: "#FFF9A8",
+    skyWashMid: "#FFFFFF",
+    skyWashEnd: "#F7F7F5",
+    skyWashMidOffset: 0.42,
+    skyAccent0: "rgba(255,230,0,1)",
+    skyAccent1: "rgba(20,20,20,1)",
+    skyAccent2: "#FFE600",
+    skyAccent0Opacity: 0.12,
+    skyAccent1Opacity: 0.04,
+    skyAccent2Opacity: 0,
+    textFade: "#FFFFFF",
+    textFadeOpacity0: 0.55,
+    textFadeOpacity1: 0.35,
+    textFadeOpacity2: 0.1,
+    glow0: "#FFE600",
+    glow1: "#FFF4A8",
+    glow2: "#FFE566",
+    glow3: "#E6CF00",
+    glowOpacity0: 0.35,
+    glowOpacity1: 0.14,
+    glowOpacity2: 0.04,
+    glowOpacity3: 0,
+    glowInnerOpacity: 0.5,
+    body0: "#FFFCE0",
+    body1: "#FFE600",
+    body2: "#FFD800",
+    body3: "#E6CF00",
+    body4: "#B8A600",
+    spec0: "#FFFFFF",
+    spec1: "#FFFFFF",
+    sparkle: "#FFFFFF",
+    sparkOpacity: 0.5,
+    cloudTop0: "#FFFFFF",
+    cloudTop1: "#F0F0EE",
+    cloudTop2: "#E8E8E4",
+    cloudBot0: "#E2E2DE",
+    cloudBot1: "#D0D0CC",
+    cloudPeak: "#FFFFFF",
+    cloudSoftA: "#FAFAF8",
+    cloudSoftB: "#F0F0EE",
+    cloudRimA: "#FFF4A8",
+    cloudRimB: "#FFE600",
+    dawnBand: "#FFE600",
+    sunUnderside: "#E6CF00",
+    moonCrater: "#C8C8C4",
+    moonCraterOpacities: [0, 0, 0, 0, 0] as const,
+    star: "#141414",
+    starWarm: "#8A7400",
+    starCool: "#3D3D3D",
+    sheen: "#FFFFFF",
+    sheenOpacity: 0.04,
+    edgeStroke: "rgba(20,20,20,0.06)",
+    dateText: "#3D3D3D",
+    tempText: "#141414",
+    greetingText: "#141414",
+    taglineText: "#3D3D3D",
+    textShadow: "rgba(255,255,255,0.35)",
+  };
+}
+
+function inkLemonGreetingScenes(isDark: boolean): typeof GREETING_SCENE_PALETTES_LIGHT {
+  const p = inkLemonGreetingPeriod(isDark);
+  return { morning: p, afternoon: p, evening: p, night: p };
+}
+
 export type FlareColors = {
   isDark: boolean;
   screen: string;
@@ -799,13 +1035,29 @@ export type FlareColors = {
   hydrationFill: string;
   heroStart: string;
   heroEnd: string;
-  /** Care appointment card. Darker brown than the Today green. */
+  /** Care appointment card gradient (Ink Lemon: charcoal/lemon, never brown). */
   careStart: string;
   careEnd: string;
   /** Appointment detail icon tile. */
   appointmentIconTile: string;
   /** Your Summary / Health Overview icon tile. */
   summaryIconTile: string;
+  /** Still-to-do / list icon chip background (Ink Lemon: grey square; light #F0F0F0). */
+  listIconTile: string;
+  /** Glyph on listIconTile (Ink Lemon: lemon glyph both modes). */
+  listIconGlyph: string;
+  /** Today progress track (unfilled). */
+  progressTrack: string;
+  /** Today progress fill. */
+  progressFill: string;
+  /** Still-to-do accent (todo rows / leftover link). */
+  accentTodo: string;
+  /** Kit / supplies accent in still-to-do. */
+  accentKit: string;
+  /** Active bottom-tab glyph + label (Ink Lemon light = ink, not lemon-on-white). */
+  navActive: string;
+  /** Active tab icon (label uses navActive). */
+  navActiveIcon: string;
   /** Add appointment sheet field fill, placeholder, and backdrop. */
   sheetFieldBg: string;
   sheetPlaceholder: string;
@@ -866,11 +1118,11 @@ export type FlareColors = {
 };
 
 /**
- * Active app theme. "charcoalIce" (approved) or "graphiteChartreuse" (comparison).
+ * Active app theme. "gumlemon" (active), "charcoalIce", or "graphiteChartreuse".
  * Flip this one value to switch the whole app.
  */
-export type ActiveThemeName = "charcoalIce" | "graphiteChartreuse";
-export const ACTIVE_THEME: ActiveThemeName = "charcoalIce";
+export type ActiveThemeName = "charcoalIce" | "graphiteChartreuse" | "gumlemon";
+export const ACTIVE_THEME: ActiveThemeName = "gumlemon";
 
 function charcoalIcePalette(isDark: boolean) {
   return {
@@ -899,11 +1151,42 @@ function graphitePalette(isDark: boolean) {
     text: { main: g.text, secondary: g.textSecondary, muted: g.muted },
   };
 }
+
+function gumlemonPalette(isDark: boolean) {
+  const src = USE_INK_LEMON ? INK_LEMON_THEME : GUMLEMON_THEME;
+  const g = isDark ? src.dark : src.light;
+  return {
+    bg: { screen: g.screen, card: g.card, tray: g.tray, border: g.border, navBar: g.navBar },
+    colors: {
+      primary: g.primary,
+      meds: g.meds,
+      hydration: g.hydration,
+      link: USE_INK_LEMON ? g.accent : g.primary,
+      accent: g.accent,
+      heroStart: g.card,
+      heroEnd: g.card,
+      medsFill: g.medsFill,
+      hydrationFill: g.hydrationFill,
+      onCta: g.onCta,
+    },
+    text: { main: g.text, secondary: g.textSecondary, muted: g.muted },
+  };
+}
+
 function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
-  const pal = ACTIVE_THEME === "graphiteChartreuse" ? graphitePalette(isDark) : charcoalIcePalette(isDark);
+  const pal =
+    ACTIVE_THEME === "gumlemon"
+      ? gumlemonPalette(isDark)
+      : ACTIVE_THEME === "graphiteChartreuse"
+        ? graphitePalette(isDark)
+        : charcoalIcePalette(isDark);
   const bg = pal.bg;
   const colors = pal.colors;
   const text = pal.text;
+
+  const gumTheme = ACTIVE_THEME === "gumlemon" ? (USE_INK_LEMON ? INK_LEMON_THEME : GUMLEMON_THEME) : null;
+  const gumTone = gumTheme ? (isDark ? gumTheme.dark : gumTheme.light) : null;
+  const inkLemonOn = ACTIVE_THEME === "gumlemon" && USE_INK_LEMON;
 
   return {
     isDark,
@@ -921,23 +1204,60 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     hydrationFill: colors.hydrationFill,
     heroStart: colors.heroStart,
     heroEnd: colors.heroEnd,
-    careStart: CARE_CARD_PALETTES[CARE_CARD_ACTIVE][isDark ? "dark" : "light"].start,
-    careEnd: CARE_CARD_PALETTES[CARE_CARD_ACTIVE][isDark ? "dark" : "light"].end,
-    appointmentIconTile: isDark ? "rgba(90,208,232,0.16)" : "rgba(10,155,181,0.12)",
-    summaryIconTile: isDark ? "rgba(90,208,232,0.16)" : "rgba(10,155,181,0.12)",
-    sheetFieldBg: isDark ? "#222528" : "#FFFEFA",
-    sheetPlaceholder: isDark ? "#7A8088" : "#6A6E74",
+    careStart:
+      ACTIVE_THEME === "gumlemon" && USE_INK_LEMON
+        ? CARE_CARD_PALETTES.inkLemon[isDark ? "dark" : "light"].start
+        : CARE_CARD_PALETTES[CARE_CARD_ACTIVE][isDark ? "dark" : "light"].start,
+    careEnd:
+      ACTIVE_THEME === "gumlemon" && USE_INK_LEMON
+        ? CARE_CARD_PALETTES.inkLemon[isDark ? "dark" : "light"].end
+        : CARE_CARD_PALETTES[CARE_CARD_ACTIVE][isDark ? "dark" : "light"].end,
+    appointmentIconTile:
+      ACTIVE_THEME === "gumlemon" && USE_INK_LEMON
+        ? isDark
+          ? "#1C1C1C"
+          : "#F0F0F0"
+        : ACTIVE_THEME === "gumlemon"
+          ? isDark
+            ? "rgba(255,144,232,0.22)"
+            : "rgba(176,16,144,0.14)"
+          : ACTIVE_THEME === "graphiteChartreuse"
+            ? isDark
+              ? "rgba(198,242,48,0.16)"
+              : "rgba(111,168,0,0.12)"
+            : isDark
+              ? "rgba(90,208,232,0.16)"
+              : "rgba(10,155,181,0.12)",
+    summaryIconTile:
+      ACTIVE_THEME === "gumlemon" && USE_INK_LEMON
+        ? isDark
+          ? "#1C1C1C"
+          : "#F0F0F0"
+        : ACTIVE_THEME === "gumlemon"
+          ? isDark
+            ? "rgba(255,144,232,0.22)"
+            : "rgba(176,16,144,0.14)"
+          : ACTIVE_THEME === "graphiteChartreuse"
+            ? isDark
+              ? "rgba(198,242,48,0.16)"
+              : "rgba(111,168,0,0.12)"
+            : isDark
+              ? "rgba(90,208,232,0.16)"
+              : "rgba(10,155,181,0.12)",
+    sheetFieldBg: isDark ? bg.tray : bg.card,
+    sheetPlaceholder: text.muted,
     sheetBackdrop: isDark ? "rgba(0,0,0,0.6)" : "rgba(0,0,0,0.25)",
-    ibdMedChipBg: isDark ? "#222528" : "#EAE6E0",
+    ibdMedChipBg: bg.tray,
     ibdMedChipText: text.main,
-    mossCardStart: MOSS_CARD[isDark ? "dark" : "light"].start,
-    mossCardEnd: MOSS_CARD[isDark ? "dark" : "light"].end,
-    mossCardBorder: MOSS_CARD[isDark ? "dark" : "light"].border,
-    mossCardText: MOSS_CARD[isDark ? "dark" : "light"].text,
-    mossCardFace: MOSS_CARD[isDark ? "dark" : "light"].face,
-    mossCardFaceBorder: MOSS_CARD[isDark ? "dark" : "light"].faceBorder,
-    mossCardGlow: MOSS_CARD[isDark ? "dark" : "light"].glow,
-    mossCardGlowOpacity: MOSS_CARD[isDark ? "dark" : "light"].glowOpacity,
+    mossCardStart: ACTIVE_THEME === "charcoalIce" ? MOSS_CARD[isDark ? "dark" : "light"].start : bg.card,
+    mossCardEnd: ACTIVE_THEME === "charcoalIce" ? MOSS_CARD[isDark ? "dark" : "light"].end : bg.card,
+    mossCardBorder: ACTIVE_THEME === "charcoalIce" ? MOSS_CARD[isDark ? "dark" : "light"].border : bg.border,
+    mossCardText: ACTIVE_THEME === "charcoalIce" ? MOSS_CARD[isDark ? "dark" : "light"].text : text.main,
+    mossCardFace: ACTIVE_THEME === "charcoalIce" ? MOSS_CARD[isDark ? "dark" : "light"].face : bg.tray,
+    mossCardFaceBorder: ACTIVE_THEME === "charcoalIce" ? MOSS_CARD[isDark ? "dark" : "light"].faceBorder : bg.border,
+    mossCardGlow: ACTIVE_THEME === "charcoalIce" ? MOSS_CARD[isDark ? "dark" : "light"].glow : colors.primary,
+    mossCardGlowOpacity:
+      ACTIVE_THEME === "charcoalIce" ? MOSS_CARD[isDark ? "dark" : "light"].glowOpacity : isDark ? 0.22 : 0.12,
     cta: colors.primary,
     onCta: colors.onCta,
     link: colors.link,
@@ -955,10 +1275,10 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     white: "#ffffff",
     raised: isDark
       ? {
-          onBg: { bg: "#222528", border: "#2E3236" },
-          onCard: { bg: "#222528", border: "#2E3236" },
-          onHero: { bg: "#222528", bgEnd: "#1A1C1E", border: "#2E3236" },
-          mood: { bg: "#222528", border: "#2E3236" },
+          onBg: { bg: bg.tray, border: bg.border },
+          onCard: { bg: bg.tray, border: bg.border },
+          onHero: { bg: bg.tray, bgEnd: bg.card, border: bg.border },
+          mood: { bg: bg.tray, border: bg.border },
           shadow: {
             shadowColor: "#000000",
             shadowOffset: { width: 0, height: 2 },
@@ -968,23 +1288,31 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
           },
         }
       : {
-          onBg: { bg: "#FFFEFA", border: "#D8D2CA" },
-          onCard: { bg: "#EAE6E0", border: "#D8D2CA" },
-          onHero: { bg: "#EAE6E0", border: "#D8D2CA" },
-          mood: { bg: "#EAE6E0", border: "#D8D2CA" },
+          onBg: { bg: bg.card, border: bg.border },
+          onCard: { bg: bg.tray, border: bg.border },
+          onHero: { bg: bg.tray, border: bg.border },
+          mood: { bg: bg.tray, border: bg.border },
           shadow: {
-            shadowColor: "#16181A",
+            shadowColor: text.main,
             shadowOffset: { width: 0, height: 1 },
             shadowOpacity: 0.06,
             shadowRadius: 2,
             elevation: 1,
           },
         },
-    appearanceChipInactiveBg: isDark ? "#222528" : "#EAE6E0",
+    appearanceChipInactiveBg: bg.tray,
     appearanceChipInactiveText: isDark ? "#121212" : text.main,
     modalBackdrop: isDark ? "rgba(0,0,0,0.78)" : "rgba(15,23,42,0.48)",
     instructionScrim: isDark ? "rgba(0,0,0,1)" : "rgba(15,23,42,0.30)",
-    greetingScene: isDark ? GREETING_SCENE_PALETTES_DARK : GREETING_SCENE_PALETTES_LIGHT,
+    listIconTile: inkLemonOn ? (isDark ? "#1C1C1C" : "#F0F0F0") : bg.tray,
+    listIconGlyph: inkLemonOn ? (isDark ? "#FFE600" : "#F5D400") : colors.primary,
+    progressTrack: gumTone?.progressTrack ?? bg.border,
+    progressFill: gumTone?.progressFill ?? colors.primary,
+    accentTodo: gumTone?.accentTodo ?? colors.accent,
+    accentKit: gumTone?.accentKit ?? colors.primary,
+    navActive: inkLemonOn ? colors.accent : colors.primary,
+    navActiveIcon: inkLemonOn && !isDark ? "#F5D400" : inkLemonOn ? colors.accent : colors.primary,
+    greetingScene: ACTIVE_THEME === "gumlemon" && USE_INK_LEMON ? inkLemonGreetingScenes(isDark) : isDark ? GREETING_SCENE_PALETTES_DARK : GREETING_SCENE_PALETTES_LIGHT,
     surfaceSubtle: bg.tray,
     surfaceRaised: bg.card,
     reportBg: bg.tray,

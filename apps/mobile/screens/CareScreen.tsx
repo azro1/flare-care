@@ -19,7 +19,7 @@ import {
   getAppointmentsListCache,
   splitAppointmentsByTab,
 } from "../lib/appointmentShared";
-import { fetchAppointmentQuestionsForUser, getAppointmentQuestionsCache } from "../lib/appointmentQuestionsShared";
+import { fetchAppointmentQuestionsForUser, getAppointmentQuestionsCache, questionsForAppointment } from "../lib/appointmentQuestionsShared";
 import { getCareCardSnapshot, saveCareCardSnapshot, type CareCardNext } from "../lib/careCardCache";
 import { formatUkGreetingDate } from "../lib/formatUkDate";
 import { formatMedicationReminderTime } from "../lib/medicationShared";
@@ -42,10 +42,11 @@ function careFromCaches(userId: string): { next: CareCardNext | null; upcoming: 
   const appointments = getAppointmentsListCache(userId);
   const questions = getAppointmentQuestionsCache(userId);
   if (!appointments || !questions) return null;
+  const next = findNextUpcomingAppointment(appointments);
   return {
-    next: findNextUpcomingAppointment(appointments),
+    next,
     upcoming: splitAppointmentsByTab(appointments).upcoming.length,
-    questions: questions.rows.length,
+    questions: next ? questionsForAppointment(questions.rows, next.id).length : 0,
   };
 }
 
@@ -85,7 +86,7 @@ export function CareScreen({ user }: CareScreenProps) {
                 }
               : null,
             upcoming,
-            questions: questions.length,
+            questions: next ? questionsForAppointment(questions, next.id).length : 0,
           };
           setNextAppointment(snapshot.next);
           setUpcomingCount(snapshot.upcoming);
@@ -193,17 +194,19 @@ export function CareScreen({ user }: CareScreenProps) {
             bareIcon
             icon={FLARE_CHROME_LUCIDE.calendar}
             label="Appointments"
-            sublabel={careReady ? countLabel(upcomingCount, "upcoming", "upcoming") : " "}
+            sublabel={
+              careReady
+                ? nextAppointment
+                  ? questionCount === 1
+                    ? `${nextAppointment.type?.trim() || "Appointment"} · 1 question`
+                    : questionCount > 1
+                      ? `${nextAppointment.type?.trim() || "Appointment"} · ${questionCount} questions`
+                      : nextAppointment.type?.trim() || "Appointment"
+                  : countLabel(upcomingCount, "upcoming", "upcoming")
+                : " "
+            }
             showChevron
             onPress={() => navigation.navigate("Appointments", { tab: "appointments" })}
-          />
-          <TrayRow
-            bareIcon
-            icon={FLARE_CHROME_LUCIDE.help}
-            label="Questions for my doctor"
-            sublabel={careReady ? countLabel(questionCount, "saved", "saved") : " "}
-            showChevron
-            onPress={() => navigation.navigate("Appointments", { tab: "questions" })}
           />
           <TrayRow
             bareIcon

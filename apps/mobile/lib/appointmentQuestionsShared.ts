@@ -4,6 +4,8 @@ import { supabase, TABLES } from "./supabase";
 export type AppointmentQuestionRow = {
   id: number;
   user_id: string;
+  /** The visit this question is for. Older notes may have none. */
+  appointment_id: number | null;
   body: string;
   created_at: string;
   updated_at: string;
@@ -76,5 +78,37 @@ export async function deleteAppointmentQuestionsForUser(userId: string, ids: str
   invalidateAppointmentQuestionsCache(userId);
 }
 
+export function questionsForAppointment(rows: AppointmentQuestionRow[], appointmentId: number): AppointmentQuestionRow[] {
+  return rows.filter((row) => row.appointment_id != null && Number(row.appointment_id) === Number(appointmentId));
+}
+
+export async function insertAppointmentQuestion(userId: string, appointmentId: number, body: string): Promise<void> {
+  const payload = appointmentQuestionPayloadFromForm({ body });
+  const { error } = await supabase.from(TABLES.APPOINTMENT_QUESTIONS).insert([
+    { body: payload.body, user_id: userId, appointment_id: appointmentId, updated_at: payload.updated_at },
+  ]);
+  if (error) throw error;
+  invalidateAppointmentQuestionsCache(userId);
+}
+
+export async function updateAppointmentQuestion(
+  userId: string,
+  id: number,
+  body: string,
+  appointmentId?: number | null,
+): Promise<void> {
+  const payload = appointmentQuestionPayloadFromForm({ body });
+  const { error } = await supabase
+    .from(TABLES.APPOINTMENT_QUESTIONS)
+    .update({
+      ...payload,
+      ...(typeof appointmentId === "number" ? { appointment_id: appointmentId } : {}),
+    })
+    .eq("id", id)
+    .eq("user_id", userId);
+  if (error) throw error;
+  invalidateAppointmentQuestionsCache(userId);
+}
+
 export const APPOINTMENT_QUESTIONS_HINT =
-  "Keep a note of anything you want to ask at your next appointment, whenever it comes to mind.";
+  "Questions are saved on the visit you add them to.";

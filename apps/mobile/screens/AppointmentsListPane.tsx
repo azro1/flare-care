@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -168,7 +168,12 @@ export function AppointmentsListPane({
                   sublabel={sublabel}
                   labelTrailing={hasReminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
                   showChevron
-                  onPress={() => navigation.navigate("AppointmentDetail", { id: String(row.id) })}
+                  selectionMode={selectionMode}
+                  selected={selectedIds.has(String(row.id))}
+                  onPress={() => {
+                    if (selectionMode) toggleSelect(String(row.id));
+                    else navigation.navigate("AppointmentDetail", { id: String(row.id) });
+                  }}
                   onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
                 />
               );
@@ -177,7 +182,7 @@ export function AppointmentsListPane({
 
           {hasMore ? (
             <Pressable accessibilityRole="button" onPress={loadMore} style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}>
-              <Text style={[styles.loadMoreText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>load more</Text>
+              <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>load more</Text>
             </Pressable>
           ) : null}
         </>
@@ -193,7 +198,7 @@ export function AppointmentsListPane({
       <ConfirmModal
         visible={bulkDeleteOpen}
         title={selectedIds.size === 1 ? "Delete appointment?" : `Delete ${selectedIds.size} appointments?`}
-        message="This appointment will be removed. This action cannot be undone."
+        message="This visit will be removed, including questions saved on it. This cannot be undone."
         confirmLabel={bulkDeleting ? "Deleting…" : "Delete"}
         confirmDanger
         onConfirm={handleBulkDeleteConfirm}

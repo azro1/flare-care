@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -526,7 +526,12 @@ export function OutputScreen({ user }: { user: SessionUser }) {
                       label={formatOutputMl(row.amount_ml)}
                       value={timestamp}
                       showChevron
-                      onPress={() => navigation.navigate("OutputLogDetail", { id: String(row.id) })}
+                      selectionMode={selectionMode}
+                      selected={selectedIds.has(String(row.id))}
+                      onPress={() => {
+                        if (selectionMode) toggleSelect(String(row.id));
+                        else navigation.navigate("OutputLogDetail", { id: String(row.id) });
+                      }}
                       onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
                     />
                   );
@@ -539,7 +544,7 @@ export function OutputScreen({ user }: { user: SessionUser }) {
                   onPress={() => void loadMoreHistory()}
                   style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[styles.loadMoreText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                     {historyLoadingMore ? "loading…" : "load more"}
                   </Text>
                 </Pressable>

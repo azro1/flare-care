@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import type { LucideIcon } from "lucide-react-native";
 import {
   ActivityIndicator,
@@ -284,7 +284,7 @@ export function LogHistoryPreviewList({
           {loadingMore ? (
             <ActivityIndicator color={c.primary} size="small" />
           ) : (
-            <Text style={[logHistoryListStyles.loadMoreLabel, { color: c.primary }]}>{loadMoreLabel}</Text>
+            <Text style={[logHistoryListStyles.loadMoreLabel, { color: c.link }]}>{loadMoreLabel}</Text>
           )}
         </Pressable>
       ) : null}

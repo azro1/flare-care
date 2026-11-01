@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import React, { useEffect, useMemo, useState } from "react";
 import { Image, Linking, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { DashboardNewsItem } from "../lib/dashboardSnapshotCache";
@@ -150,7 +150,7 @@ export function NewsSectionHeader({
           hitSlop={8}
           style={({ pressed }) => pressed && { opacity: 0.7 }}
         >
-          <Text style={[styles.seeAll, { color: c.primary }]}>See all</Text>
+          <Text style={[styles.seeAll, { color: c.link }]}>See all</Text>
         </Pressable>
       ) : null}
     </View>

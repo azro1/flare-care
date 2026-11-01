@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useEffect } from "react";
-import { View, StyleSheet, Text } from "react-native";
+﻿import React, { useState, useCallback, useEffect } from "react";
+import { View, StyleSheet, Text, Image } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
@@ -16,7 +16,7 @@ import {
   medicationClockLabel,
   stillToDoMedication,
 } from "../lib/medicationShared";
-import { HYDRATION_TARGET } from "../lib/hydrationShared";
+import { fetchHydrationTarget, getHydrationTargetSnapshot } from "../lib/hydrationShared";
 import {
   fetchKitListEntries,
   getMedicalSupplyKitListCache,
@@ -42,14 +42,20 @@ import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { formatUkCheckInDate } from "../lib/formatUkDate";
-import { getGreetingLine } from "../lib/greetingLine";
+import { getGreetingLine, greetingToneForLine, type GreetingTone } from "../lib/greetingLine";
+
+const MASCOT_BY_TONE: Record<GreetingTone, number> = {
+  tough: require("../assets/mascot/flame-brows-tough.png"),
+  mixed: require("../assets/mascot/flame-brows-mixed.png"),
+  good: require("../assets/mascot/flame-brows-good.png"),
+  new: require("../assets/mascot/flame-brows-new.png"),
+};
 import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
-import { FlareLucideIcon, FLARE_LUCIDE_STROKE, owmIconIdToLucide } from "../lib/flareLucideIcons";
+import { FlareLucideIcon, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, owmIconIdToLucide } from "../lib/flareLucideIcons";
 import {
   FLARE_FONT_FAMILY,
   GREETING_SCENE,
   PLAIN_GREETING_CARD,
-  TODAY_HEADER,
   greetingPeriodForHour,
   type GreetingScenePeriod,
 } from "../lib/layoutConstants";
@@ -120,6 +126,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const [medsTaken, setMedsTaken] = useState(0);
   const [medsTotal, setMedsTotal] = useState(0);
   const [hydration, setHydration] = useState(0);
+  const [hydrationTarget, setHydrationTarget] = useState(() => getHydrationTargetSnapshot(user.id));
   const [still, setStill] = useState<TodayStillSnapshot | null>(() => seedStill(user.id));
   const [period, setPeriod] = useState<GreetingScenePeriod>(() =>
     greetingPeriodForHour(new Date().getHours()),
@@ -217,6 +224,10 @@ export function TodayScreen({ user }: TodayScreenProps) {
           console.error("TodayScreen supplies fetch failed:", error);
         });
 
+      void fetchHydrationTarget(user.id).then((next) => {
+        if (!cancelled) setHydrationTarget(next);
+      });
+
       void fetchAppointmentsForUser(user.id)
         .then((rows) => {
           if (cancelled) return;
@@ -238,7 +249,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const stillSupply = still?.supply ?? null;
   const stillVisit = still?.visit ?? null;
   const medsRatio = medsTotal > 0 ? medsTaken / medsTotal : 0;
-  const hydrationRatio = HYDRATION_TARGET > 0 ? hydration / HYDRATION_TARGET : 0;
+  const hydrationRatio = hydrationTarget > 0 ? hydration / hydrationTarget : 0;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.screen }]}>
@@ -249,110 +260,126 @@ export function TodayScreen({ user }: TodayScreenProps) {
           { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
         ]}
       >
-        <View
-          style={[
-            styles.headerRow,
-            {
-              height: TODAY_HEADER.rowHeight,
-              marginBottom: TODAY_HEADER.rowMarginBottom,
-            },
-          ]}
-        >
-          <View style={styles.headerSpacer} />
+        <View style={styles.menuRow}>
           <HeaderOverflowMenu navigation={navigation} routeName="Today" edgePadding={0} compact />
         </View>
 
         <View
           style={[
-            styles.greetingCard,
+            styles.greetingWrap,
             {
-              borderRadius: PLAIN_GREETING_CARD.borderRadius,
-              borderWidth: PLAIN_GREETING_CARD.borderWidth,
-              borderColor: colors.cardBorder,
-              backgroundColor: colors.card,
-              paddingTop: PLAIN_GREETING_CARD.paddingTop,
-              paddingHorizontal: PLAIN_GREETING_CARD.paddingHorizontal,
-              paddingBottom: PLAIN_GREETING_CARD.paddingBottom,
+              paddingTop: PLAIN_GREETING_CARD.wrapPaddingTop,
               marginBottom: PLAIN_GREETING_CARD.marginBottom,
             },
           ]}
         >
-          <View
+          <Image
+            source={MASCOT_BY_TONE[encourageLine ? greetingToneForLine(encourageLine) : "new"]}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
             style={[
-              styles.greetingTopRow,
-              { marginBottom: PLAIN_GREETING_CARD.dateMarginBottom },
-            ]}
-          >
-            <Text
-              style={[
-                styles.greetingDate,
-                {
-                  color: colors.textMuted,
-                  fontFamily: TYPOGRAPHY.fontFamily.semibold,
-                  fontSize: PLAIN_GREETING_CARD.dateFontSize,
-                  letterSpacing: PLAIN_GREETING_CARD.dateFontSize * PLAIN_GREETING_CARD.dateLetterSpacingRatio,
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {formatUkCheckInDate()}
-            </Text>
-            {weather?.temp != null ? (
-              <View style={styles.greetingWeather}>
-                <FlareLucideIcon
-                  icon={owmIconIdToLucide(weather.icon)}
-                  size={TYPOGRAPHY.fontSize.md}
-                  color={colors.textMuted}
-                  strokeWidth={FLARE_LUCIDE_STROKE}
-                />
-                <Text
-                  style={[
-                    styles.greetingTemp,
-                    {
-                      color: colors.text,
-                      fontFamily: TYPOGRAPHY.fontFamily.medium,
-                      fontSize: TYPOGRAPHY.fontSize.sm,
-                    },
-                  ]}
-                >
-                  {`${Math.round(weather.temp)}\u00B0`}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          <Text
-            style={[
-              styles.greetingTitle,
+              styles.greetingMascot,
               {
-                color: colors.text,
-                fontFamily: TYPOGRAPHY.fontFamily.bold,
-                fontSize: PLAIN_GREETING_CARD.greetingFontSize,
-                lineHeight: PLAIN_GREETING_CARD.greetingLineHeight,
-                letterSpacing:
-                  PLAIN_GREETING_CARD.greetingFontSize * PLAIN_GREETING_CARD.greetingLetterSpacingRatio,
-                marginBottom: PLAIN_GREETING_CARD.greetingMarginBottom,
+                width: PLAIN_GREETING_CARD.mascotSize,
+                height: PLAIN_GREETING_CARD.mascotSize,
+                top: PLAIN_GREETING_CARD.mascotTop,
+                right: PLAIN_GREETING_CARD.mascotRight,
               },
             ]}
-            numberOfLines={2}
+            resizeMode="contain"
+          />
+          <View
+            style={[
+              styles.greetingCard,
+              {
+                borderRadius: PLAIN_GREETING_CARD.borderRadius,
+                borderWidth: PLAIN_GREETING_CARD.borderWidth,
+                borderColor: colors.cardBorder,
+                backgroundColor: colors.card,
+                paddingTop: PLAIN_GREETING_CARD.paddingTop,
+                paddingHorizontal: PLAIN_GREETING_CARD.paddingHorizontal,
+                paddingBottom: PLAIN_GREETING_CARD.paddingBottom,
+              },
+            ]}
           >
-            {greetingName ? `${greetingPeriodTitle(period)}, ${greetingName}` : greetingPeriodTitle(period)}
-          </Text>
-          {encourageLine ? (
+            <View
+              style={[
+                styles.greetingTopRow,
+                { marginBottom: PLAIN_GREETING_CARD.dateMarginBottom },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.greetingDate,
+                  {
+                    color: colors.textSecondary,
+                    fontFamily: TYPOGRAPHY.fontFamily.regular,
+                    fontSize: TYPOGRAPHY.fontSize.sm,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {formatUkCheckInDate()}
+              </Text>
+              {weather?.temp != null ? (
+                <View style={styles.greetingWeather}>
+                  <FlareLucideIcon
+                    icon={owmIconIdToLucide(weather.icon)}
+                    size={TYPOGRAPHY.fontSize.md}
+                    color={colors.textMuted}
+                    strokeWidth={FLARE_LUCIDE_STROKE}
+                  />
+                  <Text
+                    style={[
+                      styles.greetingTemp,
+                      {
+                        color: colors.text,
+                        fontFamily: TYPOGRAPHY.fontFamily.medium,
+                        fontSize: TYPOGRAPHY.fontSize.sm,
+                      },
+                    ]}
+                  >
+                    {`${Math.round(weather.temp)}\u00B0`}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             <Text
               style={[
-                styles.greetingEncourage,
+                styles.greetingTitle,
                 {
-                  color: colors.textSecondary,
-                  fontFamily: TYPOGRAPHY.fontFamily.regular,
-                  fontSize: PLAIN_GREETING_CARD.lineFontSize,
-                  lineHeight: PLAIN_GREETING_CARD.lineLineHeight,
+                  color: colors.text,
+                  fontFamily: TYPOGRAPHY.fontFamily.bold,
+                  fontSize: PLAIN_GREETING_CARD.greetingFontSize,
+                  lineHeight: PLAIN_GREETING_CARD.greetingLineHeight,
+                  letterSpacing:
+                    PLAIN_GREETING_CARD.greetingFontSize * PLAIN_GREETING_CARD.greetingLetterSpacingRatio,
+                  marginBottom: PLAIN_GREETING_CARD.greetingMarginBottom,
+                  paddingRight: PLAIN_GREETING_CARD.titlePaddingRight,
                 },
               ]}
-              numberOfLines={3}
+              numberOfLines={2}
             >
-              {encourageLine}
+              {greetingName ? `${greetingPeriodTitle(period)}, ${greetingName}` : greetingPeriodTitle(period)}
             </Text>
-          ) : null}
+            {encourageLine ? (
+              <Text
+                style={[
+                  styles.greetingEncourage,
+                  {
+                    color: colors.textSecondary,
+                    fontFamily: TYPOGRAPHY.fontFamily.regular,
+                    fontSize: PLAIN_GREETING_CARD.lineFontSize,
+                    lineHeight: PLAIN_GREETING_CARD.lineLineHeight,
+                    paddingRight: PLAIN_GREETING_CARD.titlePaddingRight,
+                  },
+                ]}
+                numberOfLines={3}
+              >
+                {encourageLine}
+              </Text>
+            ) : null}
+          </View>
         </View>
 
         <View style={styles.statRings}>
@@ -368,7 +395,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
           <FillStatTile
             label="My hydration"
             value={String(hydration)}
-            total={String(HYDRATION_TARGET)}
+            total={String(hydrationTarget)}
             caption="cups today"
             ratio={hydrationRatio}
             fill={colors.hydrationFill}
@@ -378,7 +405,45 @@ export function TodayScreen({ user }: TodayScreenProps) {
 
         {stillMed || stillSupply || stillVisit ? (
           <>
-            <SectionLabel style={{ marginTop: 0 }}>Still to do</SectionLabel>
+            {(() => {
+              const stillLeft =
+                (stillMed ? 1 : 0) + (stillSupply ? 1 : 0) + (stillVisit ? 1 : 0);
+              // Done/total from existing meds counts already on this screen.
+              const stillProgressRatio = medsTotal > 0 ? medsTaken / medsTotal : null;
+              return (
+                <>
+                  <View style={styles.stillHeaderRow}>
+                    <SectionLabel style={{ marginTop: 0, marginBottom: 0, flex: 1 }}>Still to do</SectionLabel>
+                    <Text
+                      style={{
+                        color: colors.accentTodo,
+                        fontFamily: TYPOGRAPHY.fontFamily.semibold,
+                        fontSize: TYPOGRAPHY.fontSize.sm,
+                      }}
+                    >
+                      {stillLeft} left today
+                    </Text>
+                  </View>
+                  {stillProgressRatio != null ? (
+                    <View
+                      style={[
+                        styles.stillProgressTrack,
+                        { backgroundColor: colors.progressTrack },
+                      ]}
+                    >
+                      <View
+                        style={{
+                          height: "100%",
+                          width: `${Math.min(100, Math.max(0, stillProgressRatio * 100))}%`,
+                          backgroundColor: colors.progressFill,
+                          borderRadius: 999,
+                        }}
+                      />
+                    </View>
+                  ) : null}
+                </>
+              );
+            })()}
 
             <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
               {stillMed?.kind === "medicine" ? (
@@ -423,20 +488,27 @@ export function TodayScreen({ user }: TodayScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
+  menuRow: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerSpacer: {
-    flex: 1,
+    justifyContent: "flex-end",
+    marginBottom: SPACING.sm,
   },
   hiName: {
     flexShrink: 1,
     paddingRight: SPACING.sm,
   },
+  greetingWrap: {
+    position: "relative",
+    overflow: "visible",
+  },
+  greetingMascot: {
+    position: "absolute",
+    zIndex: 2,
+  },
   greetingCard: {
     justifyContent: "flex-start",
+    overflow: "visible",
+    zIndex: 1,
   },
   greetingTopRow: {
     flexDirection: "row",
@@ -446,7 +518,6 @@ const styles = StyleSheet.create({
   },
   greetingDate: {
     flexShrink: 1,
-    textTransform: "uppercase",
   },
   greetingWeather: {
     flexDirection: "row",
@@ -461,6 +532,19 @@ const styles = StyleSheet.create({
     alignItems: "stretch",
     gap: DIMENSIONS.statTileGap,
     marginBottom: SPACING.screen,
+  },
+  stillHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: SPACING.sm,
+    gap: SPACING.sm,
+  },
+  stillProgressTrack: {
+    height: 6,
+    borderRadius: 999,
+    overflow: "hidden",
+    marginBottom: SPACING.sm,
   },
   screen: {
     flex: 1,

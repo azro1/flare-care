@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { PenLine } from "lucide-react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -508,7 +508,7 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
           style={[styles.addFoodButton, { borderColor: c.inputBorder }]}
         >
           <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={16} color={c.primary} />
-          <Text style={[styles.addFoodText, { color: c.primary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>Add medication</Text>
+          <Text style={[styles.addFoodText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>Add medication</Text>
         </Pressable>
         {fieldErrors[errKey] ? <Text style={errTextStyle}>{fieldErrors[errKey]}</Text> : null}
         {datePicker?.list === kind && datePicker.index >= 0 && pickerDraftDate ? (

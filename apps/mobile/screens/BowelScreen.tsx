@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -602,8 +602,13 @@ export function BowelScreen({ user }: { user: SessionUser }) {
                       label={label}
                       value={timestamp}
                       showChevron
-                      onPress={() => navigation.navigate("BowelLogDetail", { id: row.id })}
-                      onLongPress={selectionMode ? undefined : () => enterSelectionWith(row.id)}
+                      selectionMode={selectionMode}
+                      selected={selectedIds.has(String(row.id))}
+                      onPress={() => {
+                        if (selectionMode) toggleSelect(String(row.id));
+                        else navigation.navigate("BowelLogDetail", { id: row.id });
+                      }}
+                      onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
                     />
                   );
                 })}
@@ -615,7 +620,7 @@ export function BowelScreen({ user }: { user: SessionUser }) {
                   onPress={() => void loadMoreHistory()}
                   style={({ pressed }) => [stylesScreen.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[stylesScreen.loadMoreText, { color: c.primary, fontFamily: FLARE_FONT_FAMILY.medium }]}>
+                  <Text style={[stylesScreen.loadMoreText, { color: c.link, fontFamily: FLARE_FONT_FAMILY.medium }]}>
                     {historyLoadingMore ? "loading…" : "load more"}
                   </Text>
                 </Pressable>

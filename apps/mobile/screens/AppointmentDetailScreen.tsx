@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { LucideIcon } from "lucide-react-native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -27,6 +27,18 @@ import { APPOINTMENT_DETAIL, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConsta
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 import { AppointmentSheet } from "./AppointmentsScreen";
+import { QuestionSheet } from "./AppointmentQuestionsPane";
+import {
+  emptyAppointmentQuestionForm,
+  fetchAppointmentQuestionsForUser,
+  insertAppointmentQuestion,
+  questionsForAppointment,
+  updateAppointmentQuestion,
+  type AppointmentQuestionFormState,
+  type AppointmentQuestionRow,
+} from "../lib/appointmentQuestionsShared";
+import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
+import { TrayRow } from "../components/MidnightLagoonTray";
 
 type SessionUser = { id: string };
 
@@ -116,6 +128,12 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
   const [form, setForm] = useState<AppointmentFormState>(() => quickAppointmentFormState());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [questions, setQuestions] = useState<AppointmentQuestionRow[]>([]);
+  const [questionSheetOpen, setQuestionSheetOpen] = useState(false);
+  const [questionForm, setQuestionForm] = useState<AppointmentQuestionFormState>(() => emptyAppointmentQuestionForm());
+  const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
+  const [savingQuestion, setSavingQuestion] = useState(false);
+  const [questionSaveError, setQuestionSaveError] = useState("");
   const deleteInFlight = useRef(false);
 
   const load = useCallback(async () => {
@@ -127,6 +145,12 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
     setLoading(true);
     const { data, error } = await supabase.from(TABLES.APPOINTMENTS).select("*").eq("user_id", user.id).eq("id", aptId).maybeSingle();
     setRow(error || !data ? null : (data as AppointmentRow));
+    try {
+      const all = await fetchAppointmentQuestionsForUser(user.id);
+      setQuestions(questionsForAppointment(all, aptId));
+    } catch {
+      setQuestions([]);
+    }
     setLoading(false);
   }, [aptId, id, user.id]);
 
@@ -287,6 +311,45 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
             </Card>
           ) : null}
 
+          <SectionLabel>Questions</SectionLabel>
+          <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+            {questions.length === 0 ? (
+              <Text style={[styles.questionsEmpty, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                No questions yet.
+              </Text>
+            ) : (
+              questions.map((question) => (
+                <TrayRow
+                  key={question.id}
+                  icon={FLARE_CHROME_LUCIDE.help}
+                  label={question.body}
+                  showChevron
+                  onPress={() => {
+                    setQuestionForm({ body: question.body });
+                    setEditingQuestionId(question.id);
+                    setQuestionSaveError("");
+                    setQuestionSheetOpen(true);
+                  }}
+                />
+              ))
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add question"
+              onPress={() => {
+                setQuestionForm(emptyAppointmentQuestionForm());
+                setEditingQuestionId(null);
+                setQuestionSaveError("");
+                setQuestionSheetOpen(true);
+              }}
+              style={styles.addQuestion}
+            >
+              <Text style={[styles.addQuestionText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+                Add question
+              </Text>
+            </Pressable>
+          </Card>
+
           <Text style={[styles.added, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
             {formatAddedAtHeader(row.created_at)}
           </Text>
@@ -296,7 +359,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
       <ConfirmModal
         visible={deleteOpen}
         title="Delete appointment?"
-        message="This appointment will be removed. Are you sure you want to delete it?"
+        message="This visit will be removed, including questions saved on it."
         confirmLabel={deleting ? "Deleting…" : "Delete"}
         confirmDanger
         onConfirm={handleDelete}
@@ -304,6 +367,37 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
       />
 
       <AppointmentSheet visible={sheetOpen} editingId={row.id} initialValues={form} saving={saving} saveError={saveError} onClose={closeSheet} onSave={handleSave} />
+      <QuestionSheet
+        visible={questionSheetOpen}
+        editingId={editingQuestionId}
+        initialValues={questionForm}
+        visits={[{ id: row.id, label: row.type?.trim() || "Appointment" }]}
+        visitId={row.id}
+        onVisitId={() => {}}
+        saving={savingQuestion}
+        saveError={questionSaveError}
+        onClose={() => {
+          setQuestionSheetOpen(false);
+          setQuestionSaveError("");
+          setEditingQuestionId(null);
+        }}
+        onSave={async (values) => {
+          setQuestionSaveError("");
+          setSavingQuestion(true);
+          try {
+            if (editingQuestionId) await updateAppointmentQuestion(user.id, editingQuestionId, values.body);
+            else await insertAppointmentQuestion(user.id, row.id, values.body);
+            const all = await fetchAppointmentQuestionsForUser(user.id);
+            setQuestions(questionsForAppointment(all, row.id));
+            setQuestionSheetOpen(false);
+            setEditingQuestionId(null);
+          } catch (err: unknown) {
+            setQuestionSaveError(err instanceof Error ? err.message : "Could not save this question.");
+          } finally {
+            setSavingQuestion(false);
+          }
+        }}
+      />
     </>
   );
 }
@@ -381,6 +475,18 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.xs,
     textAlign: "center",
     marginTop: SPACING.lg,
+  },
+  questionsEmpty: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
+  },
+  addQuestion: {
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
+  },
+  addQuestionText: {
+    fontSize: TYPOGRAPHY.fontSize.md,
   },
   centered: {
     flex: 1,

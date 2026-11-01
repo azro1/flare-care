@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { APPOINTMENT_SHEET, FLARE_FONT_FAMILY, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
@@ -294,7 +294,7 @@ export function SecondaryButton({
       ? "rgba(255,255,255,0.72)"
       : c.white
     : titleColor === "primary"
-      ? c.primary
+      ? c.link
       : titleColor === "destructive"
         ? c.destructiveFill
         : c.secondaryBtnText;

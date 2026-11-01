@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,37 +7,53 @@ import { ScrollView } from "../lib/scrollViews";
 import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
 import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
 import { Card } from "../components/MidnightLagoonCard";
+import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { InfoHintButton } from "../components/InfoHintButton";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { useDeferredListLoading } from "../lib/useDeferredListLoading";
 import { useLogListSelection } from "../lib/useLogListSelection";
+import {
+  fetchAppointmentsForUser,
+  findNextUpcomingAppointment,
+  getAppointmentDateTime,
+  splitAppointmentsByTab,
+  type AppointmentRow,
+} from "../lib/appointmentShared";
 import { formatUkDate } from "../lib/formatUkDate";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import {
   APPOINTMENT_QUESTIONS_HINT,
   appointmentQuestionFormFromRow,
-  appointmentQuestionPayloadFromForm,
   deleteAppointmentQuestionsForUser,
   emptyAppointmentQuestionForm,
   fetchAppointmentQuestionsForUser,
   getAppointmentQuestionsCache,
-  invalidateAppointmentQuestionsCache,
+  insertAppointmentQuestion,
+  updateAppointmentQuestion,
   validateAppointmentQuestionForm,
   type AppointmentQuestionFormState,
   type AppointmentQuestionRow,
 } from "../lib/appointmentQuestionsShared";
-import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
 
 const QUESTIONS_EMPTY_ICON = FLARE_CHROME_LUCIDE.edit;
 
-function QuestionSheet({
+function visitChoiceLabel(row: AppointmentRow): string {
+  const name = row.type?.trim() || "Appointment";
+  const date = row.date ? formatUkDate(row.date) : "";
+  return date ? `${name} · ${date}` : name;
+}
+
+export function QuestionSheet({
   visible,
   editingId,
   initialValues,
+  visits,
+  visitId,
+  onVisitId,
   saving,
   saveError,
   onClose,
@@ -46,6 +62,9 @@ function QuestionSheet({
   visible: boolean;
   editingId: number | null;
   initialValues: AppointmentQuestionFormState;
+  visits: { id: number; label: string }[];
+  visitId: number | null;
+  onVisitId: (id: number) => void;
   saving: boolean;
   saveError: string;
   onClose: () => void;
@@ -65,6 +84,10 @@ function QuestionSheet({
   }, [visible, initialValues]);
 
   const handleSavePress = () => {
+    if (visitId == null && visits.length > 0) {
+      setFieldError("Choose the visit.");
+      return;
+    }
     const validationError = validateAppointmentQuestionForm(form);
     if (validationError) {
       setFieldError(validationError);
@@ -83,6 +106,29 @@ function QuestionSheet({
       onClose={onClose}
       onSave={handleSavePress}
     >
+      {visits.length > 1 && (editingId == null || visitId == null) ? (
+        <View>
+          <SheetFieldLabel>Visit *</SheetFieldLabel>
+          <View style={{ gap: SPACING.sm }}>
+            {visits.map((visit) => {
+              const selected = visit.id === visitId;
+              return (
+                <Pressable
+                  key={visit.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => onVisitId(visit.id)}
+                  style={[fieldStyle, { justifyContent: "center" }]}
+                >
+                  <Text style={{ color: selected ? c.link : c.text, fontFamily: TYPOGRAPHY.fontFamily.regular, fontSize: TYPOGRAPHY.fontSize.md }}>
+                    {visit.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
       <View>
         <SheetFieldLabel>Question *</SheetFieldLabel>
         <FlareTextInput
@@ -123,6 +169,8 @@ export function AppointmentQuestionsPane({
   const navigation = useNavigation<any>();
   const cached = getAppointmentQuestionsCache(user.id);
   const [rows, setRows] = useState<AppointmentQuestionRow[]>(() => cached?.rows ?? []);
+  const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
+  const [visitId, setVisitId] = useState<number | null>(null);
   const [loading, setLoading] = useState(() => cached == null);
   const [form, setForm] = useState<AppointmentQuestionFormState>(() => emptyAppointmentQuestionForm());
   const [saving, setSaving] = useState(false);
@@ -167,8 +215,12 @@ export function AppointmentQuestionsPane({
   const refresh = useCallback(
     async (opts?: { alertOnError?: boolean }) => {
       try {
-        const next = await fetchAppointmentQuestionsForUser(user.id);
+        const [next, visits] = await Promise.all([
+          fetchAppointmentQuestionsForUser(user.id),
+          fetchAppointmentsForUser(user.id),
+        ]);
         setRows(next);
+        setAppointments(visits);
       } catch (err: unknown) {
         if (opts?.alertOnError !== false) {
           const message = err instanceof Error ? err.message : "Could not load questions.";
@@ -213,11 +265,17 @@ export function AppointmentQuestionsPane({
   }, []);
 
   const openAdd = useCallback(() => {
+    if (appointments.length === 0) {
+      showFlareAlert("Add an appointment first", "A question is saved on a visit. Add the visit, then write the question.");
+      return;
+    }
+    const next = findNextUpcomingAppointment(appointments);
+    setVisitId(next?.id ?? appointments[0]?.id ?? null);
     setForm(emptyAppointmentQuestionForm());
     setEditingId(null);
     setSaveError("");
     setSheetOpen(true);
-  }, []);
+  }, [appointments]);
 
   useEffect(() => {
     registerOpenAdd?.(openAdd);
@@ -226,6 +284,7 @@ export function AppointmentQuestionsPane({
   const openEdit = useCallback((row: AppointmentQuestionRow) => {
     setForm(appointmentQuestionFormFromRow(row));
     setEditingId(row.id);
+    setVisitId(row.appointment_id);
     setSaveError("");
     setSheetOpen(true);
   }, []);
@@ -234,22 +293,16 @@ export function AppointmentQuestionsPane({
     setSaveError("");
     setSaving(true);
     try {
-      const payload = appointmentQuestionPayloadFromForm(values);
       if (editingId) {
-        const { error } = await supabase
-          .from(TABLES.APPOINTMENT_QUESTIONS)
-          .update(payload)
-          .eq("id", editingId)
-          .eq("user_id", user.id);
-        if (error) throw error;
+        await updateAppointmentQuestion(user.id, editingId, values.body, visitId);
       } else {
-        const { error } = await supabase
-          .from(TABLES.APPOINTMENT_QUESTIONS)
-          .insert([{ body: payload.body, user_id: user.id }]);
-        if (error) throw error;
+        if (visitId == null) {
+          setSaveError("Choose the visit.");
+          return;
+        }
+        await insertAppointmentQuestion(user.id, visitId, values.body);
       }
       closeSheet();
-      invalidateAppointmentQuestionsCache(user.id);
       await refresh();
     } catch (err: unknown) {
       setSaveError(err instanceof Error ? err.message : "Could not save this question.");
@@ -271,9 +324,31 @@ export function AppointmentQuestionsPane({
     });
   }, [refresh, runBulkDelete, user.id]);
 
-  const listInitialLoad = loading && rows.length === 0;
+  const listInitialLoad = loading && appointments.length === 0;
   const showListLoading = useDeferredListLoading(listInitialLoad);
-  const listEmpty = !loading && rows.length === 0;
+  const listEmpty = !loading && appointments.length === 0 && rows.length === 0;
+  const visitChoices = useMemo(() => {
+    const { upcoming, past } = splitAppointmentsByTab(appointments);
+    return [...upcoming, ...past].map((row) => ({
+      id: row.id,
+      label: visitChoiceLabel(row),
+    }));
+  }, [appointments]);
+  const questionGroups = useMemo(() => {
+    const { upcoming, past } = splitAppointmentsByTab(appointments);
+    const pastWithQuestions = past.filter((row) =>
+      rows.some((question) => question.appointment_id != null && Number(question.appointment_id) === row.id),
+    );
+    const ordered = [...upcoming].sort(
+      (a, b) => (getAppointmentDateTime(a)?.getTime() ?? 0) - (getAppointmentDateTime(b)?.getTime() ?? 0),
+    );
+    return [...ordered, ...pastWithQuestions].map((row) => ({
+      id: row.id,
+      title: visitChoiceLabel(row),
+      questions: rows.filter((question) => question.appointment_id != null && Number(question.appointment_id) === row.id),
+    }));
+  }, [appointments, rows]);
+  const looseQuestions = rows.filter((row) => row.appointment_id == null);
 
   return (
     <>
@@ -286,30 +361,63 @@ export function AppointmentQuestionsPane({
           <View style={styles.emptyWrap}>
             <FlareLucideIcon icon={QUESTIONS_EMPTY_ICON} size={40} color={c.textSecondary} />
             <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              No questions yet.
+              Add an appointment first. Questions are saved on that visit.
             </Text>
           </View>
         </Card>
       ) : (
-        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-          {rows.map((row) => {
-            const timestamp = new Date(row.created_at).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-            });
-            return (
-              <TrayRow
-                key={row.id}
-                icon={FLARE_CHROME_LUCIDE.help}
-                label={row.body}
-                value={timestamp}
-                showChevron
-                onPress={() => openEdit(row)}
-                onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
-              />
-            );
-          })}
-        </Card>
+        <>
+          {questionGroups.map((group) => (
+            <View key={group.id}>
+              <SectionLabel>{group.title}</SectionLabel>
+              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+                {group.questions.length === 0 ? (
+                  <Text style={[styles.groupEmpty, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                    No questions yet.
+                  </Text>
+                ) : (
+                  group.questions.map((row) => (
+                    <TrayRow
+                      key={row.id}
+                      icon={FLARE_CHROME_LUCIDE.help}
+                      label={row.body}
+                      showChevron
+                      selectionMode={selectionMode}
+                      selected={selectedIds.has(String(row.id))}
+                      onPress={() => {
+                        if (selectionMode) toggleSelect(String(row.id));
+                        else openEdit(row);
+                      }}
+                      onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
+                    />
+                  ))
+                )}
+              </Card>
+            </View>
+          ))}
+          {looseQuestions.length > 0 ? (
+            <View>
+              <SectionLabel>Not on a visit</SectionLabel>
+              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+                {looseQuestions.map((row) => (
+                  <TrayRow
+                    key={row.id}
+                    icon={FLARE_CHROME_LUCIDE.help}
+                    label={row.body}
+                    showChevron
+                    selectionMode={selectionMode}
+                    selected={selectedIds.has(String(row.id))}
+                    onPress={() => {
+                      if (selectionMode) toggleSelect(String(row.id));
+                      else openEdit(row);
+                    }}
+                    onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
+                  />
+                ))}
+              </Card>
+            </View>
+          ) : null}
+        </>
       )}
 
       <ConfirmModal
@@ -327,6 +435,9 @@ export function AppointmentQuestionsPane({
           visible={sheetOpen}
           editingId={editingId}
           initialValues={form}
+          visits={visitChoices}
+          visitId={visitId}
+          onVisitId={setVisitId}
           saving={saving}
           saveError={saveError}
           onClose={closeSheet}
@@ -350,5 +461,10 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: TYPOGRAPHY.fontSize.md,
     textAlign: "center",
+  },
+  groupEmpty: {
+    fontSize: TYPOGRAPHY.fontSize.md,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
   },
 });

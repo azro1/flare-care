@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Going Out — short suggestions + custom items; then tick checklist when leaving.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -387,7 +387,7 @@ export function GoingOutScreen({ userId }: Props) {
                         onPress={commitEditCustom}
                         hitSlop={8}
                       >
-                        <Text style={[styles.addAction, { color: c.primary }]}>Save</Text>
+                        <Text style={[styles.addAction, { color: c.link }]}>Save</Text>
                       </Pressable>
                     </View>
                   );
@@ -466,7 +466,7 @@ export function GoingOutScreen({ userId }: Props) {
                     onPress={commitNewCustom}
                     hitSlop={8}
                   >
-                    <Text style={[styles.addAction, { color: c.primary }]}>Save</Text>
+                    <Text style={[styles.addAction, { color: c.link }]}>Save</Text>
                   </Pressable>
                 </View>
               ) : null}
@@ -486,7 +486,7 @@ export function GoingOutScreen({ userId }: Props) {
                   style={styles.addLinkHit}
                 >
                   <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={16} color={c.primary} />
-                  <Text style={[styles.addLink, { color: c.primary }]}>Add item</Text>
+                  <Text style={[styles.addLink, { color: c.link }]}>Add item</Text>
                 </Pressable>
               </View>
             ) : null}
