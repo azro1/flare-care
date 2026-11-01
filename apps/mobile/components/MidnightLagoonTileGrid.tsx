@@ -4,7 +4,7 @@ import { useFlareColors } from "../theme";
 import { SPACING, RADIUS, TYPOGRAPHY, DIMENSIONS } from "../designTokens";
 import { FlareLucideIcon } from "../lib/flareLucideIcons";
 import { HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../lib/flareLucideIcons";
 
 type TileGridProps = {
   tiles: Array<{

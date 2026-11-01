@@ -1,6 +1,7 @@
 ﻿import React from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { flareCardSectionStyles, FlareScreenSectionTitle } from "./FlareScreenSectionTitle";
+import { SlateCardGradient } from "./SlateCardGradient";
 import { WizardReviewEditButton } from "./WizardReviewEditButton";
 import { StackedDetailField, STACKED_DETAIL_ROW_HORIZONTAL_PADDING } from "./StackedDetailField";
 import {
@@ -66,7 +67,12 @@ export function LogDetailCard({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useFlareColors();
-  return <View style={[logDetailStyles.detailCard, { backgroundColor: c.card }, style]}>{children}</View>;
+  return (
+    <View style={[logDetailStyles.detailCard, { backgroundColor: c.card, overflow: "hidden" }, style]}>
+      <SlateCardGradient radius={14} idKey="log-detail-card" />
+      {children}
+    </View>
+  );
 }
 
 /** One white card wrapping review sections (inset trays + in-card Submit). */

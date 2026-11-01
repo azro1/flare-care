@@ -163,46 +163,67 @@ export const GUMLEMON_THEME = {
 export const USE_INK_LEMON = true;
 export const INK_LEMON_THEME = {
   dark: {
-    screen: "#000000",
-    card: "#141414",
-    text: "#FFFFFF",
-    textSecondary: "#B8B8B8",
-    muted: "#808080",
-    accent: "#FFE600",
-    primary: "#FFE600",
-    meds: "#FFE600",
-    medsFill: "#3A3610",
-    hydration: "#FFF066",
-    hydrationFill: "#333333",
-    border: "#2A2A2A",
-    tray: "#1C1C1C",
-    navBar: "#000000",
-    onCta: "#000000",
-    accentTodo: "#FFE600",
-    accentKit: "#FFF9A8",
-    progressTrack: "#1C1C1C",
-    progressFill: "#FFE600",
+    screen: "#141518",
+    card: "#1F2125",
+    text: "#F2F3F5",
+    textSecondary: "#B6B9C0",
+    muted: "#8E929A",
+    accent: "#FF7A1A",
+    primary: "#FF7A1A",
+    meds: "#FF7A1A",
+    medsFill: "#2A2D33",
+    hydration: "#FFA866",
+    hydrationFill: "#272A30",
+    border: "#2C2F36",
+    tray: "#1F2125",
+    navBar: "rgba(24,26,30,0.88)",
+    onCta: "#FFFFFF",
+    accentTodo: "#FF7A1A",
+    accentKit: "#FFB880",
+    progressTrack: "#2A2D33",
+    progressFill: "#FF7A1A",
+    /** Wave crest stroke on My meds tile (s1). */
+    medsCrest: "#4E535C",
+    /** Wave crest stroke on My hydration tile (s1). */
+    hydrationCrest: "#484D56",
+    /** Stat tile title colour (s1 --tile-label). */
+    tileLabel: "#AEB2BA",
+    /** Stat tile denominator (/N) (s1 --denom). */
+    denom: "#8E929A",
+    /** Glyph on the light-mode active tab pill (s1 --tab-on-accent). */
+    tabOnAccent: "#1A0C00",
+    /** Still-to-do overdue meta (s1 --overdue). */
+    overdue: "#E85A55",
+    /** Idle tab icon + label (s1 --icon-idle). */
+    iconIdle: "#8E929A",
   },
   light: {
-    screen: "#F7F7F5",
+    screen: "#F5F5F5",
     card: "#FFFFFF",
     text: "#141414",
-    textSecondary: "#3D3D3D",
+    textSecondary: "#4A4A4A",
     muted: "#7A7A7A",
-    accent: "#141414",
-    primary: "#F5D400",
-    meds: "#8A7400",
-    medsFill: "#FFE98A",
-    hydration: "#2E7A94",
-    hydrationFill: "#B4DCE8",
-    border: "#E2E2DE",
-    tray: "#EEEEEC",
+    accent: "#F06A0A",
+    primary: "#F06A0A",
+    meds: "#F06A0A",
+    medsFill: "#E8E8E8",
+    hydration: "#C2560A",
+    hydrationFill: "#E8E8E8",
+    border: "#E4E4E4",
+    tray: "#F5F5F5",
     navBar: "#FFFFFF",
     onCta: "#FFFFFF",
-    accentTodo: "#141414",
-    accentKit: "#F5D400",
-    progressTrack: "#E8E8E4",
-    progressFill: "#F5D400",
+    accentTodo: "#F06A0A",
+    accentKit: "#F06A0A",
+    progressTrack: "#E4E4E4",
+    progressFill: "#F06A0A",
+    medsCrest: "#B8B8B8",
+    hydrationCrest: "#B8B8B8",
+    tileLabel: "#6A6A6A",
+    denom: "#8A8A8A",
+    tabOnAccent: "#FFFFFF",
+    overdue: "#D1433F",
+    iconIdle: "#8A8A8A",
   },
 } as const;
 
@@ -210,7 +231,7 @@ export const INK_LEMON_THEME = {
 export const CARE_CARD_PALETTES = {
   /** Ink Lemon care card - charcoal tray (dark) / lemon wash (light). No brown. */
   inkLemon: {
-    dark: { start: "#141414", end: "#1C1C1C" },
+    dark: { start: "#141518", end: "#1F2125" },
     light: { start: "#FFE600", end: "#FFD800" },
   },
   clay: {
@@ -892,9 +913,9 @@ const GREETING_SCENE_PALETTES_DARK: {
 function inkLemonGreetingPeriod(isDark: boolean): GreetingScenePeriodPalette {
   if (isDark) {
     return {
-      base: "#141414",
-      skyWashStart: "#141414",
-      skyWashMid: "#1C1C1C",
+      base: "#141518",
+      skyWashStart: "#141518",
+      skyWashMid: "#1F2125",
       skyWashEnd: "#000000",
       skyWashMidOffset: 0.45,
       skyAccent0: "rgba(255,230,0,1)",
@@ -926,13 +947,13 @@ function inkLemonGreetingPeriod(isDark: boolean): GreetingScenePeriodPalette {
       sparkle: "#FFFFFF",
       sparkOpacity: 0.4,
       cloudTop0: "#3A3A3A",
-      cloudTop1: "#2A2A2A",
-      cloudTop2: "#1C1C1C",
-      cloudBot0: "#2A2A2A",
-      cloudBot1: "#141414",
+      cloudTop1: "#2A2D33",
+      cloudTop2: "#1F2125",
+      cloudBot0: "#2A2D33",
+      cloudBot1: "#141518",
       cloudPeak: "#3A3A3A",
       cloudSoftA: "#4A4A4A",
-      cloudSoftB: "#2A2A2A",
+      cloudSoftB: "#2A2D33",
       cloudRimA: "#4A4A4A",
       cloudRimB: "#3A3A3A",
       dawnBand: "#FFE600",
@@ -1058,6 +1079,36 @@ export type FlareColors = {
   navActive: string;
   /** Active tab icon (label uses navActive). */
   navActiveIcon: string;
+  /** Inactive tab icon and label. Ink Lemon light uses the grey, not the near-black body text. */
+  navInactive: string;
+  /** Wave crest stroke on My meds tile. */
+  medsCrest: string;
+  /** Wave crest stroke on My hydration tile. */
+  hydrationCrest: string;
+  /** Stat tile title (s1 tile-label). */
+  tileLabel: string;
+  /** Stat tile /N colour (s1 denom). */
+  denom: string;
+  /** Glyph colour on light-mode active tab pill. */
+  tabOnAccent: string;
+  /** Still-to-do overdue meta. */
+  overdue: string;
+  /** Soft card shadow (s1 light soft; dark none). */
+  cardShadow: {
+    shadowColor: string;
+    shadowOffset: { width: number; height: number };
+    shadowOpacity: number;
+    shadowRadius: number;
+    elevation: number;
+  };
+  /** Floating tab bar shadow (s1). */
+  navShadow: {
+    shadowColor: string;
+    shadowOffset: { width: number; height: number };
+    shadowOpacity: number;
+    shadowRadius: number;
+    elevation: number;
+  };
   /** Add appointment sheet field fill, placeholder, and backdrop. */
   sheetFieldBg: string;
   sheetPlaceholder: string;
@@ -1215,7 +1266,7 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     appointmentIconTile:
       ACTIVE_THEME === "gumlemon" && USE_INK_LEMON
         ? isDark
-          ? "#1C1C1C"
+          ? "#1F2125"
           : "#F0F0F0"
         : ACTIVE_THEME === "gumlemon"
           ? isDark
@@ -1231,7 +1282,7 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     summaryIconTile:
       ACTIVE_THEME === "gumlemon" && USE_INK_LEMON
         ? isDark
-          ? "#1C1C1C"
+          ? "#1F2125"
           : "#F0F0F0"
         : ACTIVE_THEME === "gumlemon"
           ? isDark
@@ -1301,17 +1352,80 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
           },
         },
     appearanceChipInactiveBg: bg.tray,
-    appearanceChipInactiveText: isDark ? "#121212" : text.main,
+    appearanceChipInactiveText: isDark ? "#141518" : text.main,
     modalBackdrop: isDark ? "rgba(0,0,0,0.78)" : "rgba(15,23,42,0.48)",
     instructionScrim: isDark ? "rgba(0,0,0,1)" : "rgba(15,23,42,0.30)",
-    listIconTile: inkLemonOn ? (isDark ? "#1C1C1C" : "#F0F0F0") : bg.tray,
-    listIconGlyph: inkLemonOn ? (isDark ? "#FFE600" : "#F5D400") : colors.primary,
+    listIconTile: inkLemonOn ? (isDark ? "#1F2125" : "#F0F0F0") : bg.tray,
+    listIconGlyph: colors.primary,
     progressTrack: gumTone?.progressTrack ?? bg.border,
     progressFill: gumTone?.progressFill ?? colors.primary,
     accentTodo: gumTone?.accentTodo ?? colors.accent,
     accentKit: gumTone?.accentKit ?? colors.primary,
-    navActive: inkLemonOn ? colors.accent : colors.primary,
-    navActiveIcon: inkLemonOn && !isDark ? "#F5D400" : inkLemonOn ? colors.accent : colors.primary,
+    navActive: inkLemonOn ? (isDark ? colors.accent : text.main) : colors.primary,
+    navActiveIcon: inkLemonOn ? colors.accent : colors.primary,
+    navInactive: inkLemonOn
+      ? ((gumTone as { iconIdle?: string } | null)?.iconIdle ?? "#8A8A8A")
+      : text.secondary,
+    medsCrest:
+      inkLemonOn && gumTone && "medsCrest" in gumTone
+        ? (gumTone as { medsCrest: string }).medsCrest
+        : isDark
+          ? "#4A4A4A"
+          : "#B8B8B8",
+    hydrationCrest:
+      inkLemonOn && gumTone && "hydrationCrest" in gumTone
+        ? (gumTone as { hydrationCrest: string }).hydrationCrest
+        : isDark
+          ? "#444444"
+          : "#C0C0C0",
+    tileLabel:
+      inkLemonOn && gumTone && "tileLabel" in gumTone
+        ? (gumTone as { tileLabel: string }).tileLabel
+        : text.secondary,
+    denom:
+      inkLemonOn && gumTone && "denom" in gumTone
+        ? (gumTone as { denom: string }).denom
+        : text.muted,
+    tabOnAccent:
+      inkLemonOn && gumTone && "tabOnAccent" in gumTone
+        ? (gumTone as { tabOnAccent: string }).tabOnAccent
+        : "#FFFFFF",
+    overdue:
+      inkLemonOn && gumTone && "overdue" in gumTone
+        ? (gumTone as { overdue: string }).overdue
+        : isDark
+          ? "#E85A55"
+          : "#D1433F",
+    cardShadow: isDark
+      ? {
+          shadowColor: "#000000",
+          shadowOffset: { width: 0, height: 0 },
+          shadowOpacity: 0,
+          shadowRadius: 0,
+          elevation: 0,
+        }
+      : {
+          shadowColor: "#000000",
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.05,
+          shadowRadius: 20,
+          elevation: 2,
+        },
+    navShadow: isDark
+      ? {
+          shadowColor: "#000000",
+          shadowOffset: { width: 0, height: 12 },
+          shadowOpacity: 0.5,
+          shadowRadius: 32,
+          elevation: 12,
+        }
+      : {
+          shadowColor: "#000000",
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.08,
+          shadowRadius: 24,
+          elevation: 8,
+        },
     greetingScene: ACTIVE_THEME === "gumlemon" && USE_INK_LEMON ? inkLemonGreetingScenes(isDark) : isDark ? GREETING_SCENE_PALETTES_DARK : GREETING_SCENE_PALETTES_LIGHT,
     surfaceSubtle: bg.tray,
     surfaceRaised: bg.card,

@@ -1,10 +1,11 @@
 ﻿import React from "react";
 import { View, Text, Pressable, StyleSheet, ViewStyle, TextStyle } from "react-native";
 import { useFlareColors } from "../theme";
+import { SlateCardGradient } from "./SlateCardGradient";
 import { SPACING, RADIUS, TYPOGRAPHY, DIMENSIONS, OPACITY } from "../designTokens";
 import { FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { NAV_ROW_CHEVRON_SIZE } from "../lib/layoutConstants";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../lib/flareLucideIcons";
 
 type TrayProps = {
   children: React.ReactNode;
@@ -28,6 +29,10 @@ export function Tray({ children, style }: TrayProps) {
 }
 
 type TrayRowProps = {
+  /** Dark mode: show slate card gradient even when plain. */
+  slate?: boolean;
+  /** Corner radius of the slate wash. Defaults to the tray radius. */
+  slateRadius?: number;
   icon?: LucideIcon;
   label: string;
   sublabel?: string;
@@ -70,6 +75,8 @@ export function TrayRow({
   selected = false,
   disabled,
   plain,
+  slate,
+  slateRadius,
   bareIcon = true,
   iconColor,
   hugIcon,
@@ -79,6 +86,9 @@ export function TrayRow({
 
   const content = (
     <View style={[styles.trayRow, { backgroundColor: plain ? "transparent" : colors.tray }, style]}>
+      {!plain || slate ? (
+        <SlateCardGradient radius={slateRadius ?? RADIUS.tray} idKey={String(label)} />
+      ) : null}
       <View style={[styles.trayRowLeft, hugIcon && styles.trayRowLeftHug]}>
         {icon && (
           <View

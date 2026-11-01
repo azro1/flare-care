@@ -1,5 +1,4 @@
 ﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
-import { PenLine } from "lucide-react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
@@ -113,7 +112,7 @@ function ReviewSectionCard({
           hitSlop={10}
           style={[styles.reviewEditBtn, { backgroundColor: c.surfaceSubtle }]}
         >
-          <FlareLucideIcon icon={PenLine} size={16} color={c.primary} />
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.primary} />
         </Pressable>
       </View>
       {children}

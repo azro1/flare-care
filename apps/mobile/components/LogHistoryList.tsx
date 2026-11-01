@@ -1,5 +1,5 @@
 ﻿import React from "react";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../lib/flareLucideIcons";
 import {
   ActivityIndicator,
   Pressable,
@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { EmptyTrayMessage } from "./EmptyTrayMessage";
+import { SlateCardGradient } from "./SlateCardGradient";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { STACKED_DETAIL_ROW_EDGE } from "./StackedDetailField";
 import { formatLogWhenLine } from "../lib/logDisplay";
@@ -118,7 +119,8 @@ export function LogHistoryCard({
 }) {
   const c = useFlareColors();
   return (
-    <View style={[logHistoryCardStyles.trackerCard, { backgroundColor: c.card }, style]}>
+    <View style={[logHistoryCardStyles.trackerCard, { backgroundColor: c.card, overflow: "hidden" }, style]}>
+      <SlateCardGradient radius={14} idKey="log-history-card" />
       {children}
     </View>
   );

@@ -298,6 +298,19 @@ export function supplyDashboardSummaryFromEntries(entries: KitListEntry[]): Supp
   return { kitCount, status: "upcoming", dueKitName: null };
 }
 
+/** One line for the Supplies row: real order status, not sample orders. */
+export function supplyCareStatusLabel(summary: SupplyDashboardSummary | null): string {
+  if (summary == null) return "Loading…";
+  if (summary.status === "empty" || summary.kitCount === 0) return "No supplies set up";
+  if (summary.status === "overdue") {
+    return summary.dueKitName ? `Overdue · ${summary.dueKitName}` : "Supplies overdue";
+  }
+  if (summary.status === "due") {
+    return summary.dueKitName ? `Due today · ${summary.dueKitName}` : "Supplies due today";
+  }
+  return "Supplies on track";
+}
+
 export function supplyDashboardSummaryFromKitListCache(userId: string): SupplyDashboardSummary | null {
   const entries = getMedicalSupplyKitListCache(userId);
   if (entries === undefined) return null;

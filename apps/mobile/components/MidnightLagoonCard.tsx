@@ -1,6 +1,7 @@
-import React from "react";
+﻿import React from "react";
 import { View, ViewStyle, StyleSheet } from "react-native";
 import { useFlareColors } from "../theme";
+import { SlateCardGradient } from "./SlateCardGradient";
 import { SPACING, RADIUS } from "../designTokens";
 
 type CardProps = {
@@ -24,6 +25,7 @@ export function Card({ children, style, noPadding }: CardProps) {
         style,
       ]}
     >
+      <SlateCardGradient radius={RADIUS.card} idKey="ml-card" />
       {children}
     </View>
   );
@@ -34,5 +36,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.card,
     borderWidth: 1,
     marginBottom: SPACING.card,
+    overflow: "hidden",
   },
 });

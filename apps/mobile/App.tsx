@@ -376,7 +376,7 @@ function FlareBrandLockup({
           {
             color: nameColor,
             fontSize: nameSize,
-            fontFamily: nameWeight === "extrabold" ? "Fredoka_700Bold" : "Fredoka_700Bold",
+            fontFamily: nameWeight === "extrabold" ? "Fredoka_600SemiBold" : "Fredoka_600SemiBold",
           },
         ]}
       >
@@ -501,7 +501,7 @@ function SplashScreen({ showBrand = true }: { showBrand?: boolean }) {
       <View
         style={[
           styles.splashScreen,
-          { backgroundColor: appearanceHydrated ? c.screen : bootDark ? "#0C0D0E" : "#F4F4F4" },
+          { backgroundColor: appearanceHydrated ? c.screen : bootDark ? "#141518" : "#F5F5F5" },
         ]}
       />
     );
@@ -4623,6 +4623,14 @@ function MainBottomTabBar({
   const { chrome } = useListSelectionChrome();
   const selectionChrome = chrome?.routeName === routeName ? chrome : null;
 
+  const tabIcon = (icon: typeof FLARE_TAB_LUCIDE.today, active: boolean) => (
+    <FlareLucideIcon
+      icon={icon}
+      size={TAB_BAR.iconSize}
+      color={active ? colors.navActiveIcon : colors.navInactive}
+    />
+  );
+
   if (!BOTTOM_BAR_VISIBLE_ROUTES.has(routeName) && !selectionChrome) {
     return null;
   }
@@ -4661,7 +4669,7 @@ function MainBottomTabBar({
           routeName === "History" ||
           routeName === "Wellbeing")) ||
       (target === "Me" && routeName === "Account");
-    const tone = active ? colors.navActive : colors.textSecondary;
+    const tone = active ? colors.navActive : colors.navInactive;
     return (
       <Pressable
         key={target}
@@ -4689,12 +4697,12 @@ function MainBottomTabBar({
       <FlareLucideIcon
         icon={FLARE_TAB_LUCIDE.delete}
         size={TAB_BAR.iconSize}
-        color={selectionChrome.deleteDisabled ? colors.textSecondary : c.destructiveFill}
+        color={selectionChrome.deleteDisabled ? colors.navInactive : c.destructiveFill}
       />
       <Text
         style={[
           styles.bottomTabLabel,
-          { color: selectionChrome.deleteDisabled ? colors.textSecondary : c.destructiveFill },
+          { color: selectionChrome.deleteDisabled ? colors.navInactive : c.destructiveFill },
         ]}
       >
         Delete
@@ -4703,14 +4711,8 @@ function MainBottomTabBar({
   ) : (
     item(
       "Me",
-      ({ active }) => (
-        <FlareLucideIcon
-          icon={FLARE_TAB_LUCIDE.me}
-          size={TAB_BAR.iconSize}
-          color={active ? colors.navActiveIcon : colors.textSecondary}
-        />
-      ),
-      "Me",
+      ({ active }) => tabIcon(FLARE_TAB_LUCIDE.me, active),
+      "Profile",
     )
   );
 
@@ -4729,50 +4731,45 @@ function MainBottomTabBar({
         style={[
           styles.bottomTabBarWrap,
           {
-            backgroundColor: c.card,
-            borderColor: c.cardBorder,
+            backgroundColor: c.navBar,
+            borderColor: c.isDark ? "rgba(255,255,255,0.08)" : c.cardBorder,
             height: TAB_BAR.height,
-            borderRadius: RADIUS.hero,
+            borderRadius: TAB_BAR.borderRadius,
             borderWidth: TAB_BAR.borderWidth,
-            shadowColor: TAB_BAR.shadowColor,
-            shadowOpacity: TAB_BAR.shadowOpacity,
-            shadowRadius: TAB_BAR.shadowRadius,
-            shadowOffset: { width: 0, height: TAB_BAR.shadowOffsetY },
-            elevation: TAB_BAR.elevation,
+            shadowColor: c.navShadow.shadowColor,
+            shadowOpacity: c.navShadow.shadowOpacity,
+            shadowRadius: c.navShadow.shadowRadius,
+            shadowOffset: c.navShadow.shadowOffset,
+            elevation: c.navShadow.elevation,
           },
         ]}
       >
+        {c.isDark ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: TAB_BAR.borderRadius,
+              right: TAB_BAR.borderRadius,
+              height: 1,
+              backgroundColor: "rgba(255,255,255,0.06)",
+            }}
+          />
+        ) : null}
         {item(
           "Today",
-          ({ active }) => (
-            <FlareLucideIcon
-              icon={FLARE_TAB_LUCIDE.today}
-              size={TAB_BAR.iconSize}
-              color={active ? colors.navActiveIcon : colors.textSecondary}
-            />
-          ),
+          ({ active }) => tabIcon(FLARE_TAB_LUCIDE.today, active),
           "Today",
         )}
         {item(
           "Track",
-          ({ active }) => (
-            <FlareLucideIcon
-              icon={FLARE_TAB_LUCIDE.track}
-              size={TAB_BAR.iconSize}
-              color={active ? colors.navActiveIcon : colors.textSecondary}
-            />
-          ),
+          ({ active }) => tabIcon(FLARE_TAB_LUCIDE.track, active),
           "Track",
         )}
         {item(
           "Care",
-          ({ active }) => (
-            <FlareLucideIcon
-              icon={FLARE_TAB_LUCIDE.care}
-              size={TAB_BAR.iconSize}
-              color={active ? colors.navActiveIcon : colors.textSecondary}
-            />
-          ),
+          ({ active }) => tabIcon(FLARE_TAB_LUCIDE.care, active),
           "Care",
         )}
         {deleteSlot}
@@ -5859,7 +5856,7 @@ const styles = StyleSheet.create({
   flareBrandLockupName: {
     textAlign: "center",
     fontSize: 28,
-    fontFamily: "Fredoka_700Bold",
+    fontFamily: "Fredoka_600SemiBold",
     flexShrink: 0,
   },
   /** Brand sits tight above tagline / step title (landing + email/code/Almost there). */
@@ -5891,7 +5888,7 @@ const styles = StyleSheet.create({
   /** Neutralize the full-screen panels' `flex: 1` centering when hosted in the slide-up sheet. */
   authSheetPanel: { flex: 0, justifyContent: "flex-start" },
   authLegalSheetBody: { paddingTop: 12, paddingBottom: 20, gap: 24 },
-  authLegalSheetTitle: { fontSize: 20, fontFamily: "Fredoka_700Bold", textAlign: "center" },
+  authLegalSheetTitle: { fontSize: 20, fontFamily: "Fredoka_600SemiBold", textAlign: "center" },
   authLegalSheetCopy: {
     fontSize: 14,
     lineHeight: 22,
@@ -5909,7 +5906,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  legalModalTitle: { fontSize: 17, fontFamily: "Fredoka_700Bold" },
+  legalModalTitle: { fontSize: 17, fontFamily: "Fredoka_600SemiBold" },
   legalModalScroll: { flex: 1 },
   legalModalScrollContent: { paddingHorizontal: 16, paddingTop: 16 },
   /** Same section air as tagline → CTAs. */
@@ -5920,7 +5917,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 22,
     lineHeight: 28,
-    fontFamily: "Fredoka_700Bold",
+    fontFamily: "Fredoka_600SemiBold",
   },
   authPromptSub: {
     textAlign: "center",
@@ -5969,7 +5966,7 @@ const styles = StyleSheet.create({
   cardBodyCompact: { gap: 0 },
   cardTitle: {
     fontSize: 18,
-    fontFamily: "Fredoka_700Bold",
+    fontFamily: "Fredoka_600SemiBold",
     textAlign: "left",
     alignSelf: "stretch",
     marginBottom: 12,
@@ -6133,7 +6130,7 @@ const styles = StyleSheet.create({
   },
   notificationHelpStepList: { gap: 6 },
   notificationHelpStepRow: { flexDirection: "row", alignItems: "flex-start" },
-  notificationHelpStepBullet: { fontSize: 13, lineHeight: 20, marginRight: 8, fontFamily: "Fredoka_700Bold" },
+  notificationHelpStepBullet: { fontSize: 13, lineHeight: 20, marginRight: 8, fontFamily: "Fredoka_600SemiBold" },
   notificationHelpStepText: { flex: 1, fontSize: 13, lineHeight: 20 },
   helpCardIntro: { fontSize: 13, lineHeight: 20 },
   notificationHelpEmphasis: { fontStyle: "italic" },
@@ -6170,7 +6167,7 @@ const styles = StyleSheet.create({
   remindersGuideLink: {
     ...HELP_NAV_LINK_LABEL,
   },
-  bigText: { fontSize: 30, fontFamily: "Fredoka_700Bold", marginBottom: 8 },
+  bigText: { fontSize: 30, fontFamily: "Fredoka_600SemiBold", marginBottom: 8 },
   headerIconButton: {
     width: 34,
     height: 34,
@@ -6325,7 +6322,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "stretch",
   },
-  appearanceChipText: { fontSize: 14, fontFamily: "Fredoka_700Bold" },
+  appearanceChipText: { fontSize: 14, fontFamily: "Fredoka_600SemiBold" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 },
   reportBox: {
     minHeight: 130,
@@ -6364,7 +6361,7 @@ const styles = StyleSheet.create({
   weatherGreeting: {
     flex: 1,
     fontSize: 21,
-    fontFamily: "Fredoka_700Bold",
+    fontFamily: "Fredoka_600SemiBold",
     paddingRight: 8,
     marginLeft: 8,
   },
@@ -6378,8 +6375,8 @@ const styles = StyleSheet.create({
   },
   weatherDesc: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Nunito_400Regular", textTransform: "capitalize" },
   weatherTempWrap: { flexDirection: "row", alignItems: "flex-start", marginRight: 8 },
-  weatherTemp: { fontSize: 30, fontFamily: "Fredoka_700Bold" },
-  weatherUnit: { fontSize: 12, fontFamily: "Fredoka_700Bold", marginTop: 6, marginLeft: 2 },
+  weatherTemp: { fontSize: 30, fontFamily: "Fredoka_600SemiBold" },
+  weatherUnit: { fontSize: 12, fontFamily: "Fredoka_600SemiBold", marginTop: 6, marginLeft: 2 },
   checkinSection: {},
   /** Daily Check-in + Tools grid — shared tile shell. */
   homeDashboardTile: {
@@ -6446,7 +6443,7 @@ const styles = StyleSheet.create({
   ibdSubsectionTitle: {
     fontSize: FLARE_FONT_SIZE.body,
     lineHeight: FLARE_LINE_HEIGHT.body,
-    fontFamily: "Fredoka_700Bold",
+    fontFamily: "Fredoka_600SemiBold",
     textAlign: "left",
     marginTop: 16,
     marginBottom: 10,
@@ -6457,7 +6454,7 @@ const styles = StyleSheet.create({
   guideAccordionSubhead: {
     fontSize: FLARE_FONT_SIZE.body,
     lineHeight: FLARE_LINE_HEIGHT.body,
-    fontFamily: "Fredoka_700Bold",
+    fontFamily: "Fredoka_600SemiBold",
     textAlign: "left",
   },
   ibdAtWorkLinkRow: {
@@ -6474,7 +6471,7 @@ const styles = StyleSheet.create({
   infoSectionContentEnd: { marginBottom: 0 },
   ibdBulletList: { gap: 8 },
   ibdBulletRow: { flexDirection: "row", alignItems: "flex-start" },
-  ibdBulletDot: { fontSize: 14, lineHeight: 20, marginRight: 8, fontFamily: "Fredoka_700Bold" },
+  ibdBulletDot: { fontSize: 14, lineHeight: 20, marginRight: 8, fontFamily: "Fredoka_600SemiBold" },
   ibdBulletText: { flex: 1, fontSize: 13, lineHeight: 20 },
   ibdCheckList: { gap: 8 },
   ibdCheckRow: { flexDirection: "row", alignItems: "flex-start" },

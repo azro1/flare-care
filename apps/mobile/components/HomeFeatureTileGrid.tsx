@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Automatic 2-column feature tile grid for My health / My tools.
  * Equal column width; height from content (title wraps). Add tiles → new rows.
  */
@@ -11,6 +11,7 @@ import {
   HOME_FEATURE_TILE_RADIUS,
   HOME_TILE_GAP,
 } from "../lib/layoutConstants";
+import { SlateCardGradient } from "./SlateCardGradient";
 import { useFlareColors } from "../theme";
 
 export type HomeFeatureGridTile = {
@@ -45,6 +46,7 @@ export function HomeFeatureTileGrid({ tiles, pageWidth, onPressTile }: Props) {
           onPress={() => onPressTile(tile)}
           style={[styles.tile, { width: tileW, backgroundColor: c.card }]}
         >
+          <SlateCardGradient radius={HOME_FEATURE_TILE_RADIUS} idKey={`feature-${tile.id}`} />
           <View style={styles.body}>
             <View style={styles.iconWrap}>{tile.icon}</View>
             <Text

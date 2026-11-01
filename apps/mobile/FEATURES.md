@@ -80,8 +80,4 @@ FlareCare is a personal companion for people with Crohn’s or colitis. Track th
 
 ---
 
-Do not put these on LinkedIn. They are not finished.
-
-- The supply rows on Care. Sample text.
-
 Not built: symptom questions that change by IBD type. Extra support topics. A “what happens if…?” page. Sign in with Apple.

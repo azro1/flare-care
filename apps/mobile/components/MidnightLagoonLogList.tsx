@@ -7,7 +7,7 @@ import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../lib/flareLucideIcons";
 import { Card } from "./MidnightLagoonCard";
 import { TrayRow } from "./MidnightLagoonTray";
 import { FlareLucideIcon } from "../lib/flareLucideIcons";

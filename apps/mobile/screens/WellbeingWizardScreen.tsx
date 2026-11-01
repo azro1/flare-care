@@ -1,7 +1,6 @@
-import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
+﻿import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlareLucideIcon } from "../lib/flareLucideIcons";
-import { PenLine } from "lucide-react-native";
+import { FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import {
   ActivityIndicator,
   BackHandler,
@@ -83,7 +82,7 @@ function ReviewSectionCard({
           hitSlop={10}
           style={[styles.reviewEditBtn, { backgroundColor: c.surfaceSubtle }]}
         >
-          <FlareLucideIcon icon={PenLine} size={16} color={c.primary} />
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.primary} />
         </Pressable>
       </View>
       {children}
