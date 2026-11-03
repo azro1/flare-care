@@ -4,6 +4,7 @@ import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authenticate } from "../lib/biometricLock";
 import { FLARE_FONT_FAMILY, FULL_WIDTH_CTA_EDGE_PADDING } from "../lib/layoutConstants";
+import { AuroraBackground } from "./AuroraBackground";
 import { useFlareColors } from "../theme";
 
 /**
@@ -62,14 +63,15 @@ export function BiometricLockScreen({
       style={[
         styles.root,
         {
-          backgroundColor: c.screen,
+          backgroundColor: c.screenSolid,
           paddingTop: insets.top,
           paddingBottom: Math.max(insets.bottom, 16),
         },
       ]}
-    >
+      >
+      <AuroraBackground light={!c.isDark} />
       <View style={styles.center}>
-        <View style={[styles.lockDisc, { backgroundColor: c.surfaceSubtle }]}>
+        <View style={[styles.lockDisc, { backgroundColor: c.iconDisc }]}>
           <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.lock} size={34} color={c.primary} />
         </View>
         <Text style={[styles.title, { color: c.text }]}>App is locked</Text>
@@ -86,7 +88,7 @@ export function BiometricLockScreen({
           <View
             style={[
               styles.fingerprintDisc,
-              { backgroundColor: c.surfaceSubtle, opacity: busy ? 0.6 : 1 },
+              { backgroundColor: c.iconDisc, opacity: busy ? 0.6 : 1 },
             ]}
           >
             <FlareLucideIcon

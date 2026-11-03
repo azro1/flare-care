@@ -5,13 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { PrimaryButton } from "../components/FlareButton";
 import { MedicalSupplyItemSheet } from "../components/MedicalSupplyItemSheet";
-import {
-  LogHistoryCard,
-  LogHistoryEmptyState,
-  LogHistoryPreviewList,
-  logHistoryCardStyles,
-  type LogHistoryListItem,
-} from "../components/LogHistoryList";
 import { FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { InfoHintButton } from "../components/InfoHintButton";
@@ -21,7 +14,8 @@ import { TrayRow } from "../components/MidnightLagoonTray";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { ScrollView } from "../lib/scrollViews";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { bottomTabBarHeight, LOG_HISTORY_LOAD_MORE_BATCH } from "../lib/layoutConstants";
+import { bottomTabBarHeight } from "../lib/layoutConstants";
+import { LOG_HISTORY_LOAD_MORE_BATCH } from "../lib/logHistoryConstants";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import {
   MEDICAL_SUPPLIES_FEATURE_ICON,
@@ -275,15 +269,6 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
     }
   };
 
-  const listItems: LogHistoryListItem[] = items.map((row) => ({
-    id: String(row.id),
-    title: row.name,
-    subtitle: row.quantity,
-    accessibilityLabel: row.notes?.trim()
-      ? `${row.name}. ${row.quantity}. ${row.notes}. Edit`
-      : `${row.name}. ${row.quantity}. Edit`,
-  }));
-
   const visibleCount = useMemo(() => {
     if (items.length === 0) return LOG_HISTORY_LOAD_MORE_BATCH;
     if (items.length <= LOG_HISTORY_LOAD_MORE_BATCH) return items.length;
@@ -381,26 +366,28 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
           ) : (
             <>
               <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-                {listItems.slice(0, visibleCount).map((item) => {
-                  const isSelected = selectedIds.has(item.id);
+                {items.slice(0, visibleCount).map((row) => {
+                  const id = String(row.id);
+                  const isSelected = selectedIds.has(id);
                   return (
                     <TrayRow
-                      key={item.id}
+                      key={id}
+                      plain
                       icon={FLARE_FEATURE_LUCIDE.supplies}
-                      label={item.title}
-                      value={item.subtitle ?? ""}
+                      label={row.name}
+                      sublabel={row.notes?.trim() || undefined}
+                      value={row.quantity}
                       showChevron
                       selectionMode={selectionMode}
                       selected={isSelected}
                       onPress={() => {
                         if (selectionMode) {
-                          toggleSelect(item.id);
+                          toggleSelect(id);
                         } else {
-                          const row = items.find((r) => String(r.id) === item.id);
-                          if (row) openEdit(row);
+                          openEdit(row);
                         }
                       }}
-                      onLongPress={selectionMode ? undefined : () => enterSelectionWith(item.id)}
+                      onLongPress={selectionMode ? undefined : () => enterSelectionWith(id)}
                     />
                   );
                 })}

@@ -19,8 +19,11 @@ export function SectionLabel({ children, text, style }: SectionLabelProps) {
       style={[
         styles.label,
         {
-          color: colors.textSecondary,
-          fontFamily: TYPOGRAPHY.fontFamily.semibold,
+          color: colors.textMuted,
+          fontFamily: TYPOGRAPHY.fontFamily.medium,
+          fontSize: TYPOGRAPHY.type.overline.fontSize,
+          lineHeight: TYPOGRAPHY.type.overline.lineHeight,
+          letterSpacing: TYPOGRAPHY.type.overline.letterSpacing,
         },
         style,
       ]}
@@ -32,9 +35,7 @@ export function SectionLabel({ children, text, style }: SectionLabelProps) {
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    fontWeight: TYPOGRAPHY.fontWeight.semibold,
-    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.08,
+    fontWeight: TYPOGRAPHY.fontWeight.medium,
     marginTop: SPACING.lg,
     marginBottom: SPACING.sm,
     marginHorizontal: 2,

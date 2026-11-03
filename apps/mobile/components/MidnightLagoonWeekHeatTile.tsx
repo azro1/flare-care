@@ -1,48 +1,82 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { useLayoutEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, View, Text, StyleSheet, type LayoutChangeEvent } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
 import { useFlareColors } from "../theme";
 import { SlateCardGradient } from "./SlateCardGradient";
-import { SPACING, TYPOGRAPHY, DIMENSIONS } from "../designTokens";
+import { SPACING, TYPOGRAPHY, DIMENSIONS, RADIUS } from "../designTokens";
+import { SLATE_SAGE } from "../lib/slateSage";
 
-const WAVE_AMP = SPACING.sm;
-/** Same solid crest on My meds and My hydration. */
+/** Kept so Today can still import it. The water has no crest line. */
 export const MEDS_CREST_STROKE = 3;
-const CREST_PAD = MEDS_CREST_STROKE / 2;
-const WAVE_BOX = WAVE_AMP + MEDS_CREST_STROKE;
-/** s1 stat-tile corner radius (mockup .stat-tile). */
-const STAT_TILE_RADIUS = 24;
 
-function crestY(tileWidth: number, amp: number, x: number): number {
-  return CREST_PAD + amp / 2 - Math.sin((x / tileWidth) * Math.PI * 2) * (amp / 2);
+const STAT_TILE_RADIUS = RADIUS.tile;
+const WAVE_BOX = { w: 480, h: 160 };
+const WAVE_MS = 3200;
+const BOB_MS = 5600;
+/** Crest of HYDRATION_WAVE sits at this viewBox y. Rise must stay under it or the clip slices the waves flat. */
+const CREST_Y = 18;
+const WAVE_DROP = 12;
+const WAVE_RISE = Math.max(2, Math.round((CREST_Y / WAVE_BOX.h) * DIMENSIONS.statWaveHeight) - 3);
+/** Shortest column that still shows the crest while it bobs. */
+const WAVE_LEVEL_MIN = Math.ceil((34 / WAVE_BOX.h) * DIMENSIONS.statWaveHeight) + WAVE_DROP;
+const LEVEL_MS = 640;
+
+/** 0 at the top of the rise, 1 at the bottom. Linear so the turn does not sit. */
+function hydrationBob(phase: number): number {
+  const t = phase - Math.floor(phase);
+  const down = t < 0.5 ? t * 2 : 2 - t * 2;
+  return -WAVE_RISE + down * (WAVE_RISE + WAVE_DROP);
 }
 
-/** One repeat per tile width, drawn twice so a sideways loop has no seam. */
-function surfaceWavePath(tileWidth: number, amp: number): string {
-  const span = tileWidth * 2;
-  const steps = 32;
-  const bottom = WAVE_BOX;
-  let d = "";
-  for (let i = 0; i <= steps; i += 1) {
-    const x = (i / steps) * span;
-    const y = crestY(tileWidth, amp, x);
-    d += i === 0 ? `M ${x.toFixed(1)} ${y.toFixed(1)}` : ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
-  }
-  d += ` L ${span} ${bottom} L 0 ${bottom} Z`;
-  return d;
+/** Cups / target, as a water height. Empty stays empty. Any cup keeps the crest in frame. */
+function waterLevelPx(ratio: number, tileH: number): number {
+  if (tileH <= 0) return 0;
+  const clamped = Math.min(1, Math.max(0, ratio));
+  if (clamped <= 0) return 0;
+  return Math.min(tileH, Math.max(WAVE_LEVEL_MIN, Math.round(clamped * tileH)));
 }
+const MEDS_WAVE = "M0,26 C70,6 130,38 190,20 C260,0 310,34 370,16 C420,4 455,24 480,12 L480,160 L0,160 Z";
+/** Same hydration shape, closed so the slide meets itself. */
+const HYDRATION_WAVE = "M0,18 C60,36 120,8 180,26 C240,44 300,10 360,28 C420,42 455,22 480,18 L480,160 L0,160 Z";
 
-/** Open crest path matching the top of surfaceWavePath (no fill close). */
-function surfaceCrestPath(tileWidth: number, amp: number): string {
-  const span = tileWidth * 2;
-  const steps = 32;
-  let d = "";
-  for (let i = 0; i <= steps; i += 1) {
-    const x = (i / steps) * span;
-    const y = crestY(tileWidth, amp, x);
-    d += i === 0 ? `M ${x.toFixed(1)} ${y.toFixed(1)}` : ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
-  }
-  return d;
+function WaveFade({
+  label,
+  width,
+  height,
+  path,
+  top,
+  bottom,
+  opacity,
+  doubled,
+}: {
+  label: string;
+  width: number;
+  height: number;
+  path: string;
+  top: string;
+  bottom: string;
+  opacity: number;
+  doubled?: boolean;
+}) {
+  return (
+    <Svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${doubled ? WAVE_BOX.w * 2 : WAVE_BOX.w} ${WAVE_BOX.h}`}
+      preserveAspectRatio="none"
+    >
+      <Defs>
+        <LinearGradient id={`tileWave-${label}`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={top} />
+          <Stop offset="1" stopColor={bottom} />
+        </LinearGradient>
+      </Defs>
+      <G opacity={opacity}>
+        <Path d={path} fill={`url(#tileWave-${label})`} />
+        {doubled ? <Path d={path} fill={`url(#tileWave-${label})`} translateX={WAVE_BOX.w} /> : null}
+      </G>
+    </Svg>
+  );
 }
 
 type FillStatTileProps = {
@@ -50,14 +84,14 @@ type FillStatTileProps = {
   value: string;
   total: string;
   caption: string;
-  /** 0 empty through 1 full. The fill rises from the bottom. */
+  /** Hydration only: glasses / target. 0 is empty, 1 fills the tile. */
   ratio: number;
-  /** Opaque mix of the accent into the card colour. */
   fill: string;
-  /** Wave crest stroke colour (s1 meds-crest / hydro-crest). */
+  fillTop?: string;
+  fillBottom?: string;
   crest?: string;
-  /** Crest thickness. Both tiles use 3. */
   crestWidth?: number;
+  animateWave?: boolean;
   onPress?: () => void;
 };
 
@@ -68,60 +102,118 @@ export function FillStatTile({
   caption,
   ratio,
   fill,
-  crest,
-  crestWidth = MEDS_CREST_STROKE,
+  fillTop,
+  fillBottom,
+  animateWave = false,
   onPress,
 }: FillStatTileProps) {
   const colors = useFlareColors();
-  const level = Math.min(1, Math.max(0, ratio));
-  const fillHeight = useRef(new Animated.Value(0)).current;
-  const waveShift = useRef(new Animated.Value(0)).current;
   const [tileWidth, setTileWidth] = useState(0);
-  const wavePath = useMemo(() => (tileWidth > 0 ? surfaceWavePath(tileWidth, WAVE_AMP) : ""), [tileWidth]);
-  const crestPath = useMemo(() => (tileWidth > 0 ? surfaceCrestPath(tileWidth, WAVE_AMP) : ""), [tileWidth]);
-  const crestColor = crest ?? colors.medsCrest;
+  const [tileHeight, setTileHeight] = useState(0);
+  const [waveReady, setWaveReady] = useState(false);
+  const waveShift = useRef(new Animated.Value(0)).current;
+  const waveBob = useRef(new Animated.Value(0)).current;
+  const bobPhase = useRef(new Animated.Value(0)).current;
+  const levelHeight = useRef(new Animated.Value(0)).current;
+  const levelSeeded = useRef(false);
+  const liquidTop = fillTop ?? fill;
+  const liquidBottom = fillBottom ?? fill;
+  const waveHeight = DIMENSIONS.statWaveHeight;
+  const waveOpacity = colors.isDark ? SLATE_SAGE.waveOpacity : 1;
+  const decorPath = label === "Meds" ? MEDS_WAVE : HYDRATION_WAVE;
 
   const onLayout = (event: LayoutChangeEvent) => {
-    const width = event.nativeEvent.layout.width;
+    const { width, height } = event.nativeEvent.layout;
     setTileWidth((prev) => (prev === width ? prev : width));
+    setTileHeight((prev) => (prev === height ? prev : height));
   };
 
-  useEffect(() => {
-    Animated.timing(fillHeight, {
-      toValue: level * DIMENSIONS.statTileHeight,
-      duration: 400,
+  useLayoutEffect(() => {
+    if (!animateWave || tileHeight <= 0) return;
+    const next = waterLevelPx(ratio, tileHeight);
+    if (!levelSeeded.current) {
+      levelHeight.setValue(next);
+      levelSeeded.current = true;
+      return;
+    }
+    const rise = Animated.timing(levelHeight, {
+      toValue: next,
+      duration: LEVEL_MS,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
-    }).start();
-  }, [fillHeight, level]);
+    });
+    rise.start();
+    return () => rise.stop();
+  }, [animateWave, levelHeight, ratio, tileHeight]);
 
-  useEffect(() => {
-    if (tileWidth <= 0 || level <= 0 || level >= 1) return;
-    waveShift.setValue(0);
-    const loop = Animated.loop(
-      Animated.timing(waveShift, {
-        toValue: -tileWidth,
-        duration: 3200,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [level, tileWidth, waveShift]);
+  useLayoutEffect(() => {
+    if (!animateWave || tileWidth <= 0) return;
+    const at = Date.now();
+    const bobStart = (at % BOB_MS) / BOB_MS;
+    bobPhase.setValue(bobStart);
+    waveBob.setValue(hydrationBob(bobStart));
+    const bobListener = bobPhase.addListener(({ value }) => {
+      waveBob.setValue(hydrationBob(value));
+    });
+    waveShift.setValue(-((at % WAVE_MS) / WAVE_MS) * tileWidth);
+    setWaveReady(true);
+    let loop: Animated.CompositeAnimation | null = null;
+    let bobLoop: Animated.CompositeAnimation | null = null;
+    const bobLead = Animated.timing(bobPhase, {
+      toValue: 1,
+      duration: Math.max(16, (1 - bobStart) * BOB_MS),
+      easing: Easing.linear,
+      useNativeDriver: false,
+    });
+    bobLead.start(({ finished }) => {
+      if (!finished) return;
+      bobPhase.setValue(0);
+      bobLoop = Animated.loop(
+        Animated.timing(bobPhase, {
+          toValue: 1,
+          duration: BOB_MS,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        }),
+      );
+      bobLoop.start();
+    });
+    const lead = Animated.timing(waveShift, {
+      toValue: -tileWidth,
+      duration: Math.max(16, WAVE_MS - (at % WAVE_MS)),
+      easing: Easing.linear,
+      useNativeDriver: false,
+    });
+    lead.start(({ finished }) => {
+      if (!finished) return;
+      waveShift.setValue(0);
+      loop = Animated.loop(
+        Animated.timing(waveShift, {
+          toValue: -tileWidth,
+          duration: WAVE_MS,
+          easing: Easing.linear,
+          useNativeDriver: false,
+        }),
+      );
+      loop.start();
+    });
+    return () => {
+      lead.stop();
+      loop?.stop();
+      bobLead.stop();
+      bobLoop?.stop();
+      bobPhase.removeListener(bobListener);
+    };
+  }, [animateWave, bobPhase, tileWidth, waveBob, waveShift]);
 
   return (
     <Pressable
-      onLayout={onLayout}
       onPress={onPress}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={onPress ? `${label}, ${value} of ${total}, ${caption}` : undefined}
       style={[
-        styles.container,
+        styles.shadow,
         {
-          backgroundColor: colors.card,
-          borderColor: colors.cardBorder,
-          borderRadius: STAT_TILE_RADIUS,
           shadowColor: colors.cardShadow.shadowColor,
           shadowOpacity: colors.cardShadow.shadowOpacity,
           shadowRadius: colors.cardShadow.shadowRadius,
@@ -130,81 +222,151 @@ export function FillStatTile({
         },
       ]}
     >
-      <SlateCardGradient radius={STAT_TILE_RADIUS} idKey={label} />
-      <Animated.View pointerEvents="none" style={[styles.fill, { height: fillHeight, backgroundColor: fill }]} />
-      {tileWidth > 0 && level > 0 && level < 1 ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.waveClip, { bottom: Animated.subtract(fillHeight, CREST_PAD), width: tileWidth }]}
-        >
-          <Animated.View style={{ width: tileWidth * 2, height: WAVE_BOX, transform: [{ translateX: waveShift }] }}>
-            <Svg width={tileWidth * 2} height={WAVE_BOX}>
-              <Path d={wavePath} fill={fill} />
-              <Path
-                d={crestPath}
-                fill="none"
-                stroke={crestColor}
-                strokeWidth={crestWidth}
-                strokeLinecap="round"
-                strokeLinejoin="round"
+      <View
+        onLayout={onLayout}
+        style={[
+          styles.container,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.cardBorder,
+            borderRadius: STAT_TILE_RADIUS,
+          },
+        ]}
+      >
+        <SlateCardGradient radius={STAT_TILE_RADIUS} idKey={label} />
+        {tileWidth > 0 && (!animateWave || waveReady) ? (
+          animateWave ? (
+            <Animated.View pointerEvents="none" style={[styles.wave, { height: levelHeight, overflow: "hidden" }]}>
+              <Animated.View
+                style={{
+                  width: tileWidth * 2,
+                  transform: [{ translateX: waveShift }, { translateY: waveBob }],
+                }}
+              >
+                <WaveFade
+                  label={label}
+                  width={tileWidth * 2}
+                  height={waveHeight}
+                  path={HYDRATION_WAVE}
+                  top={liquidTop}
+                  bottom={liquidBottom}
+                  opacity={waveOpacity}
+                  doubled
+                />
+                <View
+                  style={{
+                    height: Math.max(0, tileHeight - waveHeight) + WAVE_RISE + WAVE_DROP + 4,
+                    backgroundColor: liquidBottom,
+                    opacity: waveOpacity,
+                  }}
+                />
+              </Animated.View>
+            </Animated.View>
+          ) : (
+            <View pointerEvents="none" style={[styles.wave, { height: waveHeight }]}>
+              <WaveFade
+                label={label}
+                width={tileWidth}
+                height={waveHeight}
+                path={decorPath}
+                top={liquidTop}
+                bottom={liquidBottom}
+                opacity={waveOpacity}
               />
-            </Svg>
-          </Animated.View>
-        </Animated.View>
-      ) : null}
-      <Text style={[styles.label, { color: colors.tileLabel, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-        {label}
-      </Text>
-      <Text style={styles.valueRow}>
-        <Text style={[styles.value, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>{value}</Text>
-        <Text style={[styles.total, { color: colors.denom, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-          /{total}
+            </View>
+          )
+        ) : null}
+        <Text
+          style={[
+            styles.label,
+            {
+              color: colors.tileLabel,
+              fontFamily: TYPOGRAPHY.fontFamily.medium,
+              fontSize: TYPOGRAPHY.type.label.fontSize,
+              lineHeight: TYPOGRAPHY.type.label.lineHeight,
+              letterSpacing: TYPOGRAPHY.type.label.letterSpacing,
+            },
+          ]}
+        >
+          {label}
         </Text>
-      </Text>
-      <Text style={[styles.caption, { color: colors.tileLabel, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-        {caption}
-      </Text>
+        <Text style={styles.valueRow}>
+          <Text
+            style={[
+              styles.value,
+              {
+                color: colors.text,
+                fontFamily: TYPOGRAPHY.fontFamily.display,
+                fontSize: TYPOGRAPHY.type.display.fontSize,
+                lineHeight: TYPOGRAPHY.type.display.lineHeight,
+                letterSpacing: TYPOGRAPHY.type.display.letterSpacing,
+              },
+            ]}
+          >
+            {value}
+          </Text>
+          <Text
+            style={[
+              styles.total,
+              {
+                color: colors.denom,
+                fontFamily: TYPOGRAPHY.fontFamily.medium,
+                fontSize: TYPOGRAPHY.type.denom.fontSize,
+                lineHeight: TYPOGRAPHY.type.denom.lineHeight,
+                letterSpacing: TYPOGRAPHY.type.denom.letterSpacing,
+              },
+            ]}
+          >
+            /{total}
+          </Text>
+        </Text>
+        <Text
+          style={[
+            styles.caption,
+            {
+              color: colors.isDark ? colors.text : colors.textMuted,
+              opacity: colors.isDark ? SLATE_SAGE.captionOpacity : 1,
+              fontFamily: TYPOGRAPHY.fontFamily.regular,
+              fontSize: TYPOGRAPHY.type.caption.fontSize,
+              lineHeight: TYPOGRAPHY.type.caption.lineHeight,
+              letterSpacing: TYPOGRAPHY.type.caption.letterSpacing,
+            },
+          ]}
+        >
+          {caption}
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  shadow: {
     flex: 1,
     height: DIMENSIONS.statTileHeight,
+  },
+  container: {
+    flex: 1,
     borderWidth: 1,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.lg,
+    paddingTop: SPACING.md,
     paddingHorizontal: SPACING.card,
     overflow: "hidden",
   },
-  fill: {
+  wave: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
   },
-  waveClip: {
-    position: "absolute",
-    left: 0,
-    height: WAVE_BOX,
-    overflow: "hidden",
-  },
   label: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    marginBottom: 6,
   },
-  valueRow: {
-    marginTop: SPACING.xs,
-  },
-  value: {
-    fontSize: TYPOGRAPHY.fontSize.tileValue,
-    lineHeight: TYPOGRAPHY.fontSize.tileValue,
-  },
-  total: {
-    fontSize: TYPOGRAPHY.fontSize.stat,
-  },
+  valueRow: {},
+  value: {},
+  total: {},
   caption: {
-    marginTop: "auto",
-    fontSize: TYPOGRAPHY.fontSize.xs,
+    position: "absolute",
+    left: SPACING.card,
+    bottom: SPACING.md,
   },
 });

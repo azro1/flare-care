@@ -50,7 +50,7 @@ export function StatRing({ value, label, progress }: StatRingProps) {
       <Text
         style={[
           styles.value,
-          { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold },
+          { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.display },
         ]}
       >
         {value}

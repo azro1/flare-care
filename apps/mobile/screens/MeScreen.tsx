@@ -44,7 +44,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         </View>
         <Card style={{ marginBottom: SPACING.xl }}>
           <View style={styles.profileRow}>
-            <View style={[styles.profileAvatar, { backgroundColor: colors.surfaceSubtle }]}>
+            <View style={[styles.profileAvatar, { backgroundColor: colors.iconDisc }]}>
               <Text style={[styles.profileInitial, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
                 {userName.charAt(0).toUpperCase()}
               </Text>

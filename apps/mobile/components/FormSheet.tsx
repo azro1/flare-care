@@ -26,7 +26,7 @@ export function SheetFieldLabel({ children }: { children: string }) {
   const required = children.endsWith(" *");
   const text = (required ? children.slice(0, -2) : children).toUpperCase();
   return (
-    <Text style={[formSheetStyles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+    <Text style={[formSheetStyles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
       {text}
       {required ? <Text style={{ color: c.link }}> *</Text> : null}
     </Text>
@@ -56,6 +56,7 @@ export function FormSheet({
   onSave,
   children,
   dock,
+  support,
 }: {
   visible: boolean;
   title: string;
@@ -65,6 +66,8 @@ export function FormSheet({
   onClose: () => void;
   onSave: () => void;
   children: React.ReactNode;
+  /** Short line above the title. */
+  support?: string;
   /** Date and time pickers, kept inside the sheet under the buttons. */
   dock?: React.ReactNode;
 }) {
@@ -131,7 +134,11 @@ export function FormSheet({
           <View {...pan.panHandlers} style={formSheetStyles.handleWrap}>
             <View style={[formSheetStyles.handle, { backgroundColor: c.cardBorder }]} />
           </View>
-          <View {...pan.panHandlers} style={formSheetStyles.header}>
+          <View
+            {...pan.panHandlers}
+            style={formSheetStyles.header}
+          >
+            <View style={formSheetStyles.titleRow}>
             <Text style={[formSheetStyles.title, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>{title}</Text>
             <Pressable
               accessibilityRole="button"
@@ -148,6 +155,12 @@ export function FormSheet({
             >
               <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={FLARE_FONT_SIZE.navTitle} color={c.text} />
             </Pressable>
+            </View>
+            {support ? (
+              <Text style={[formSheetStyles.support, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                {support}
+              </Text>
+            ) : null}
           </View>
 
           <ScrollView
@@ -220,11 +233,19 @@ export const formSheetStyles = StyleSheet.create({
     borderRadius: APPOINTMENT_SHEET.handleRadius,
   },
   header: {
+    paddingHorizontal: APPOINTMENT_SHEET.padH,
+    marginBottom: SPACING.screen,
+  },
+  titleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: APPOINTMENT_SHEET.padH,
-    marginBottom: SPACING.screen,
+  },
+  support: {
+    fontSize: TYPOGRAPHY.fontSize.stat,
+    lineHeight: 28,
+    marginTop: SPACING.lg,
+    marginBottom: SPACING.sm,
   },
   close: {
     width: APPOINTMENT_SHEET.closeSize,

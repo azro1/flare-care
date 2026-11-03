@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
 import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
 import { Card } from "../components/MidnightLagoonCard";
+import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { OptionPickerModal } from "../components/OptionPickerModal";
 import { ConfirmModal } from "../components/ConfirmModal";
@@ -33,6 +34,7 @@ import {
   formatMedicationReminderTime,
   MEDICATION_FREQUENCY_PRESETS,
   medicationHasReminder,
+  fetchTakenMedicationIdsForToday,
   getMedsListExpandedCount,
   medicationListSubtitle,
   medicationPayloadFromForm,
@@ -317,30 +319,57 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   });
 
   const [expandedCount, setExpandedCount] = useState(() => getMedsListExpandedCount(user.id));
+  const [takenIds, setTakenIds] = useState<Set<string>>(() => new Set());
 
   useFocusEffect(
     useCallback(() => {
       setExpandedCount(getMedsListExpandedCount(user.id));
-      return () => {};
+      let cancelled = false;
+      void fetchTakenMedicationIdsForToday(user.id)
+        .then((ids) => {
+          if (!cancelled) setTakenIds(new Set(ids));
+        })
+        .catch(() => {
+          if (!cancelled) setTakenIds(new Set());
+        });
+      return () => {
+        cancelled = true;
+      };
     }, [user.id]),
   );
 
-  const activeMeds = useMemo(() => medications, [medications]);
+  const orderedMeds = useMemo(() => {
+    const still: typeof medications = [];
+    const taken: typeof medications = [];
+    for (const med of medications) {
+      if (takenIds.has(String(med.id))) taken.push(med);
+      else still.push(med);
+    }
+    return [...still, ...taken];
+  }, [medications, takenIds]);
 
   const visibleCount = useMemo(() => {
-    if (activeMeds.length === 0) return LOAD_MORE_BATCH;
-    if (activeMeds.length <= LOAD_MORE_BATCH) return activeMeds.length;
-    return Math.min(expandedCount, activeMeds.length);
-  }, [expandedCount, activeMeds.length]);
+    if (orderedMeds.length === 0) return LOAD_MORE_BATCH;
+    if (orderedMeds.length <= LOAD_MORE_BATCH) return orderedMeds.length;
+    return Math.min(expandedCount, orderedMeds.length);
+  }, [expandedCount, orderedMeds.length]);
 
-  const visibleMeds = useMemo(() => activeMeds.slice(0, visibleCount), [activeMeds, visibleCount]);
-  const hasMore = activeMeds.length > visibleCount;
+  const visibleMeds = useMemo(() => orderedMeds.slice(0, visibleCount), [orderedMeds, visibleCount]);
+  const stillVisible = useMemo(
+    () => visibleMeds.filter((med) => !takenIds.has(String(med.id))),
+    [takenIds, visibleMeds],
+  );
+  const takenVisible = useMemo(
+    () => visibleMeds.filter((med) => takenIds.has(String(med.id))),
+    [takenIds, visibleMeds],
+  );
+  const hasMore = orderedMeds.length > visibleCount;
 
   const loadMore = useCallback(() => {
-    const newCount = Math.min(expandedCount + LOAD_MORE_BATCH, activeMeds.length);
+    const newCount = Math.min(expandedCount + LOAD_MORE_BATCH, orderedMeds.length);
     setExpandedCount(newCount);
     setMedsListExpandedCount(user.id, newCount);
-  }, [expandedCount, activeMeds.length, user.id]);
+  }, [expandedCount, orderedMeds.length, user.id]);
 
   const openAddSheet = useCallback(() => {
     setEditingId(null);
@@ -435,7 +464,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
               {error}
             </Text>
           </Card>
-        ) : activeMeds.length === 0 ? (
+        ) : orderedMeds.length === 0 ? (
           <Card>
             <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               No medications added yet.
@@ -443,28 +472,60 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
           </Card>
         ) : (
           <>
-            <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-              {visibleMeds.map((med) => {
-                const id = String(med.id);
-                return (
-                  <TrayRow
-                    key={med.id}
-                    icon={FLARE_FEATURE_LUCIDE.meds}
-                    label={`${med.name}${med.dosage ? ` ${med.dosage}` : ""}`}
-                    sublabel={medicationListSubtitle(med)}
-                    sublabelLeading={medicationHasReminder(med) ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
-                    showChevron
-                    selectionMode={selection.selectionMode}
-                    selected={selection.selectedIds.has(id)}
-                    onPress={() => {
-                      if (selection.selectionMode) selection.toggleSelect(id);
-                      else navigation.navigate("MedicationDetail", { medicationId: med.id });
-                    }}
-                    onLongPress={selection.selectionMode ? undefined : () => selection.enterSelectionWith(id)}
-                  />
-                );
-              })}
-            </Card>
+            {stillVisible.length > 0 ? (
+              <>
+                <SectionLabel style={{ marginTop: 0 }}>Still to take</SectionLabel>
+                <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+                  {stillVisible.map((med) => {
+                    const id = String(med.id);
+                    return (
+                      <TrayRow
+                        key={med.id}
+                        icon={FLARE_FEATURE_LUCIDE.meds}
+                        label={`${med.name}${med.dosage ? ` ${med.dosage}` : ""}`}
+                        sublabel={medicationListSubtitle(med)}
+                        sublabelLeading={medicationHasReminder(med) ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
+                        showChevron
+                        selectionMode={selection.selectionMode}
+                        selected={selection.selectedIds.has(id)}
+                        onPress={() => {
+                          if (selection.selectionMode) selection.toggleSelect(id);
+                          else navigation.navigate("MedicationDetail", { medicationId: med.id });
+                        }}
+                        onLongPress={selection.selectionMode ? undefined : () => selection.enterSelectionWith(id)}
+                      />
+                    );
+                  })}
+                </Card>
+              </>
+            ) : null}
+            {takenVisible.length > 0 ? (
+              <>
+                <SectionLabel style={stillVisible.length === 0 ? { marginTop: 0 } : undefined}>Taken today</SectionLabel>
+                <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+                  {takenVisible.map((med) => {
+                    const id = String(med.id);
+                    return (
+                      <TrayRow
+                        key={med.id}
+                        icon={FLARE_FEATURE_LUCIDE.meds}
+                        label={`${med.name}${med.dosage ? ` ${med.dosage}` : ""}`}
+                        sublabel={medicationListSubtitle(med)}
+                        sublabelLeading={medicationHasReminder(med) ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
+                        showChevron
+                        selectionMode={selection.selectionMode}
+                        selected={selection.selectedIds.has(id)}
+                        onPress={() => {
+                          if (selection.selectionMode) selection.toggleSelect(id);
+                          else navigation.navigate("MedicationDetail", { medicationId: med.id });
+                        }}
+                        onLongPress={selection.selectionMode ? undefined : () => selection.enterSelectionWith(id)}
+                      />
+                    );
+                  })}
+                </Card>
+              </>
+            ) : null}
 
             {hasMore ? (
               <Pressable

@@ -219,6 +219,13 @@ export async function getGreetingLine(userId: string, period: GreetingScenePerio
   }
 }
 
+/** Last line for today, if this session already worked it out. */
+export function peekGreetingLine(userId: string): string | null {
+  const cached = greetingLineCache.get(userId);
+  if (!cached || cached.day !== todayYmd()) return null;
+  return cached.line;
+}
+
 /** Which tone a greeting line belongs to (used to pick the mascot face). Evening rest line counts as tough. */
 export function greetingToneForLine(line: string): GreetingTone {
   if ((GREETING_LINES_TOUGH as readonly string[]).includes(line) || line === GREETING_LINE_EVENING_REST) return "tough";

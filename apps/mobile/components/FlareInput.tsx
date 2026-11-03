@@ -11,6 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { FLARE_FONT_FAMILY } from "../lib/layoutConstants";
 import { FLARE_BUTTON_BORDER_RADIUS } from "./FlareButton";
 import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import type { FlareColors } from "../theme";
@@ -27,7 +28,7 @@ export const flareInputStyles = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 6,
     fontSize: 14,
-    fontFamily: "Onest_400Regular",
+    fontFamily: FLARE_FONT_FAMILY.regular,
   },
   textarea: {
     borderWidth: 1,
@@ -39,7 +40,7 @@ export const flareInputStyles = StyleSheet.create({
     textAlignVertical: "top",
     fontSize: 14,
     lineHeight: 20,
-    fontFamily: "Onest_400Regular",
+    fontFamily: FLARE_FONT_FAMILY.regular,
   },
   trigger: {
     borderWidth: 1,
@@ -67,17 +68,17 @@ export const flareInputStyles = StyleSheet.create({
   },
   inputTrailingLabel: {
     fontSize: 14,
-    fontFamily: "Onest_500Medium",
+    fontFamily: FLARE_FONT_FAMILY.medium,
     flexShrink: 0,
   },
   fieldBlock: { gap: 6, marginBottom: 2 },
-  label: { fontSize: 13, fontFamily: "Onest_500Medium", marginTop: 2 },
+  label: { fontSize: 13, fontFamily: FLARE_FONT_FAMILY.medium, marginTop: 2 },
 });
 
 /** Shared validation/error copy — always use `c.danger` for color. */
 export const flareFieldErrorStyles = StyleSheet.create({
-  input: { fontSize: 12, fontFamily: "Onest_400Regular", marginTop: 2 },
-  wizard: { fontSize: 13, fontFamily: "Onest_400Regular", marginTop: 8 },
+  input: { fontSize: 12, fontFamily: FLARE_FONT_FAMILY.regular, marginTop: 2 },
+  wizard: { fontSize: 13, fontFamily: FLARE_FONT_FAMILY.regular, marginTop: 8 },
 });
 
 export function flareFieldErrorStyle(c: FlareColors, variant: "input" | "wizard" = "input") {
@@ -133,7 +134,7 @@ export const FlareTextInput = React.forwardRef<
         {icon ? <FlareLucideIcon icon={icon} size={18} color={c.textSecondary} /> : null}
         <TextInput
           ref={ref}
-          style={[flareInputStyles.inputWithIconField, { color: theme.color, fontSize: 14, fontFamily: "Onest_400Regular" }]}
+          style={[flareInputStyles.inputWithIconField, { color: theme.color, fontSize: 14, fontFamily: FLARE_FONT_FAMILY.regular }]}
           placeholderTextColor={theme.placeholderColor}
           {...props}
         />
