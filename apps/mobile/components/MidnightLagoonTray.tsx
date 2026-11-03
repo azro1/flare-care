@@ -57,6 +57,13 @@ type TrayRowProps = {
   iconColor?: string;
   /** Drop the icon slot so the label sits next to the glyph. */
   hugIcon?: boolean;
+  /** Peach rail on the left of a still-to-do row. */
+  railColor?: string;
+  /** Title face. Still-to-do uses DM Sans. */
+  labelFontFamily?: string;
+  /** Trailing value face. Still-to-do time uses Space Grotesk 500. */
+  valueFontFamily?: string;
+  valueFontSize?: number;
   style?: ViewStyle;
 };
 
@@ -80,6 +87,10 @@ export function TrayRow({
   bareIcon = true,
   iconColor,
   hugIcon,
+  railColor,
+  labelFontFamily,
+  valueFontFamily,
+  valueFontSize,
   style,
 }: TrayRowProps) {
   const colors = useFlareColors();
@@ -88,6 +99,9 @@ export function TrayRow({
     <View style={[styles.trayRow, { backgroundColor: plain ? "transparent" : colors.tray }, style]}>
       {!plain || slate ? (
         <SlateCardGradient radius={slateRadius ?? RADIUS.tray} idKey={String(label)} />
+      ) : null}
+      {railColor ? (
+        <View style={[styles.taskRail, { backgroundColor: railColor }]} />
       ) : null}
       <View style={[styles.trayRowLeft, hugIcon && styles.trayRowLeftHug]}>
         {icon && (
@@ -112,7 +126,11 @@ export function TrayRow({
             <Text
               style={[
                 styles.trayRowLabel,
-                { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                {
+                  color: colors.text,
+                  fontFamily: labelFontFamily ?? TYPOGRAPHY.fontFamily.medium,
+                  fontWeight: labelFontFamily ? TYPOGRAPHY.fontWeight.regular : TYPOGRAPHY.fontWeight.medium,
+                },
               ]}
               numberOfLines={1}
             >
@@ -141,11 +159,13 @@ export function TrayRow({
         <View style={styles.trayRowTrailing}>
           {value ? (
             <Text
+              numberOfLines={1}
               style={[
                 styles.trayRowValue,
                 {
                   color: valueColor || colors.textSecondary,
-                  fontFamily: TYPOGRAPHY.fontFamily.regular,
+                  fontFamily: valueFontFamily ?? TYPOGRAPHY.fontFamily.regular,
+                  ...(valueFontSize != null ? { fontSize: valueFontSize } : null),
                 },
               ]}
             >
@@ -190,6 +210,15 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     marginTop: SPACING.sm,
   },
+  taskRail: {
+    position: "absolute",
+    left: 0,
+    top: SPACING.sm,
+    bottom: SPACING.sm,
+    width: 3,
+    borderTopRightRadius: 2,
+    borderBottomRightRadius: 2,
+  },
   trayRow: {
     borderRadius: RADIUS.tray,
     paddingVertical: SPACING.card,
@@ -204,6 +233,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
+    minWidth: 0,
     gap: SPACING.md,
   },
   trayRowLeftHug: {
@@ -222,6 +252,7 @@ const styles = StyleSheet.create({
   },
   trayRowLabels: {
     flex: 1,
+    minWidth: 0,
   },
   trayRowTitleRow: {
     flexDirection: "row",

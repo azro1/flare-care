@@ -9,9 +9,8 @@ import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useFonts } from "expo-font";
-import { Inter_400Regular, Inter_500Medium, Inter_700Bold, Inter_800ExtraBold } from "@expo-google-fonts/inter";
-import { Fredoka_600SemiBold, Fredoka_700Bold } from "@expo-google-fonts/fredoka";
-import { Nunito_400Regular, Nunito_500Medium } from "@expo-google-fonts/nunito";
+import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk";
+import { DMSans_400Regular } from "@expo-google-fonts/dm-sans";
 import { Ionicons } from "@expo/vector-icons";
 import {
   NavigationContainer,
@@ -59,6 +58,7 @@ import {
 import { HydrationProgressRing } from "./components/HydrationProgressRing";
 import { HydrationStepper } from "./components/HydrationStepper";
 import { HydrationTargetSheet } from "./components/HydrationTargetSheet";
+import { FormSheet, SheetFieldLabel, formFieldStyle } from "./components/FormSheet";
 import { InstructionScreenShell } from "./components/InstructionScreenShell";
 import { flareFieldErrorStyle, FlareTextInput, LabeledInput, flareInputStyles } from "./components/FlareInput";
 import { flareCardSectionStyles, FlareScreenSectionTitle } from "./components/FlareScreenSectionTitle";
@@ -86,6 +86,7 @@ import {
 } from "./lib/biometricLock";
 import { clearRememberedSession, readRememberedSession, rememberSession } from "./lib/rememberedSession";
 import { readAuthLegalAccepted, setAuthLegalAccepted } from "./lib/authLegalAcceptance";
+import { AuroraBackground } from "./components/AuroraBackground";
 import { CollapsingTitleScrollScreen } from "./components/CollapsingTitleScrollScreen";
 import { Card } from "./components/MidnightLagoonCard";
 import { TrayRow } from "./components/MidnightLagoonTray";
@@ -376,7 +377,7 @@ function FlareBrandLockup({
           {
             color: nameColor,
             fontSize: nameSize,
-            fontFamily: nameWeight === "extrabold" ? "Fredoka_600SemiBold" : "Fredoka_600SemiBold",
+            fontFamily: nameWeight === "extrabold" ? TYPOGRAPHY.fontFamily.bold : TYPOGRAPHY.fontFamily.semibold,
           },
         ]}
       >
@@ -501,13 +502,13 @@ function SplashScreen({ showBrand = true }: { showBrand?: boolean }) {
       <View
         style={[
           styles.splashScreen,
-          { backgroundColor: appearanceHydrated ? c.screen : bootDark ? "#141518" : "#F5F5F5" },
+          { backgroundColor: appearanceHydrated ? c.screenSolid : bootDark ? "#0C1012" : "#F2F5F3" },
         ]}
       />
     );
   }
   return (
-    <View style={[styles.splashScreen, { backgroundColor: c.screen }]}>
+    <View style={[styles.splashScreen, { backgroundColor: c.screenSolid }]}>
       <FlareBrandLockup markColor={c.primary} nameColor={c.text} nameWeight="extrabold" />
     </View>
   );
@@ -1366,7 +1367,7 @@ function AuthScreen({
               style={[
                 styles.authFingerprintDisc,
                 {
-                  backgroundColor: authBlue ? "rgba(255,255,255,0.16)" : cAuth.surfaceSubtle,
+                  backgroundColor: authBlue ? "rgba(255,255,255,0.16)" : cAuth.iconDisc,
                   opacity: unlockBusy ? 0.6 : 1,
                 },
               ]}
@@ -3635,7 +3636,7 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
       >
         <Card>
           <View style={styles.remindersStatusRow}>
-            <View style={[styles.accountAvatarWell, { backgroundColor: c.surfaceSubtle }]}>
+            <View style={[styles.accountAvatarWell, { backgroundColor: c.iconDisc }]}>
               <FlareLucideIcon
                 icon={reminderStatusIcon}
                 size={26}
@@ -4046,10 +4047,128 @@ function AccountInfoScreen({ user }: { user: SessionUser }) {
   );
 }
 
-function AccountPersonalDetailsScreen({ user }: { user: SessionUser }) {
+function AccountPersonalDetailsScreen({
+  user,
+  onUserUpdated,
+}: {
+  user: SessionUser;
+  onUserUpdated: (next: SessionUser) => void;
+}) {
   const c = useFlareColors();
   const bottomScrollInset = useBottomTabScrollInset();
   const displayName = user.displayName?.trim() || "Not set";
+  const [nameOpen, setNameOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [emailDraft, setEmailDraft] = useState("");
+  const [emailStep, setEmailStep] = useState<"address" | "code">("address");
+  const [code, setCode] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+
+  const applyAuthUser = async (fallback?: Partial<SessionUser>) => {
+    const { data } = await supabase.auth.getUser();
+    if (data.user) onUserUpdated(sessionUserFromSupabaseAuthUser(data.user));
+    else onUserUpdated({ ...user, ...fallback });
+  };
+
+  const openName = () => {
+    setNameDraft(user.displayName?.trim() ?? "");
+    setFieldError(null);
+    setNameOpen(true);
+  };
+
+  const openEmail = () => {
+    setEmailDraft(user.email?.trim() ?? "");
+    setEmailStep("address");
+    setCode("");
+    setFieldError(null);
+    setEmailOpen(true);
+  };
+
+  const saveName = async () => {
+    const trimmed = nameDraft.trim();
+    if (trimmed.length < 2) {
+      setFieldError("Enter at least 2 characters");
+      return;
+    }
+    setSaving(true);
+    setFieldError(null);
+    const { error } = await supabase.auth.updateUser({ data: { full_name: trimmed } });
+    setSaving(false);
+    if (error) {
+      setFieldError(error.message);
+      return;
+    }
+    await applyAuthUser({ displayName: trimmed });
+    setNameOpen(false);
+    showFlareAlert("Name saved", "Your name is updated on this account.");
+  };
+
+  const sendEmailChange = async () => {
+    const next = emailDraft.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) {
+      setFieldError("Enter a valid email");
+      return;
+    }
+    if (next === (user.email ?? "").trim().toLowerCase()) {
+      setFieldError("That is already your email");
+      return;
+    }
+    setSaving(true);
+    setFieldError(null);
+    const { error } = await supabase.auth.updateUser({ email: next });
+    setSaving(false);
+    if (error) {
+      setFieldError(error.message);
+      return;
+    }
+    setCode("");
+    setEmailStep("code");
+  };
+
+  const confirmEmailCode = async () => {
+    const trimmed = code.trim();
+    const next = emailDraft.trim().toLowerCase();
+    if (!/^\d{6}$/.test(trimmed)) {
+      setFieldError(trimmed ? "Code must be 6 digits" : "Code is required");
+      return;
+    }
+    setSaving(true);
+    setFieldError(null);
+    let { error } = await supabase.auth.verifyOtp({
+      email: next,
+      token: trimmed,
+      type: "email_change",
+    });
+    if (error && user.email) {
+      const current = await supabase.auth.verifyOtp({
+        email: user.email,
+        token: trimmed,
+        type: "email_change",
+      });
+      error = current.error;
+    }
+    if (error) {
+      setSaving(false);
+      setFieldError(error.message);
+      return;
+    }
+    const { data } = await supabase.auth.getUser();
+    const confirmed = data.user?.email?.trim().toLowerCase() === next;
+    if (data.user) onUserUpdated(sessionUserFromSupabaseAuthUser(data.user));
+    setSaving(false);
+    setCode("");
+    if (!confirmed) {
+      setFieldError("That code is in. Enter the code from the other email.");
+      return;
+    }
+    setEmailOpen(false);
+    setEmailStep("address");
+    showFlareAlert("Email updated", "This address is now the one on your account.");
+  };
+
+  const fieldStyle = formFieldStyle(c);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.screen }}>
@@ -4060,7 +4179,7 @@ function AccountPersonalDetailsScreen({ user }: { user: SessionUser }) {
         <Card>
           <View style={styles.accountIdentityNavRow}>
             <View style={styles.accountIdentityRow}>
-              <View style={[styles.accountAvatarWell, { backgroundColor: c.surfaceSubtle }]}>
+              <View style={[styles.accountAvatarWell, { backgroundColor: c.iconDisc }]}>
                 <Text style={[styles.accountAvatarInitial, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
                   {accountIdentityFirstLine(user).charAt(0).toUpperCase()}
                 </Text>
@@ -4078,24 +4197,115 @@ function AccountPersonalDetailsScreen({ user }: { user: SessionUser }) {
         </Card>
 
         <Card style={{ marginTop: SPACING.lg }}>
-          <View style={styles.fieldRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit full name"
+            onPress={openName}
+            style={styles.fieldRow}
+          >
             <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               Full name
             </Text>
-            <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular, marginRight: SPACING.lg }]}
+            >
               {displayName}
             </Text>
-          </View>
-          <View style={styles.fieldRow}>
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.textSecondary} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit email"
+            onPress={openEmail}
+            style={styles.fieldRow}
+          >
             <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               Email
             </Text>
-            <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular, marginRight: SPACING.lg }]}
+            >
               {user.email || "Not available"}
             </Text>
-          </View>
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.textSecondary} />
+          </Pressable>
         </Card>
       </ScrollView>
+
+      <FormSheet
+        visible={nameOpen}
+        title="Full name"
+        support="Choose the name you'd like displayed across your FlareCare app."
+        saveLabel="Save"
+        saving={saving}
+        onClose={() => {
+          if (!saving) setNameOpen(false);
+        }}
+        onSave={() => void saveName()}
+      >
+        <View>
+          <SheetFieldLabel>Full name *</SheetFieldLabel>
+          <FlareTextInput
+            value={nameDraft}
+            onChangeText={setNameDraft}
+            placeholder="Your name"
+            placeholderTextColor={c.sheetPlaceholder}
+            autoCapitalize="words"
+            style={fieldStyle}
+          />
+          {fieldError ? <Text style={flareFieldErrorStyle(c, "input")}>{fieldError}</Text> : null}
+        </View>
+      </FormSheet>
+
+      <FormSheet
+        visible={emailOpen}
+        title={emailStep === "code" ? "Enter code" : "Email"}
+        support={
+          emailStep === "code"
+            ? `Enter the code sent to ${emailDraft.trim().toLowerCase()}. If your current address gets a code too, enter that one as well.`
+            : "Enter your new email address. We'll send you a verification code to confirm the change."
+        }
+        saveLabel={emailStep === "code" ? "Confirm" : "Send code"}
+        saving={saving}
+        onClose={() => {
+          if (saving) return;
+          setEmailOpen(false);
+          setEmailStep("address");
+        }}
+        onSave={() => void (emailStep === "code" ? confirmEmailCode() : sendEmailChange())}
+      >
+        {emailStep === "address" ? (
+          <View>
+            <SheetFieldLabel>Email *</SheetFieldLabel>
+            <FlareTextInput
+              value={emailDraft}
+              onChangeText={setEmailDraft}
+              placeholder="name@email.com"
+              placeholderTextColor={c.sheetPlaceholder}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              style={fieldStyle}
+            />
+            {fieldError ? <Text style={flareFieldErrorStyle(c, "input")}>{fieldError}</Text> : null}
+          </View>
+        ) : (
+          <View>
+            <SheetFieldLabel>Code *</SheetFieldLabel>
+            <FlareTextInput
+              value={code}
+              onChangeText={setCode}
+              placeholder="6-digit code"
+              placeholderTextColor={c.sheetPlaceholder}
+              keyboardType="number-pad"
+              style={fieldStyle}
+            />
+            {fieldError ? <Text style={flareFieldErrorStyle(c, "input")}>{fieldError}</Text> : null}
+          </View>
+        )}
+      </FormSheet>
     </View>
   );
 }
@@ -4519,7 +4729,7 @@ function AccountScreen({
             style={[styles.accountIdentityNavRow, { backgroundColor: c.surfaceSubtle }]}
           >
             <View style={styles.accountIdentityRow}>
-              <View style={[styles.accountAvatarWell, { backgroundColor: c.surfaceRaised }]}>
+              <View style={[styles.accountAvatarWell, { backgroundColor: c.iconDisc }]}>
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.person} size={26} color={c.primary} />
               </View>
               <View style={styles.accountIdentityTextCol}>
@@ -4732,7 +4942,7 @@ function MainBottomTabBar({
           styles.bottomTabBarWrap,
           {
             backgroundColor: c.navBar,
-            borderColor: c.isDark ? "rgba(255,255,255,0.08)" : c.cardBorder,
+            borderColor: c.cardBorder,
             height: TAB_BAR.height,
             borderRadius: TAB_BAR.borderRadius,
             borderWidth: TAB_BAR.borderWidth,
@@ -4741,22 +4951,12 @@ function MainBottomTabBar({
             shadowRadius: c.navShadow.shadowRadius,
             shadowOffset: c.navShadow.shadowOffset,
             elevation: c.navShadow.elevation,
+            paddingTop: TAB_BAR.padTop,
+            paddingHorizontal: TAB_BAR.padHorizontal,
+            paddingBottom: TAB_BAR.padBottom,
           },
         ]}
       >
-        {c.isDark ? (
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              top: 0,
-              left: TAB_BAR.borderRadius,
-              right: TAB_BAR.borderRadius,
-              height: 1,
-              backgroundColor: "rgba(255,255,255,0.06)",
-            }}
-          />
-        ) : null}
         {item(
           "Today",
           ({ active }) => tabIcon(FLARE_TAB_LUCIDE.today, active),
@@ -4786,9 +4986,11 @@ function AppTabs({
   finishSignOut,
   restoreAfterAbortedSignOut,
   onAppShellReady,
+  onUserUpdated,
 }: {
   user: SessionUser;
   onLogout: (reason?: SignOutReason) => void | Promise<void>;
+  onUserUpdated: (next: SessionUser) => void;
   beginSignOutBlocking: () => void;
   endSignOutBlocking: () => void;
   prepareSignOut: (reason: SignOutReason) => void;
@@ -5126,9 +5328,9 @@ function AppTabs({
       headerTitleAlign: "center",
       headerLargeTitleEnabled: false,
       headerLargeTitleShadowVisible: false,
-      headerStyle: { backgroundColor: colors.screen },
+      headerStyle: { backgroundColor: colors.screenSolid },
       headerTitleStyle: {
-        fontFamily: isSummaryRestyle ? FLARE_FONT_FAMILY.semibold : FLARE_FONT_FAMILY.bold,
+        fontFamily: FLARE_FONT_FAMILY.greeting,
         fontSize:
           isSummaryRestyle ||
           isNextAppointment ||
@@ -5140,7 +5342,7 @@ function AppTabs({
       },
       headerTintColor: colors.textMuted,
       headerShadowVisible: false,
-      contentStyle: { backgroundColor: colors.screen },
+      contentStyle: { backgroundColor: colors.screenSolid },
       headerBackVisible: false,
       /** Match `styles.screen` horizontal inset so header controls line up with cards. */
       headerRightContainerStyle: { paddingRight: SCREEN_EDGE_PADDING, paddingLeft: 0 },
@@ -5181,9 +5383,18 @@ function AppTabs({
   return (
     <NavigationContainer ref={navigationRef} theme={nav} onReady={onNavigationReady} onStateChange={syncFocusRoute}>
       <ListSelectionChromeProvider>
-        <View style={{ flex: 1, backgroundColor: colors.screen }}>
+        <View style={{ flex: 1, backgroundColor: colors.screenSolid }}>
           <View style={{ flex: 1 }}>
-            <AppStack.Navigator initialRouteName="Today" screenOptions={headerOptions as any}>
+            <AppStack.Navigator
+              initialRouteName="Today"
+              screenOptions={headerOptions as any}
+              screenLayout={({ children }) => (
+                <View style={{ flex: 1, backgroundColor: colors.screenSolid }}>
+                  <AuroraBackground light={!colors.isDark} />
+                  {children}
+                </View>
+              )}
+            >
             <AppStack.Screen name="Today">
               {() => <TodayScreen key={user.id} user={user} />}
             </AppStack.Screen>
@@ -5266,7 +5477,7 @@ function AppTabs({
             <AppStack.Screen name="Info">{() => <SupportScreen />}</AppStack.Screen>
             <AppStack.Screen name="AccountInfo">{() => <AccountInfoScreen user={user} />}</AppStack.Screen>
             <AppStack.Screen name="AccountPersonalDetails">
-              {() => <AccountPersonalDetailsScreen user={user} />}
+              {() => <AccountPersonalDetailsScreen user={user} onUserUpdated={onUserUpdated} />}
             </AppStack.Screen>
             <AppStack.Screen name="AccountSecurity">
               {() => (
@@ -5314,16 +5525,18 @@ export default function App() {
 function AppEntryShell({
   ready,
   backgroundColor,
+  coverColor,
   children,
 }: {
   ready: boolean;
   backgroundColor: string;
+  coverColor: string;
   children: React.ReactNode;
 }) {
   return (
     <View style={[styles.appEntryShell, { backgroundColor }]}>
       {children}
-      {!ready ? <View style={[styles.appEntryBlocker, { backgroundColor }]} pointerEvents="none" /> : null}
+      {!ready ? <View style={[styles.appEntryBlocker, { backgroundColor: coverColor }]} pointerEvents="none" /> : null}
     </View>
   );
 }
@@ -5350,10 +5563,9 @@ function AppRoot() {
   /** While Auth finishes OTP/Google handoff, ignore onAuthStateChange setUser (prevents splash blink). */
   const authSessionHandoffRef = useRef(false);
   const [fontsLoaded] = useFonts({
-    Fredoka_600SemiBold,
-    Fredoka_700Bold,
-    Nunito_400Regular,
-    Nunito_500Medium,
+    DMSans_400Regular,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_700Bold,
   });
 
   useEffect(() => {
@@ -5637,7 +5849,7 @@ function AppRoot() {
     }
     if (user) {
       return (
-        <AppEntryShell ready={appShellReady} backgroundColor={c.screen}>
+        <AppEntryShell ready={appShellReady} backgroundColor={c.screen} coverColor={c.screenSolid}>
           <AppTabs
             user={user}
             onLogout={completeSignOut}
@@ -5647,6 +5859,7 @@ function AppRoot() {
             finishSignOut={finishSignOut}
             restoreAfterAbortedSignOut={restoreAfterAbortedSignOut}
             onAppShellReady={markAppShellReady}
+            onUserUpdated={setUser}
           />
           {locked ? (
             <BiometricLockScreen
@@ -5708,6 +5921,7 @@ function AppRoot() {
     unlockBiometricLock,
     signOutFromBiometricLock,
     c.screen,
+    c.screenSolid,
     beginSignOutBlocking,
     endSignOutBlocking,
     completeSignOut,
@@ -5779,7 +5993,7 @@ const styles = StyleSheet.create({
   },
   homeSwipeHintText: {
     fontSize: 13,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     textAlign: "center",
   },
   homePagerDots: {
@@ -5832,12 +6046,12 @@ const styles = StyleSheet.create({
     paddingBottom: WIZARD_LANDING_BLOCK_PADDING_BOTTOM,
   },
   authLogo: { width: 92, height: 92 },
-  authBrandName: { fontSize: 28, fontFamily: "Nunito_400Regular" },
+  authBrandName: { fontSize: 28, fontFamily: TYPOGRAPHY.fontFamily.regular },
   authBrandTagline: {
     textAlign: "center",
     fontSize: 16,
     lineHeight: 22,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     paddingHorizontal: 8,
   },
   authCardPlain: { flex: 1, paddingHorizontal: 0 },
@@ -5856,7 +6070,7 @@ const styles = StyleSheet.create({
   flareBrandLockupName: {
     textAlign: "center",
     fontSize: 28,
-    fontFamily: "Fredoka_600SemiBold",
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
     flexShrink: 0,
   },
   /** Brand sits tight above tagline / step title (landing + email/code/Almost there). */
@@ -5865,7 +6079,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 16,
     lineHeight: 24,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     /** Section air above CTAs — matches `authSecureNote` below. */
     marginBottom: 28,
   },
@@ -5880,23 +6094,23 @@ const styles = StyleSheet.create({
   authQuickUnlockActions: { width: "100%", alignItems: "center", paddingBottom: 8, zIndex: 0 },
   authQuickUnlock: { alignItems: "center", gap: 12 },
   authFingerprintDisc: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
-  authQuickUnlockLabel: { fontSize: 14, fontFamily: "Nunito_500Medium", textAlign: "center" },
+  authQuickUnlockLabel: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.medium, textAlign: "center" },
   /** Same metrics as lock-screen Sign out so fingerprint Y matches when that link isn’t present. */
   authQuickUnlockFooterSlot: { alignSelf: "center", marginTop: 14, paddingVertical: 6 },
-  authQuickUnlockFooterSlotText: { fontSize: 14, fontFamily: "Nunito_500Medium" },
+  authQuickUnlockFooterSlotText: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.medium },
   authSheetContent: { paddingTop: 8, paddingBottom: 8 },
   /** Neutralize the full-screen panels' `flex: 1` centering when hosted in the slide-up sheet. */
   authSheetPanel: { flex: 0, justifyContent: "flex-start" },
   authLegalSheetBody: { paddingTop: 12, paddingBottom: 20, gap: 24 },
-  authLegalSheetTitle: { fontSize: 20, fontFamily: "Fredoka_600SemiBold", textAlign: "center" },
+  authLegalSheetTitle: { fontSize: 20, fontFamily: TYPOGRAPHY.fontFamily.semibold, textAlign: "center" },
   authLegalSheetCopy: {
     fontSize: 14,
     lineHeight: 22,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     textAlign: "center",
     paddingHorizontal: 4,
   },
-  authLegalLink: { fontFamily: "Fredoka_600SemiBold" },
+  authLegalLink: { fontFamily: TYPOGRAPHY.fontFamily.semibold },
   legalModalRoot: { flex: 1 },
   legalModalHeader: {
     flexDirection: "row",
@@ -5906,24 +6120,24 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  legalModalTitle: { fontSize: 17, fontFamily: "Fredoka_600SemiBold" },
+  legalModalTitle: { fontSize: 17, fontFamily: TYPOGRAPHY.fontFamily.semibold },
   legalModalScroll: { flex: 1 },
   legalModalScrollContent: { paddingHorizontal: 16, paddingTop: 16 },
   /** Same section air as tagline → CTAs. */
   authSecureNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 28 },
-  authSecureNoteText: { fontSize: 13, lineHeight: 18, fontFamily: "Nunito_400Regular" },
+  authSecureNoteText: { fontSize: 13, lineHeight: 18, fontFamily: TYPOGRAPHY.fontFamily.regular },
   /** Email / code / Almost there titles — real title weight, smaller than landing Flarecare (26). */
   authPromptTitle: {
     textAlign: "center",
     fontSize: 22,
     lineHeight: 28,
-    fontFamily: "Fredoka_600SemiBold",
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
   },
   authPromptSub: {
     textAlign: "center",
     fontSize: 15,
     lineHeight: 22,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     marginTop: 8,
   },
   /** Gap under support before the email/code field. */
@@ -5931,15 +6145,15 @@ const styles = StyleSheet.create({
   authOtpCountdown: {
     textAlign: "center",
     fontSize: 13,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     marginTop: 4,
   },
   authOtpResendPressable: { alignSelf: "center", marginTop: 10, paddingVertical: 4 },
-  authOtpResendLabel: { fontSize: 14, fontFamily: "Nunito_500Medium", textAlign: "center" },
+  authOtpResendLabel: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.medium, textAlign: "center" },
   authOtpLimitMessage: {
     textAlign: "center",
     fontSize: 13,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     marginTop: 10,
     lineHeight: 18,
   },
@@ -5966,7 +6180,7 @@ const styles = StyleSheet.create({
   cardBodyCompact: { gap: 0 },
   cardTitle: {
     fontSize: 18,
-    fontFamily: "Fredoka_600SemiBold",
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
     textAlign: "left",
     alignSelf: "stretch",
     marginBottom: 12,
@@ -6104,8 +6318,8 @@ const styles = StyleSheet.create({
     marginTop: SECTION_TITLE_MARGIN_TOP,
     textAlign: "left",
   },
-  text: { fontSize: 14, fontFamily: "Nunito_400Regular" },
-  muted: { fontSize: 13, fontFamily: "Nunito_400Regular" },
+  text: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.regular },
+  muted: { fontSize: 13, fontFamily: TYPOGRAPHY.fontFamily.regular },
   remindersSetupBlock: { gap: 12, marginTop: 16 },
   remindersStatusLoading: { alignItems: "center", marginTop: 20, paddingVertical: 8 },
   remindersSetupStep: { gap: 10, marginTop: 16 },
@@ -6117,7 +6331,7 @@ const styles = StyleSheet.create({
   remindersStatusRow: { flexDirection: "row", alignItems: "flex-start" },
   remindersStatusSubtitle: {
     fontSize: 14,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     lineHeight: 20,
     marginTop: 4,
   },
@@ -6130,7 +6344,7 @@ const styles = StyleSheet.create({
   },
   notificationHelpStepList: { gap: 6 },
   notificationHelpStepRow: { flexDirection: "row", alignItems: "flex-start" },
-  notificationHelpStepBullet: { fontSize: 13, lineHeight: 20, marginRight: 8, fontFamily: "Fredoka_600SemiBold" },
+  notificationHelpStepBullet: { fontSize: 13, lineHeight: 20, marginRight: 8, fontFamily: TYPOGRAPHY.fontFamily.semibold },
   notificationHelpStepText: { flex: 1, fontSize: 13, lineHeight: 20 },
   helpCardIntro: { fontSize: 13, lineHeight: 20 },
   notificationHelpEmphasis: { fontStyle: "italic" },
@@ -6151,7 +6365,7 @@ const styles = StyleSheet.create({
   helpSectionToggleMark: {
     fontSize: 20,
     lineHeight: 20,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     minWidth: 20,
     textAlign: "center",
   },
@@ -6167,7 +6381,7 @@ const styles = StyleSheet.create({
   remindersGuideLink: {
     ...HELP_NAV_LINK_LABEL,
   },
-  bigText: { fontSize: 30, fontFamily: "Fredoka_600SemiBold", marginBottom: 8 },
+  bigText: { fontSize: 30, fontFamily: TYPOGRAPHY.fontFamily.semibold, marginBottom: 8 },
   headerIconButton: {
     width: 34,
     height: 34,
@@ -6218,11 +6432,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: SPACING.xs,
+    gap: TAB_BAR.labelGap,
   },
   bottomTabLabel: {
     fontSize: TAB_BAR.labelFontSize,
-    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    lineHeight: TYPOGRAPHY.type.nav.lineHeight,
+    letterSpacing: TYPOGRAPHY.type.nav.letterSpacing,
+    fontFamily: TYPOGRAPHY.fontFamily.medium,
   },
   accountIdentityRow: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 },
   accountIdentityNavRow: {
@@ -6264,9 +6480,9 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
   },
   accountIdentityTextCol: { flex: 1, minWidth: 0 },
-  accountFirstName: { fontSize: TYPOGRAPHY.fontSize.cardTitle, fontFamily: "Nunito_500Medium" },
-  accountEmailLine: { fontSize: TYPOGRAPHY.fontSize.md, fontFamily: "Nunito_400Regular", marginTop: 3 },
-  accountMemberSince: { fontSize: 13, fontFamily: "Nunito_400Regular", marginTop: 6 },
+  accountFirstName: { fontSize: TYPOGRAPHY.fontSize.cardTitle, fontFamily: TYPOGRAPHY.fontFamily.medium },
+  accountEmailLine: { fontSize: TYPOGRAPHY.fontSize.md, fontFamily: TYPOGRAPHY.fontFamily.regular, marginTop: 3 },
+  accountMemberSince: { fontSize: 13, fontFamily: TYPOGRAPHY.fontFamily.regular, marginTop: 6 },
   accountNavRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -6322,7 +6538,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "stretch",
   },
-  appearanceChipText: { fontSize: 14, fontFamily: "Fredoka_600SemiBold" },
+  appearanceChipText: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.semibold },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 },
   reportBox: {
     minHeight: 130,
@@ -6357,26 +6573,26 @@ const styles = StyleSheet.create({
   },
   weatherIcon: { fontSize: 24 },
   weatherLeft: { flex: 1, paddingRight: 8 },
-  weatherCity: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Nunito_500Medium" },
+  weatherCity: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: TYPOGRAPHY.fontFamily.medium },
   weatherGreeting: {
     flex: 1,
     fontSize: 21,
-    fontFamily: "Fredoka_600SemiBold",
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
     paddingRight: 8,
     marginLeft: 8,
   },
   weatherDate: {
     fontSize: FLARE_FONT_SIZE.caption,
     lineHeight: FLARE_LINE_HEIGHT.caption,
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     marginRight: 12,
     flexShrink: 0,
     textAlign: "right",
   },
-  weatherDesc: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: "Nunito_400Regular", textTransform: "capitalize" },
+  weatherDesc: { fontSize: FLARE_FONT_SIZE.muted, fontFamily: TYPOGRAPHY.fontFamily.regular, textTransform: "capitalize" },
   weatherTempWrap: { flexDirection: "row", alignItems: "flex-start", marginRight: 8 },
-  weatherTemp: { fontSize: 30, fontFamily: "Fredoka_600SemiBold" },
-  weatherUnit: { fontSize: 12, fontFamily: "Fredoka_600SemiBold", marginTop: 6, marginLeft: 2 },
+  weatherTemp: { fontSize: 30, fontFamily: TYPOGRAPHY.fontFamily.semibold },
+  weatherUnit: { fontSize: 12, fontFamily: TYPOGRAPHY.fontFamily.semibold, marginTop: 6, marginLeft: 2 },
   checkinSection: {},
   /** Daily Check-in + Tools grid — shared tile shell. */
   homeDashboardTile: {
@@ -6413,7 +6629,7 @@ const styles = StyleSheet.create({
   moreGrid: { flexDirection: "row", flexWrap: "wrap", gap: HOME_TILE_GAP },
   moreGridLabel: {
     fontSize: 13,
-    fontFamily: "Nunito_500Medium",
+    fontFamily: TYPOGRAPHY.fontFamily.medium,
     textAlign: "center",
     lineHeight: 18,
     width: "100%",
@@ -6424,8 +6640,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   summaryWebLeft: { flexDirection: "row", alignItems: "center", flex: 1, paddingRight: 8 },
-  summaryWebLabel: { fontSize: 14, fontFamily: "Nunito_400Regular", flex: 1 },
-  summaryWebValue: { fontSize: 14, fontFamily: "Nunito_500Medium" },
+  summaryWebLabel: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.regular, flex: 1 },
+  summaryWebValue: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.medium },
   activityListWrap: {
     borderRadius: 10,
     overflow: "hidden",
@@ -6433,7 +6649,7 @@ const styles = StyleSheet.create({
   /** After today’s list — away from Daily Check-in title band. */
   activityNoteRowDivider: { borderBottomWidth: 1 },
   aboutTagline: {
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     fontSize: 13,
     textAlign: "left",
     lineHeight: 20,
@@ -6443,7 +6659,7 @@ const styles = StyleSheet.create({
   ibdSubsectionTitle: {
     fontSize: FLARE_FONT_SIZE.body,
     lineHeight: FLARE_LINE_HEIGHT.body,
-    fontFamily: "Fredoka_600SemiBold",
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
     textAlign: "left",
     marginTop: 16,
     marginBottom: 10,
@@ -6454,7 +6670,7 @@ const styles = StyleSheet.create({
   guideAccordionSubhead: {
     fontSize: FLARE_FONT_SIZE.body,
     lineHeight: FLARE_LINE_HEIGHT.body,
-    fontFamily: "Fredoka_600SemiBold",
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
     textAlign: "left",
   },
   ibdAtWorkLinkRow: {
@@ -6471,7 +6687,7 @@ const styles = StyleSheet.create({
   infoSectionContentEnd: { marginBottom: 0 },
   ibdBulletList: { gap: 8 },
   ibdBulletRow: { flexDirection: "row", alignItems: "flex-start" },
-  ibdBulletDot: { fontSize: 14, lineHeight: 20, marginRight: 8, fontFamily: "Fredoka_600SemiBold" },
+  ibdBulletDot: { fontSize: 14, lineHeight: 20, marginRight: 8, fontFamily: TYPOGRAPHY.fontFamily.semibold },
   ibdBulletText: { flex: 1, fontSize: 13, lineHeight: 20 },
   ibdCheckList: { gap: 8 },
   ibdCheckRow: { flexDirection: "row", alignItems: "flex-start" },
@@ -6484,7 +6700,7 @@ const styles = StyleSheet.create({
   aboutSupportButton: { alignSelf: "flex-start", marginTop: 10, paddingVertical: 10, paddingHorizontal: 4 },
   aboutSupportButtonPressed: { opacity: 0.75 },
   aboutSupportButtonText: {
-    fontFamily: "Nunito_400Regular",
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
     fontSize: 13,
     lineHeight: 20,
   },
@@ -6497,7 +6713,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
   },
-  moreNavRowLabel: { fontSize: 14, fontFamily: "Nunito_400Regular", flex: 1, paddingRight: 10 },
+  moreNavRowLabel: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.regular, flex: 1, paddingRight: 10 },
   headerTitleWithHint: {
     flexDirection: "row",
     alignItems: "center",
@@ -6517,8 +6733,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
   },
-  recentLogsRowDate: { fontSize: 14, fontFamily: "Nunito_500Medium" },
-  recentLogsRowTime: { fontSize: 12, fontFamily: "Nunito_400Regular" },
+  recentLogsRowDate: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.medium },
+  recentLogsRowTime: { fontSize: 12, fontFamily: TYPOGRAPHY.fontFamily.regular },
   recentLogsEmpty: { alignItems: "center", paddingVertical: 16, paddingHorizontal: 8 },
   recentLogsEmptyCta: { marginTop: 8 },
   /** Logged-at line above symptom detail review cards. */
@@ -6558,8 +6774,10 @@ const styles = StyleSheet.create({
   },
   fieldRow: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: SPACING.md,
+    gap: SPACING.md,
   },
   fieldLabel: {
     fontSize: TYPOGRAPHY.fontSize.sm,

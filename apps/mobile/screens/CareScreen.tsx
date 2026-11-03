@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
@@ -35,6 +36,33 @@ import { formatMedicationReminderTime } from "../lib/medicationShared";
 type CareScreenProps = {
   user: SessionUser;
 };
+
+function CareHeroGradient() {
+  const colors = useFlareColors();
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  return (
+    <View
+      pointerEvents="none"
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setSize((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+      }}
+      style={styles.heroWash}
+    >
+      {size.w > 0 ? (
+        <Svg width={size.w} height={size.h}>
+          <Defs>
+            <LinearGradient id="careHeroWash" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={colors.careStart} />
+              <Stop offset="1" stopColor={colors.careEnd} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={size.w} height={size.h} fill="url(#careHeroWash)" />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
 
 function appointmentChips(row: CareCardNext): string[] {
   const date = row.date ? formatUkGreetingDate(row.date) : "";
@@ -159,6 +187,7 @@ export function CareScreen({ user }: CareScreenProps) {
           }
         >
         <Card style={styles.heroCard}>
+          <CareHeroGradient />
           <View style={styles.heroTop}>
             <Text style={[styles.heroLabel, { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
               NEXT VISIT
@@ -289,6 +318,13 @@ const styles = StyleSheet.create({
   heroCard: {
     marginTop: 0,
     padding: SPACING.screen,
+  },
+  heroWash: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   heroTop: {
     flexDirection: "row",

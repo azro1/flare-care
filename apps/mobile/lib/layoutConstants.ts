@@ -1,7 +1,8 @@
 ﻿import { Dimensions, Platform } from "react-native";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 
 /** Horizontal inset for screens, cards, and header controls. */
-export const SCREEN_EDGE_PADDING = 12;
+export const SCREEN_EDGE_PADDING = 16;
 
 /** Padding inside white cards (`trackerCard`, `styles.card`, etc.) — edge of card → content. */
 export const CARD_INNER_PADDING = 14;
@@ -83,26 +84,31 @@ export const TIME_PICKER_MINUTE_INTERVAL = 5;
  * Keep in sync with App.tsx styles — no hard-coded literals at the call site.
  */
 export const TAB_BAR = {
-  /** Outer pill height (icon + label column). */
-  height: 68,
-  /** Outer pill corner radius (s1 tab-bar). */
-  borderRadius: 28,
+  /** Outer bar height (icon + label column). */
+  height: 56,
+  /** Outer corner radius. Slate Sage is 16, not a pill. */
+  borderRadius: RADIUS.button,
   /** Inset from left/right screen edges. */
   insetHorizontal: 16,
-  /** Gap between pill bottom and the safe-area bottom inset. */
-  insetBottom: 26,
+  /** Gap between the bar and the safe-area bottom inset. */
+  insetBottom: 28,
   /** Lucide icon size inside each tab. */
-  iconSize: 22,
+  iconSize: 20,
   /** Tab label font size. */
-  labelFontSize: 11,
-  /** 1px border around the floating pill. */
+  labelFontSize: TYPOGRAPHY.type.nav.fontSize,
+  /** Gap between icon and label. */
+  labelGap: 3,
+  /** 1px border around the floating bar. */
   borderWidth: 1,
+  padTop: 8,
+  padHorizontal: 4,
+  padBottom: 7,
   /** Soft drop shadow (iOS + Android elevation). */
   shadowColor: "#000000",
-  shadowOpacity: 0.45,
-  shadowRadius: 28,
-  shadowOffsetY: 10,
-  elevation: 16,
+  shadowOpacity: 0.25,
+  shadowRadius: 8,
+  shadowOffsetY: 4,
+  elevation: 3,
 } as const;
 
 /** @deprecated Prefer TAB_BAR.height — kept so older imports keep resolving. */
@@ -171,11 +177,14 @@ export const INFORMATIONAL_PAGE_TITLE = {
 } as const;
 
 export const FLARE_FONT_FAMILY = {
-  regular: "Nunito_400Regular",
-  medium: "Nunito_500Medium",
-  semibold: "Fredoka_600SemiBold",
-  bold: "Fredoka_600SemiBold",
-  extrabold: "Fredoka_600SemiBold",
+  regular: TYPOGRAPHY.fontFamily.regular,
+  medium: TYPOGRAPHY.fontFamily.medium,
+  semibold: TYPOGRAPHY.fontFamily.semibold,
+  bold: TYPOGRAPHY.fontFamily.bold,
+  /** Heaviest loaded title weight. Space Grotesk titles stop at 700. */
+  extrabold: TYPOGRAPHY.fontFamily.bold,
+  /** Space Grotesk 700. Greeting and other titles. */
+  greeting: TYPOGRAPHY.fontFamily.greeting,
 } as const;
 
 /** Gap between stacked text lines — list title→subtitle, detail label→value. */
@@ -1216,34 +1225,32 @@ export function greetingPeriodForHour(hour: number): GreetingScenePeriod {
 }
 
 /**
- * Plain greeting card on Today (Gumlemon / Charcoal Ice mockup).
- * No scene art. Content-sized - padding matches option-3 sheet (22/22/24).
- * Mascot peeks over top-right; title keeps reserved right padding so text never touches it.
+ * Plain greeting card on Today.
+ * Content-sized. The flame sits inside the bottom-right corner.
  */
 export const PLAIN_GREETING_CARD = {
-  borderRadius: 26,
+  borderRadius: RADIUS.greeting,
   borderWidth: 1,
-  paddingTop: 22,
-  paddingHorizontal: 22,
-  paddingBottom: 24,
-  marginBottom: 16,
+  paddingTop: 14,
+  paddingHorizontal: 16,
+  paddingBottom: 20,
+  marginBottom: 0,
   dateFontSize: 12,
   dateLetterSpacingRatio: 0.06,
-  dateMarginBottom: 16,
-  greetingFontSize: 25,
-  greetingLineHeight: 30,
+  dateMarginBottom: 10,
+  greetingFontSize: 24,
+  greetingLineHeight: 27,
   greetingLetterSpacingRatio: -0.03,
   greetingMarginBottom: 10,
   lineFontSize: 14,
   lineLineHeight: 20,
-  weatherIconSize: 20,
-  weatherTempFontSize: 15,
-  /** Corner-perch mascot (ember-pose-*) — overhangs top-right of greeting card. */
-  mascotSize: 100,
-  mascotTop: 100,
-  mascotRight: -6,
-  /** Right padding on title/encourage so copy clears the mascot with a visible gap. */
-  titlePaddingRight: 120,
-  /** Extra top padding on wrap so the peeking mascot is not clipped by the scroll. */
+  weatherIconSize: 12,
+  weatherTempFontSize: 11,
+  /** Right of the greeting. Hangs below the card. No glow. */
+  mascotSize: 64,
+  mascotHeight: 73,
+  mascotRight: 10,
+  mascotBottom: -10,
+  mascotOpacity: 0.95,
   wrapPaddingTop: 0,
 } as const;

@@ -1,0 +1,24 @@
+---
+description: Slate Sage is FlareCare's locked palette. Do not swap it.
+alwaysApply: true
+---
+
+# HARD RULE — Slate Sage is the palette
+
+Simon locked this on 2 Nov 2026. **Slate Sage is FlareCare’s palette.** Light and dark.
+
+## Source
+
+- Dark: `SLATE_SAGE` in `apps/mobile/lib/slateSage.ts`
+- Light: `SLATE_SAGE_LIGHT` in the same file
+- Wired through `INK_LEMON_THEME` in `apps/mobile/theme.tsx` (`USE_INK_LEMON` stays `true`)
+
+## Do not
+
+- Replace it with another palette (Indigo, Gumlemon, Lime, Cyan, Hot Pink, Neon Violet, or a new one)
+- Set `USE_INK_LEMON` to `false`
+- Recolour screens with one-off hex that fights these tokens
+
+A small tweak Simon asks for (one colour, one size) is fine. A new theme is not, unless Simon explicitly says to change the palette.
+
+Also recorded in `apps/mobile/DEV_NOTES.md`.

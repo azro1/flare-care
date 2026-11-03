@@ -3,6 +3,9 @@ import type { Theme as NavTheme } from "@react-navigation/native";
 import { DarkTheme as NavDark, DefaultTheme as NavLight } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { AuroraBackground } from "./components/AuroraBackground";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT } from "./lib/slateSage";
 
 const APPEARANCE_STORAGE_KEY = "flarecare.appearance.preference";
 
@@ -157,82 +160,97 @@ export const GUMLEMON_THEME = {
 } as const;
 
 /**
- * Ink Lemon (palette-3). Black, grey + lemon; pink only as a small extra.
- * Set USE_INK_LEMON = false to go back to Gumlemon.
+ * Slate Sage — FlareCare’s locked palette (light + dark).
+ * Colours live in `lib/slateSage.ts`. Do not set USE_INK_LEMON to false.
  */
 export const USE_INK_LEMON = true;
 export const INK_LEMON_THEME = {
   dark: {
-    screen: "#141518",
-    card: "#1F2125",
-    text: "#F2F3F5",
-    textSecondary: "#B6B9C0",
-    muted: "#8E929A",
-    accent: "#FF7A1A",
-    primary: "#FF7A1A",
-    meds: "#FF7A1A",
-    medsFill: "#2A2D33",
-    hydration: "#FFA866",
-    hydrationFill: "#272A30",
-    border: "#2C2F36",
-    tray: "#1F2125",
-    navBar: "rgba(24,26,30,0.88)",
-    onCta: "#FFFFFF",
-    accentTodo: "#FF7A1A",
-    accentKit: "#FFB880",
-    progressTrack: "#2A2D33",
-    progressFill: "#FF7A1A",
-    /** Wave crest stroke on My meds tile (s1). */
-    medsCrest: "#4E535C",
-    /** Wave crest stroke on My hydration tile (s1). */
-    hydrationCrest: "#484D56",
-    /** Stat tile title colour (s1 --tile-label). */
-    tileLabel: "#AEB2BA",
-    /** Stat tile denominator (/N) (s1 --denom). */
-    denom: "#8E929A",
-    /** Glyph on the light-mode active tab pill (s1 --tab-on-accent). */
-    tabOnAccent: "#1A0C00",
-    /** Still-to-do overdue meta (s1 --overdue). */
-    overdue: "#E85A55",
-    /** Idle tab icon + label (s1 --icon-idle). */
-    iconIdle: "#8E929A",
+    screen: SLATE_SAGE.screen,
+    card: SLATE_SAGE.card,
+    greeting: SLATE_SAGE.surfaceRaised,
+    text: SLATE_SAGE.text,
+    textSecondary: SLATE_SAGE.textSecondary,
+    muted: SLATE_SAGE.textTertiary,
+    accent: SLATE_SAGE.accent,
+    primary: SLATE_SAGE.accent,
+    meds: SLATE_SAGE.medsFillTop,
+    medsFill: SLATE_SAGE.medsFillBottom,
+    medsFillTop: SLATE_SAGE.medsFillTop,
+    medsFillBottom: SLATE_SAGE.medsFillBottom,
+    hydration: SLATE_SAGE.hydrationFillTop,
+    hydrationFill: SLATE_SAGE.hydrationFillBottom,
+    hydrationFillTop: SLATE_SAGE.hydrationFillTop,
+    hydrationFillBottom: SLATE_SAGE.hydrationFillBottom,
+    border: SLATE_SAGE.border,
+    tray: SLATE_SAGE.surface,
+    navBar: SLATE_SAGE.navBar,
+    onCta: SLATE_SAGE.onAccent,
+    accentTodo: SLATE_SAGE.accent,
+    accentKit: SLATE_SAGE.success,
+    progressTrack: SLATE_SAGE.progressTrack,
+    progressFill: SLATE_SAGE.accent,
+    success: SLATE_SAGE.success,
+    warning: SLATE_SAGE.warning,
+    error: SLATE_SAGE.error,
+    /** Wave crest on the meds liquid. */
+    medsCrest: SLATE_SAGE.medsFillTop,
+    /** Wave crest on the hydration liquid. */
+    hydrationCrest: SLATE_SAGE.hydrationFillTop,
+    /** Stat tile title colour. */
+    tileLabel: SLATE_SAGE.textSecondary,
+    /** Stat tile denominator (/N). */
+    denom: SLATE_SAGE.textTertiary,
+    /** Glyph on a filled accent control. */
+    tabOnAccent: SLATE_SAGE.onAccent,
+    /** Still-to-do overdue meta. */
+    overdue: SLATE_SAGE.error,
+    /** Idle tab icon + label. */
+    iconIdle: SLATE_SAGE.textTertiary,
   },
   light: {
-    screen: "#F5F5F5",
-    card: "#FFFFFF",
-    text: "#141414",
-    textSecondary: "#4A4A4A",
-    muted: "#7A7A7A",
-    accent: "#F06A0A",
-    primary: "#F06A0A",
-    meds: "#F06A0A",
-    medsFill: "#E8E8E8",
-    hydration: "#C2560A",
-    hydrationFill: "#E8E8E8",
-    border: "#E4E4E4",
-    tray: "#F5F5F5",
-    navBar: "#FFFFFF",
-    onCta: "#FFFFFF",
-    accentTodo: "#F06A0A",
-    accentKit: "#F06A0A",
-    progressTrack: "#E4E4E4",
-    progressFill: "#F06A0A",
-    medsCrest: "#B8B8B8",
-    hydrationCrest: "#B8B8B8",
-    tileLabel: "#6A6A6A",
-    denom: "#8A8A8A",
-    tabOnAccent: "#FFFFFF",
-    overdue: "#D1433F",
-    iconIdle: "#8A8A8A",
+    screen: SLATE_SAGE_LIGHT.screen,
+    card: SLATE_SAGE_LIGHT.card,
+    text: SLATE_SAGE_LIGHT.text,
+    textSecondary: SLATE_SAGE_LIGHT.textSecondary,
+    muted: SLATE_SAGE_LIGHT.muted,
+    accent: SLATE_SAGE_LIGHT.accent,
+    primary: SLATE_SAGE_LIGHT.accent,
+    meds: SLATE_SAGE_LIGHT.medsFillTop,
+    greeting: SLATE_SAGE_LIGHT.greeting,
+    medsFill: SLATE_SAGE_LIGHT.medsFillBottom,
+    medsFillTop: SLATE_SAGE_LIGHT.medsFillTop,
+    medsFillBottom: SLATE_SAGE_LIGHT.medsFillBottom,
+    hydration: SLATE_SAGE_LIGHT.hydrationFillTop,
+    hydrationFill: SLATE_SAGE_LIGHT.hydrationFillBottom,
+    hydrationFillTop: SLATE_SAGE_LIGHT.hydrationFillTop,
+    hydrationFillBottom: SLATE_SAGE_LIGHT.hydrationFillBottom,
+    success: SLATE_SAGE_LIGHT.success,
+    warning: SLATE_SAGE_LIGHT.warning,
+    error: SLATE_SAGE_LIGHT.error,
+    border: SLATE_SAGE_LIGHT.border,
+    tray: SLATE_SAGE_LIGHT.screenMid,
+    navBar: SLATE_SAGE_LIGHT.navBar,
+    onCta: SLATE_SAGE_LIGHT.onCta,
+    accentTodo: SLATE_SAGE_LIGHT.accent,
+    accentKit: SLATE_SAGE_LIGHT.accent,
+    progressTrack: SLATE_SAGE_LIGHT.progressTrack,
+    progressFill: SLATE_SAGE_LIGHT.accent,
+    medsCrest: SLATE_SAGE_LIGHT.medsFillTop,
+    hydrationCrest: SLATE_SAGE_LIGHT.hydrationFillTop,
+    tileLabel: SLATE_SAGE_LIGHT.textSecondary,
+    denom: SLATE_SAGE_LIGHT.muted,
+    tabOnAccent: SLATE_SAGE_LIGHT.onCta,
+    overdue: SLATE_SAGE_LIGHT.error,
+    iconIdle: SLATE_SAGE_LIGHT.muted,
   },
 } as const;
 
-/** Care appointment card. All four stay, even if only one is on screen. */
 export const CARE_CARD_PALETTES = {
   /** Ink Lemon care card - charcoal tray (dark) / lemon wash (light). No brown. */
   inkLemon: {
-    dark: { start: "#141518", end: "#1F2125" },
-    light: { start: "#FFE600", end: "#FFD800" },
+    dark: { start: SLATE_SAGE.surfaceRaised, end: SLATE_SAGE.screen },
+    light: { start: SLATE_SAGE_LIGHT.card, end: SLATE_SAGE_LIGHT.weatherBorder },
   },
   clay: {
     dark: { start: "#8A4B32", end: "#5E2F1F" },
@@ -1043,6 +1061,8 @@ function inkLemonGreetingScenes(isDark: boolean): typeof GREETING_SCENE_PALETTES
 export type FlareColors = {
   isDark: boolean;
   screen: string;
+  /** Opaque screen colour. Splash, boot cover, and stack cards use this so the previous screen does not show through. */
+  screenSolid: string;
   card: string;
   cardBorder: string;
   tray: string;
@@ -1054,6 +1074,14 @@ export type FlareColors = {
   hydration: string;
   medsFill: string;
   hydrationFill: string;
+  /** Top of the meds liquid gradient. */
+  medsFillTop: string;
+  /** Bottom of the meds liquid gradient. */
+  medsFillBottom: string;
+  /** Top of the hydration liquid gradient. */
+  hydrationFillTop: string;
+  /** Bottom of the hydration liquid gradient. */
+  hydrationFillBottom: string;
   heroStart: string;
   heroEnd: string;
   /** Care appointment card gradient (Ink Lemon: charcoal/lemon, never brown). */
@@ -1093,7 +1121,7 @@ export type FlareColors = {
   tabOnAccent: string;
   /** Still-to-do overdue meta. */
   overdue: string;
-  /** Soft card shadow (s1 light soft; dark none). */
+  /** Soft card shadow. Velvet Ember dark: 0 9px 18px rgba(0,0,0,0.35). */
   cardShadow: {
     shadowColor: string;
     shadowOffset: { width: number; height: number };
@@ -1101,6 +1129,18 @@ export type FlareColors = {
     shadowRadius: number;
     elevation: number;
   };
+  /** 0 0 8px coral glow on the progress fill, active nav, and task rail. */
+  accentGlow: {
+    shadowColor: string;
+    shadowOffset: { width: number; height: number };
+    shadowOpacity: number;
+    shadowRadius: number;
+    elevation: number;
+  };
+  /** Soft wash behind the greeting card. Lagoon Peach leaves this clear. */
+  greetingGlow: string;
+  /** Peach glow colour for the greeting flame. */
+  mascotGlow: string;
   /** Floating tab bar shadow (s1). */
   navShadow: {
     shadowColor: string;
@@ -1135,6 +1175,8 @@ export type FlareColors = {
   textSecondary: string;
   textMuted: string;
   danger: string;
+  success: string;
+  warning: string;
   destructiveFill: string;
   inputBg: string;
   inputBorder: string;
@@ -1163,6 +1205,8 @@ export type FlareColors = {
   /** Legacy soft greeting scene palettes (unused on Today plain card). */
   greetingScene: typeof GREETING_SCENE_PALETTES_LIGHT;
   surfaceSubtle: string;
+  /** Circular icon well (lock, fingerprint, avatar). */
+  iconDisc: string;
   surfaceRaised: string;
   reportBg: string;
   reportBorder: string;
@@ -1242,6 +1286,7 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
   return {
     isDark,
     screen: bg.screen,
+    screenSolid: bg.screen,
     card: bg.card,
     cardBorder: bg.border,
     tray: bg.tray,
@@ -1253,6 +1298,14 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     hydration: colors.hydration,
     medsFill: colors.medsFill,
     hydrationFill: colors.hydrationFill,
+    medsFillTop:
+      inkLemonOn && gumTone && "medsFillTop" in gumTone ? gumTone.medsFillTop : colors.medsFill,
+    medsFillBottom:
+      inkLemonOn && gumTone && "medsFillBottom" in gumTone ? gumTone.medsFillBottom : colors.medsFill,
+    hydrationFillTop:
+      inkLemonOn && gumTone && "hydrationFillTop" in gumTone ? gumTone.hydrationFillTop : colors.hydrationFill,
+    hydrationFillBottom:
+      inkLemonOn && gumTone && "hydrationFillBottom" in gumTone ? gumTone.hydrationFillBottom : colors.hydrationFill,
     heroStart: colors.heroStart,
     heroEnd: colors.heroEnd,
     careStart:
@@ -1266,8 +1319,8 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     appointmentIconTile:
       ACTIVE_THEME === "gumlemon" && USE_INK_LEMON
         ? isDark
-          ? "#1F2125"
-          : "#F0F0F0"
+          ? SLATE_SAGE.surfaceRaised
+          : SLATE_SAGE_LIGHT.screenMid
         : ACTIVE_THEME === "gumlemon"
           ? isDark
             ? "rgba(255,144,232,0.22)"
@@ -1282,8 +1335,8 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     summaryIconTile:
       ACTIVE_THEME === "gumlemon" && USE_INK_LEMON
         ? isDark
-          ? "#1F2125"
-          : "#F0F0F0"
+          ? SLATE_SAGE.surfaceRaised
+          : SLATE_SAGE_LIGHT.screenMid
         : ACTIVE_THEME === "gumlemon"
           ? isDark
             ? "rgba(255,144,232,0.22)"
@@ -1316,7 +1369,9 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     text: text.main,
     textSecondary: text.secondary,
     textMuted: text.muted,
-    danger: isDark ? "#F87171" : "#C81E1E",
+    danger: inkLemonOn && gumTone && "error" in gumTone ? gumTone.error : isDark ? "#F87171" : "#C81E1E",
+    success: inkLemonOn && gumTone && "success" in gumTone ? gumTone.success : colors.primary,
+    warning: inkLemonOn && gumTone && "warning" in gumTone ? gumTone.warning : colors.accent,
     destructiveFill: MOBILE_DESTRUCTIVE_FILL,
     inputBg: bg.tray,
     inputBorder: bg.border,
@@ -1355,13 +1410,13 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     appearanceChipInactiveText: isDark ? "#141518" : text.main,
     modalBackdrop: isDark ? "rgba(0,0,0,0.78)" : "rgba(15,23,42,0.48)",
     instructionScrim: isDark ? "rgba(0,0,0,1)" : "rgba(15,23,42,0.30)",
-    listIconTile: inkLemonOn ? (isDark ? "#1F2125" : "#F0F0F0") : bg.tray,
+    listIconTile: inkLemonOn ? (isDark ? SLATE_SAGE.surfaceRaised : SLATE_SAGE_LIGHT.screenMid) : bg.tray,
     listIconGlyph: colors.primary,
     progressTrack: gumTone?.progressTrack ?? bg.border,
     progressFill: gumTone?.progressFill ?? colors.primary,
     accentTodo: gumTone?.accentTodo ?? colors.accent,
     accentKit: gumTone?.accentKit ?? colors.primary,
-    navActive: inkLemonOn ? (isDark ? colors.accent : text.main) : colors.primary,
+    navActive: inkLemonOn ? colors.accent : colors.primary,
     navActiveIcon: inkLemonOn ? colors.accent : colors.primary,
     navInactive: inkLemonOn
       ? ((gumTone as { iconIdle?: string } | null)?.iconIdle ?? "#8A8A8A")
@@ -1396,28 +1451,55 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
         : isDark
           ? "#E85A55"
           : "#D1433F",
-    cardShadow: isDark
-      ? {
-          shadowColor: "#000000",
-          shadowOffset: { width: 0, height: 0 },
-          shadowOpacity: 0,
-          shadowRadius: 0,
-          elevation: 0,
-        }
-      : {
-          shadowColor: "#000000",
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.05,
-          shadowRadius: 20,
-          elevation: 2,
-        },
+    cardShadow:
+      inkLemonOn && isDark
+        ? {
+            shadowColor: "#000000",
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.25,
+            shadowRadius: 8,
+            elevation: 3,
+          }
+        : isDark
+          ? {
+              shadowColor: "#000000",
+              shadowOffset: { width: 0, height: 0 },
+              shadowOpacity: 0,
+              shadowRadius: 0,
+              elevation: 0,
+            }
+          : {
+              shadowColor: "#000000",
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: 0.05,
+              shadowRadius: 20,
+              elevation: 2,
+            },
+    accentGlow:
+      inkLemonOn && isDark
+        ? {
+            shadowColor: SLATE_SAGE.accentGlow,
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0,
+            shadowRadius: 0,
+            elevation: 0,
+          }
+        : {
+            shadowColor: "transparent",
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0,
+            shadowRadius: 0,
+            elevation: 0,
+          },
+    greetingGlow: inkLemonOn && isDark ? SLATE_SAGE.greetingGlow : "transparent",
+    mascotGlow: inkLemonOn && isDark ? SLATE_SAGE.mascotGlow : "transparent",
     navShadow: isDark
       ? {
           shadowColor: "#000000",
-          shadowOffset: { width: 0, height: 12 },
-          shadowOpacity: 0.5,
-          shadowRadius: 32,
-          elevation: 12,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.25,
+          shadowRadius: 8,
+          elevation: 3,
         }
       : {
           shadowColor: "#000000",
@@ -1428,7 +1510,8 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
         },
     greetingScene: ACTIVE_THEME === "gumlemon" && USE_INK_LEMON ? inkLemonGreetingScenes(isDark) : isDark ? GREETING_SCENE_PALETTES_DARK : GREETING_SCENE_PALETTES_LIGHT,
     surfaceSubtle: bg.tray,
-    surfaceRaised: bg.card,
+    iconDisc: inkLemonOn ? (isDark ? SLATE_SAGE.screen : SLATE_SAGE_LIGHT.disc) : bg.tray,
+    surfaceRaised: inkLemonOn && gumTone && "greeting" in gumTone ? gumTone.greeting : bg.card,
     reportBg: bg.tray,
     reportBorder: bg.border,
   };
@@ -1441,7 +1524,7 @@ function navigationTheme(colors: FlareColors, _t: StyleguideTheme): NavTheme {
     colors: {
       ...base.colors,
       primary: colors.primary,
-      background: colors.screen,
+      background: colors.screenSolid,
       card: colors.card,
       text: colors.text,
       border: colors.cardBorder,
@@ -1507,8 +1590,19 @@ export function FlareThemeProvider({ children }: { children: React.ReactNode }) 
     return { colors, tokens, nav, appearancePreference, appearanceHydrated, setAppearancePreference };
   }, [appearancePreference, appearanceHydrated, isDark, setAppearancePreference, tokens]);
 
-  return <FlareThemeCtx.Provider value={value}>{children}</FlareThemeCtx.Provider>;
+  return (
+    <FlareThemeCtx.Provider value={value}>
+      <View style={[styles.themeRoot, { backgroundColor: value.colors.screenSolid }]}>
+        {USE_INK_LEMON && ACTIVE_THEME === "gumlemon" ? <AuroraBackground light={!isDark} /> : null}
+        {children}
+      </View>
+    </FlareThemeCtx.Provider>
+  );
 }
+
+const styles = StyleSheet.create({
+  themeRoot: { flex: 1 },
+});
 
 /** Safe default when used outside provider — light palette; setter is a no-op. */
 export function useFlareTheme(): FlareThemeContextValue {

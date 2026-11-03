@@ -1,11 +1,12 @@
 ﻿import React, { useState, useCallback, useEffect } from "react";
-import { View, StyleSheet, Text, Image, Pressable } from "react-native";
+import { View, StyleSheet, Text, Image } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import { useFlareColors, useFlareTheme } from "../theme";
-import Svg, { Defs, RadialGradient, Stop, Rect } from "react-native-svg";
+import { useFlareColors } from "../theme";
+import { AuroraBackground } from "../components/AuroraBackground";
 import { SlateCardGradient } from "../components/SlateCardGradient";
-import { SPACING, DIMENSIONS, TYPOGRAPHY } from "../designTokens";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT } from "../lib/slateSage";
+import { SPACING, DIMENSIONS, TYPOGRAPHY, RADIUS } from "../designTokens";
 import { FillStatTile, MEDS_CREST_STROKE } from "../components/MidnightLagoonWeekHeatTile";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
@@ -43,7 +44,7 @@ import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { formatUkCheckInDate } from "../lib/formatUkDate";
-import { getGreetingLine, greetingToneForLine, type GreetingTone } from "../lib/greetingLine";
+import { getGreetingLine, greetingToneForLine, peekGreetingLine, type GreetingTone } from "../lib/greetingLine";
 
 const MASCOT_BY_TONE: Record<GreetingTone, number> = {
   tough: require("../assets/mascot/flame-thin-tough.png"),
@@ -51,77 +52,8 @@ const MASCOT_BY_TONE: Record<GreetingTone, number> = {
   good: require("../assets/mascot/flame-thin-good.png"),
   new: require("../assets/mascot/flame-thin-new.png"),
 };
-
-/** TEMP preview: tap the mascot to cycle tough/mixed/good/new. Set MASCOT_TAP_PREVIEW = false to remove. */
-const MASCOT_TAP_PREVIEW = true;
-const MASCOT_TONES: GreetingTone[] = ["tough", "mixed", "good", "new"];
-function MascotTapPreview({ tone }: { tone: GreetingTone }) {
-  const [idx, setIdx] = useState<number | null>(null);
-  const shown = idx === null ? tone : MASCOT_TONES[idx];
-  const box = {
-    position: "absolute" as const,
-    zIndex: 50,
-    elevation: 50,
-    width: PLAIN_GREETING_CARD.mascotSize,
-    height: PLAIN_GREETING_CARD.mascotSize,
-    top: PLAIN_GREETING_CARD.mascotTop,
-    right: PLAIN_GREETING_CARD.mascotRight,
-  };
-  const img = (
-    <Image
-      source={MASCOT_BY_TONE[shown]}
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-      style={{ width: "100%", height: "100%" }}
-      resizeMode="contain"
-    />
-  );
-  if (!MASCOT_TAP_PREVIEW) return <View style={[box, { pointerEvents: "none" }]}>{img}</View>;
-  return (
-    <Pressable
-      style={box}
-      onPress={() => setIdx((i) => ((i === null ? MASCOT_TONES.indexOf(tone) : i) + 1) % MASCOT_TONES.length)}
-    >
-      {img}
-    </Pressable>
-  );
-}
-/** Temporarily hide greeting-card temperature while mascot perches on the corner. */
-const SHOW_GREETING_TEMP = false;
-/** Dark mode: soft ember glow behind the mascot on the greeting card (option B). */
-const SHOW_EMBER_GLOW = false;
-/** Dark-mode ember glow; measures its own size so it fills the whole card. */
-function EmberGlow({ radius }: { radius: number }) {
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  return (
-    <View
-      pointerEvents="none"
-      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, overflow: "hidden" }}
-    >
-      {size.w > 0 ? (
-        <Svg width={size.w} height={size.h}>
-          <Defs>
-            <RadialGradient
-              id="emberGlow"
-              gradientUnits="userSpaceOnUse"
-              cx={size.w * 0.78}
-              cy={size.h * 0.6}
-              rx={size.w * 0.7}
-              ry={size.h * 1.0}
-            >
-              <Stop offset="0" stopColor="#FF7A1A" stopOpacity={0.16} />
-              <Stop offset="0.5" stopColor="#FF7A1A" stopOpacity={0.06} />
-              <Stop offset="1" stopColor="#FF7A1A" stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Rect x={0} y={0} width={size.w} height={size.h} fill="url(#emberGlow)" />
-        </Svg>
-      ) : null}
-    </View>
-  );
-}import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
-import { FlareLucideIcon, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, owmIconIdToLucide } from "../lib/flareLucideIcons";
+import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
+import { FlareLucideIcon, FLARE_FEATURE_LUCIDE, owmIconIdToLucide } from "../lib/flareLucideIcons";
 import {
   FLARE_FONT_FAMILY,
   GREETING_SCENE,
@@ -129,6 +61,8 @@ import {
   greetingPeriodForHour,
   type GreetingScenePeriod,
 } from "../lib/layoutConstants";
+
+const SHOW_GREETING_TEMP = true;
 
 type TodayScreenProps = {
   user: SessionUser;
@@ -170,6 +104,19 @@ function greetingPeriodTitle(period: GreetingScenePeriod): string {
   return "Good night";
 }
 
+type TodayCounts = { day: string; medsTaken: number; medsTotal: number; hydration: number };
+const todayCountsCache = new Map<string, TodayCounts>();
+
+function peekTodayCounts(userId: string): TodayCounts | null {
+  const cached = todayCountsCache.get(userId);
+  if (!cached || cached.day !== todayYmd()) return null;
+  return cached;
+}
+
+function storeTodayCounts(userId: string, counts: Omit<TodayCounts, "day">) {
+  todayCountsCache.set(userId, { day: todayYmd(), ...counts });
+}
+
 function seedStill(userId: string): TodayStillSnapshot | null {
   const today = todayYmd();
   const saved = getTodayStillSnapshot(userId);
@@ -189,20 +136,20 @@ function seedStill(userId: string): TodayStillSnapshot | null {
 export function TodayScreen({ user }: TodayScreenProps) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
-  const isDarkMode = useFlareTheme().appearancePreference === "dark";
   const insets = useSafeAreaInsets();
 
   const userName = (user.displayName ?? "").trim().split(/\s+/)[0] || "there";
   const greetingName = (user.displayName ?? "").trim().split(/\s+/)[0] ?? "";
-  const [medsTaken, setMedsTaken] = useState(0);
-  const [medsTotal, setMedsTotal] = useState(0);
-  const [hydration, setHydration] = useState(0);
+  const cachedCounts = peekTodayCounts(user.id);
+  const [medsTaken, setMedsTaken] = useState(cachedCounts?.medsTaken ?? 0);
+  const [medsTotal, setMedsTotal] = useState(cachedCounts?.medsTotal ?? 0);
+  const [hydration, setHydration] = useState(cachedCounts?.hydration ?? 0);
   const [hydrationTarget, setHydrationTarget] = useState(() => getHydrationTargetSnapshot(user.id));
   const [still, setStill] = useState<TodayStillSnapshot | null>(() => seedStill(user.id));
   const [period, setPeriod] = useState<GreetingScenePeriod>(() =>
     greetingPeriodForHour(new Date().getHours()),
   );
-  const [encourageLine, setEncourageLine] = useState("");
+  const [encourageLine, setEncourageLine] = useState(() => peekGreetingLine(user.id) ?? "");
   const [weather, setWeather] = useState<WeatherMeta | null>(() => getCachedWeather(user.id));
 
   useFocusEffect(
@@ -275,9 +222,17 @@ export function TodayScreen({ user }: TodayScreenProps) {
           if (hydrationRes.error) throw hydrationRes.error;
           const activeMeds = medsListRes.filter((m) => !m.paused && !m.archived);
           const takenSet = new Set((takenMedsRes.data ?? []).map((row) => String(row.medication_id)));
-          setMedsTotal(activeMeds.length);
-          setMedsTaken(activeMeds.filter((item) => takenSet.has(String(item.id))).length);
-          setHydration(hydrationRes.data?.glasses ?? 0);
+          const nextMedsTotal = activeMeds.length;
+          const nextMedsTaken = activeMeds.filter((item) => takenSet.has(String(item.id))).length;
+          const nextHydration = hydrationRes.data?.glasses ?? 0;
+          storeTodayCounts(user.id, {
+            medsTaken: nextMedsTaken,
+            medsTotal: nextMedsTotal,
+            hydration: nextHydration,
+          });
+          setMedsTotal(nextMedsTotal);
+          setMedsTaken(nextMedsTaken);
+          setHydration(nextHydration);
           med = medFromLive(activeMeds, takenSet);
           publish();
         } catch (error) {
@@ -323,15 +278,15 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const stillRowStyle = {
     backgroundColor: colors.card,
     borderColor: colors.cardBorder,
-    borderRadius: 18,
+    borderRadius: RADIUS.taskRow,
     overflow: "hidden",
     borderWidth: 1,
     marginVertical: 0,
-    minHeight: 54,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    minHeight: 44,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     shadowColor: colors.cardShadow.shadowColor,
-    shadowOpacity: colors.cardShadow.shadowOpacity,
+    shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
     shadowRadius: colors.cardShadow.shadowRadius,
     shadowOffset: colors.cardShadow.shadowOffset,
     elevation: colors.cardShadow.elevation,
@@ -339,12 +294,13 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const hydrationRatio = hydrationTarget > 0 ? hydration / hydrationTarget : 0;
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.screen }]}>
+    <View style={[styles.screen, { backgroundColor: colors.screenSolid }]}>
+      <AuroraBackground light={!colors.isDark} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
         ]}
       >
         <View style={styles.menuRow}>
@@ -360,6 +316,18 @@ export function TodayScreen({ user }: TodayScreenProps) {
             },
           ]}
         >
+          {colors.isDark ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.greetingGlow,
+                {
+                  borderRadius: PLAIN_GREETING_CARD.borderRadius,
+                  backgroundColor: colors.greetingGlow,
+                },
+              ]}
+            />
+          ) : null}
           <View
             style={[
               styles.greetingCard,
@@ -379,10 +347,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
               },
             ]}
           >
-            {SHOW_EMBER_GLOW && isDarkMode ? <EmberGlow radius={PLAIN_GREETING_CARD.borderRadius} /> : null}
-            {isDarkMode ? (
-              <SlateCardGradient radius={PLAIN_GREETING_CARD.borderRadius} idKey="greeting" />
-            ) : null}
+            <SlateCardGradient radius={PLAIN_GREETING_CARD.borderRadius} idKey="greeting" variant="greeting" />
             <View
               style={[
                 styles.greetingTopRow,
@@ -393,9 +358,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 style={[
                   styles.greetingDate,
                   {
-                    color: colors.textMuted,
-                    fontFamily: TYPOGRAPHY.fontFamily.regular,
-                    fontSize: TYPOGRAPHY.fontSize.sm,
+                    color: colors.textSecondary,
+                    fontFamily: TYPOGRAPHY.fontFamily.medium,
+                    fontSize: TYPOGRAPHY.type.date.fontSize,
+                    lineHeight: TYPOGRAPHY.type.date.lineHeight,
+                    letterSpacing: TYPOGRAPHY.type.date.letterSpacing,
                   },
                 ]}
                 numberOfLines={1}
@@ -403,20 +370,30 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 {formatUkCheckInDate()}
               </Text>
               {SHOW_GREETING_TEMP && weather?.temp != null ? (
-                <View style={styles.greetingWeather}>
+                <View
+                  style={[
+                    styles.greetingWeather,
+                    {
+                      backgroundColor: colors.isDark ? SLATE_SAGE.weatherBg : SLATE_SAGE_LIGHT.weatherBg,
+                      borderColor: colors.isDark ? SLATE_SAGE.weatherBorder : SLATE_SAGE_LIGHT.weatherBorder,
+                    },
+                  ]}
+                >
                   <FlareLucideIcon
                     icon={owmIconIdToLucide(weather.icon)}
-                    size={TYPOGRAPHY.fontSize.md}
-                    color={colors.textMuted}
-                    strokeWidth={FLARE_LUCIDE_STROKE}
+                    size={PLAIN_GREETING_CARD.weatherIconSize}
+                    color={colors.accent}
+                    strokeWidth={1.8}
                   />
                   <Text
                     style={[
                       styles.greetingTemp,
                       {
-                        color: colors.text,
+                        color: colors.accent,
                         fontFamily: TYPOGRAPHY.fontFamily.medium,
-                        fontSize: TYPOGRAPHY.fontSize.sm,
+                        fontSize: TYPOGRAPHY.type.weather.fontSize,
+                        lineHeight: TYPOGRAPHY.type.weather.lineHeight,
+                        letterSpacing: TYPOGRAPHY.type.weather.letterSpacing,
                       },
                     ]}
                   >
@@ -430,38 +407,52 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 styles.greetingTitle,
                 {
                   color: colors.text,
-                  fontFamily: TYPOGRAPHY.fontFamily.bold,
-                  fontSize: PLAIN_GREETING_CARD.greetingFontSize,
-                  lineHeight: PLAIN_GREETING_CARD.greetingLineHeight,
-                  letterSpacing:
-                    PLAIN_GREETING_CARD.greetingFontSize * PLAIN_GREETING_CARD.greetingLetterSpacingRatio,
+                  fontFamily: TYPOGRAPHY.fontFamily.greeting,
+                  fontSize: TYPOGRAPHY.type.h1.fontSize,
+                  lineHeight: TYPOGRAPHY.type.h1.lineHeight,
+                  letterSpacing: TYPOGRAPHY.type.h1.letterSpacing,
                   marginBottom: PLAIN_GREETING_CARD.greetingMarginBottom,
-                  paddingRight: 0,
+                  maxWidth: "82%",
                 },
               ]}
               numberOfLines={2}
             >
               {greetingName ? `${greetingPeriodTitle(period)}, ${greetingName}` : greetingPeriodTitle(period)}
             </Text>
-            {encourageLine ? (
-              <Text
-                style={[
-                  styles.greetingEncourage,
-                  {
-                    color: colors.textSecondary,
-                    fontFamily: TYPOGRAPHY.fontFamily.regular,
-                    fontSize: PLAIN_GREETING_CARD.lineFontSize,
-                    lineHeight: PLAIN_GREETING_CARD.lineLineHeight,
-                    paddingRight: PLAIN_GREETING_CARD.mascotSize - 10,
-                  },
-                ]}
-                numberOfLines={3}
-              >
-                {encourageLine}
-              </Text>
-            ) : null}
+            <Text
+              style={[
+                styles.greetingEncourage,
+                {
+                  color: colors.textSecondary,
+                  fontFamily: TYPOGRAPHY.fontFamily.regular,
+                  fontSize: TYPOGRAPHY.type.body.fontSize,
+                  lineHeight: TYPOGRAPHY.type.body.lineHeight,
+                  letterSpacing: TYPOGRAPHY.type.body.letterSpacing,
+                  maxWidth: "72%",
+                  minHeight: TYPOGRAPHY.type.body.lineHeight * 2,
+                },
+              ]}
+              numberOfLines={2}
+            >
+              {encourageLine}
+            </Text>
+            <Image
+              pointerEvents="none"
+              source={MASCOT_BY_TONE[greetingToneForLine(encourageLine)]}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              resizeMode="contain"
+              style={{
+                position: "absolute",
+                width: PLAIN_GREETING_CARD.mascotSize,
+                height: PLAIN_GREETING_CARD.mascotHeight,
+                right: PLAIN_GREETING_CARD.mascotRight,
+                bottom: PLAIN_GREETING_CARD.mascotBottom,
+                opacity: PLAIN_GREETING_CARD.mascotOpacity,
+                zIndex: 5,
+              }}
+            />
           </View>
-          <MascotTapPreview tone={greetingToneForLine(encourageLine)} />
         </View>
 
         <View style={styles.statRings}>
@@ -472,6 +463,8 @@ export function TodayScreen({ user }: TodayScreenProps) {
             caption="taken today"
             ratio={medsRatio}
             fill={colors.medsFill}
+            fillTop={colors.medsFillTop}
+            fillBottom={colors.medsFillBottom}
             crest={colors.medsCrest}
             crestWidth={MEDS_CREST_STROKE}
             onPress={() => navigation.navigate("Meds")}
@@ -483,8 +476,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
             caption="cups today"
             ratio={hydrationRatio}
             fill={colors.hydrationFill}
+            fillTop={colors.hydrationFillTop}
+            fillBottom={colors.hydrationFillBottom}
             crest={colors.hydrationCrest}
             crestWidth={MEDS_CREST_STROKE}
+            animateWave
             onPress={() => navigation.navigate("Hydration")}
           />
         </View>
@@ -502,9 +498,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
                     <SectionLabel style={{ marginTop: 0, marginBottom: 0, flex: 1 }}>Still to do</SectionLabel>
                     <Text
                       style={{
-                        color: colors.accentTodo,
-                        fontFamily: TYPOGRAPHY.fontFamily.semibold,
-                        fontSize: TYPOGRAPHY.fontSize.sm,
+                        color: colors.accent,
+                        fontFamily: TYPOGRAPHY.fontFamily.medium,
+                        fontSize: TYPOGRAPHY.type.meta.fontSize,
+                        lineHeight: TYPOGRAPHY.type.meta.lineHeight,
+                        letterSpacing: TYPOGRAPHY.type.meta.letterSpacing,
                       }}
                     >
                       {stillLeft} left today
@@ -514,7 +512,10 @@ export function TodayScreen({ user }: TodayScreenProps) {
                     <View
                       style={[
                         styles.stillProgressTrack,
-                        { backgroundColor: colors.progressTrack },
+                        {
+                          backgroundColor: colors.progressTrack,
+                          borderColor: colors.cardBorder,
+                        },
                       ]}
                     >
                       <View
@@ -522,7 +523,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                           height: "100%",
                           width: `${Math.min(100, Math.max(0, stillProgressRatio * 100))}%`,
                           backgroundColor: colors.progressFill,
-                          borderRadius: 999,
+                          borderRadius: RADIUS.pill,
                         }}
                       />
                     </View>
@@ -536,7 +537,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 <TrayRow
                   plain
                   slate
-                  slateRadius={18}
+                  slateRadius={RADIUS.taskRow}
+                  railColor={colors.accent}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.regular}
+                  valueFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  valueFontSize={TYPOGRAPHY.type.time.fontSize}
                   label={`Take ${stillMed.name}`}
                   value={medicationClockLabel(stillMed.timeOfDay) ?? undefined}
                   valueColor={colors.textMuted}
@@ -548,7 +553,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 <TrayRow
                   plain
                   slate
-                  slateRadius={18}
+                  slateRadius={RADIUS.taskRow}
+                  railColor={colors.accent}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.regular}
+                  valueFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  valueFontSize={TYPOGRAPHY.type.time.fontSize}
                   label={stillMed.count === 1 ? "1 med not taken" : `${stillMed.count} meds not taken`}
                   onPress={() => navigation.navigate("Meds")}
                   style={stillRowStyle}
@@ -558,7 +567,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 <TrayRow
                   plain
                   slate
-                  slateRadius={18}
+                  slateRadius={RADIUS.taskRow}
+                  railColor={colors.accent}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.regular}
+                  valueFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  valueFontSize={TYPOGRAPHY.type.time.fontSize}
                   label={stillSupply.name}
                   value={stillSupply.label}
                   valueColor={stillSupply.status === "overdue" ? colors.overdue : colors.textMuted}
@@ -575,7 +588,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 <TrayRow
                   plain
                   slate
-                  slateRadius={18}
+                  slateRadius={RADIUS.taskRow}
+                  railColor={colors.accent}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.regular}
+                  valueFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  valueFontSize={TYPOGRAPHY.type.time.fontSize}
                   label={stillVisit.type?.trim() || "Appointment"}
                   value={visitValue(stillVisit)}
                   valueColor={colors.textMuted}
@@ -605,9 +622,12 @@ const styles = StyleSheet.create({
     position: "relative",
     overflow: "visible",
   },
-  greetingMascot: { pointerEvents: "none",
+  greetingGlow: {
     position: "absolute",
-    zIndex: 5,
+    left: SPACING.md,
+    right: SPACING.md,
+    top: SPACING.lg,
+    bottom: SPACING.xs,
   },
   greetingCard: {
     justifyContent: "flex-start",
@@ -627,6 +647,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.xs,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
   },
   greetingTemp: {},
   greetingTitle: {},
@@ -635,7 +659,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "stretch",
     gap: DIMENSIONS.statTileGap,
-    marginBottom: SPACING.screen,
+    marginTop: DIMENSIONS.todayMetricsGap,
+    marginBottom: DIMENSIONS.todayStillGap,
   },
   stillHeaderRow: {
     flexDirection: "row",
@@ -643,12 +668,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: SPACING.sm,
     gap: SPACING.sm,
+    paddingHorizontal: 2,
   },
   stillProgressTrack: {
-    height: 7,
-    borderRadius: 999,
+    height: DIMENSIONS.stillProgressHeight,
+    borderRadius: RADIUS.pill,
     overflow: "hidden",
-    marginBottom: SPACING.lg,
+    marginBottom: 10,
+    borderWidth: 1,
   },
   stillList: {
     gap: SPACING.sm,

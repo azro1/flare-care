@@ -10,6 +10,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { FLARE_FONT_FAMILY } from "../lib/layoutConstants";
 import { MOBILE_BRAND_PRIMARY } from "../theme";
 
 const LIGHT_OPTIONS_PANEL = "#F2F2F7";
@@ -168,17 +169,17 @@ const styles = StyleSheet.create({
   },
   actionLabel: {
     fontSize: 17,
-    fontFamily: "Onest_400Regular",
+    fontFamily: FLARE_FONT_FAMILY.regular,
     textAlign: "center",
   },
   cancelLabel: {
     fontSize: 17,
-    fontFamily: "Onest_400Regular",
+    fontFamily: FLARE_FONT_FAMILY.regular,
     textAlign: "center",
   },
   lightBrandCancelLabel: {
     fontSize: 17,
-    fontFamily: "Onest_400Regular",
+    fontFamily: FLARE_FONT_FAMILY.regular,
     textAlign: "center",
     color: BRAND_CANCEL_TEXT,
   },

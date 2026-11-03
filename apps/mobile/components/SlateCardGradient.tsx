@@ -2,14 +2,26 @@
 import { View } from "react-native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import { useFlareTheme } from "../theme";
+import { SLATE_SAGE } from "../lib/slateSage";
 
-/** Dark option C (deep slate): vertical card gradient #24262B -> #1F2125 + faint top highlight. Dark mode only. */
+/** Slate Sage cards. Dark mode only. Hero is 160°, other cards are 180°. */
 export const SHOW_SLATE_CARD_GRADIENT = true;
 
-export function SlateCardGradient({ radius, idKey }: { radius: number; idKey: string }) {
+export function SlateCardGradient({
+  radius,
+  idKey,
+  variant = "card",
+}: {
+  radius: number;
+  idKey: string;
+  variant?: "card" | "greeting";
+}) {
   const isDark = useFlareTheme().appearancePreference === "dark";
   const [size, setSize] = useState({ w: 0, h: 0 });
   if (!SHOW_SLATE_CARD_GRADIENT || !isDark) return null;
+  const greeting = variant === "greeting";
+  const glassTop = greeting ? SLATE_SAGE.greetingGlassTop : SLATE_SAGE.cardGlassTop;
+  const glassBottom = greeting ? SLATE_SAGE.greetingGlassBottom : SLATE_SAGE.cardGlassBottom;
   return (
     <View
       pointerEvents="none"
@@ -19,13 +31,19 @@ export function SlateCardGradient({ radius, idKey }: { radius: number; idKey: st
       {size.w > 0 ? (
         <Svg width={size.w} height={size.h}>
           <Defs>
-            <LinearGradient id={`slate-${idKey}`} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#24262B" />
-              <Stop offset="1" stopColor="#1F2125" />
+            <LinearGradient
+              id={`slate-${idKey}`}
+              x1="0"
+              y1="0"
+              x2={greeting ? "0.34" : "0"}
+              y2="1"
+            >
+              <Stop offset="0" stopColor={glassTop} />
+              <Stop offset="1" stopColor={glassBottom} />
             </LinearGradient>
           </Defs>
           <Rect x={0} y={0} width={size.w} height={size.h} fill={`url(#slate-${idKey})`} />
-          <Rect x={radius / 2} y={0} width={Math.max(0, size.w - radius)} height={1} fill="rgba(255,255,255,0.045)" />
+          <Rect x={0} y={0} width={size.w} height={1} fill={SLATE_SAGE.insetHairline} />
         </Svg>
       ) : null}
     </View>

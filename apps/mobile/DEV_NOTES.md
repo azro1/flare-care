@@ -77,6 +77,18 @@ Also see `docs/play-store-requirements.md`, `docs/legal-checklist.md`, `docs/leg
 
 ---
 
+## HARD RULE — Slate Sage is the palette
+
+Simon locked this on 2 Nov 2026. **Slate Sage is FlareCare’s palette** for light and dark. Do not swap it for another theme.
+
+- Dark tokens: `SLATE_SAGE` in `lib/slateSage.ts`
+- Light tokens: `SLATE_SAGE_LIGHT` in the same file
+- Applied through `INK_LEMON_THEME` in `theme.tsx`. Leave `USE_INK_LEMON` **true**.
+
+Do not set `USE_INK_LEMON` to `false`, and do not replace these colours with Indigo, Gumlemon, Lime, Cyan, Hot Pink, Neon Violet, or a new experiment. A small tweak Simon asks for is fine. A new palette is not, unless he explicitly says to change it.
+
+---
+
 ## HARD RULE — no hardcoding (if it can be avoided)
 
 **Do not hardcode values that already have (or should have) a shared token / constant / helper.**
