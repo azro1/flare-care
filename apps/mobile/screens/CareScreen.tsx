@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
 import { FLARE_FONT_SIZE, NEXT_VISIT } from "../lib/layoutConstants";
@@ -36,33 +36,6 @@ import { formatMedicationReminderTime } from "../lib/medicationShared";
 type CareScreenProps = {
   user: SessionUser;
 };
-
-function CareHeroGradient() {
-  const colors = useFlareColors();
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  return (
-    <View
-      pointerEvents="none"
-      onLayout={(event) => {
-        const { width, height } = event.nativeEvent.layout;
-        setSize((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
-      }}
-      style={styles.heroWash}
-    >
-      {size.w > 0 ? (
-        <Svg width={size.w} height={size.h}>
-          <Defs>
-            <LinearGradient id="careHeroWash" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={colors.careStart} />
-              <Stop offset="1" stopColor={colors.careEnd} />
-            </LinearGradient>
-          </Defs>
-          <Rect x={0} y={0} width={size.w} height={size.h} fill="url(#careHeroWash)" />
-        </Svg>
-      ) : null}
-    </View>
-  );
-}
 
 function appointmentChips(row: CareCardNext): string[] {
   const date = row.date ? formatUkGreetingDate(row.date) : "";
@@ -172,7 +145,7 @@ export function CareScreen({ user }: CareScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
         ]}
       >
         <View style={styles.menuRow}>
@@ -186,8 +159,10 @@ export function CareScreen({ user }: CareScreenProps) {
               : undefined
           }
         >
-        <Card style={styles.heroCard}>
-          <CareHeroGradient />
+        <Card
+          flat
+          style={[styles.heroCard, colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null]}
+        >
           <View style={styles.heroTop}>
             <Text style={[styles.heroLabel, { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
               NEXT VISIT
@@ -222,11 +197,13 @@ export function CareScreen({ user }: CareScreenProps) {
                   style={[
                     styles.heroButton,
                     colors.raised.shadow,
-                    {
-                      backgroundColor: colors.raised.onCard.bg,
-                      borderColor: colors.raised.onCard.border,
-                      borderWidth: 1,
-                    },
+                    colors.isDark
+                      ? { backgroundColor: "#151B1E", borderColor: "#151B1E", borderWidth: 1 }
+                      : {
+                          backgroundColor: colors.raised.onCard.bg,
+                          borderColor: colors.raised.onCard.border,
+                          borderWidth: 1,
+                        },
                   ]}
                 >
                   <Text style={[styles.heroButtonText, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
@@ -241,19 +218,36 @@ export function CareScreen({ user }: CareScreenProps) {
 
         <SectionLabel>My Meds</SectionLabel>
 
-        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+        <Card
+          noPadding
+          flat={colors.isDark}
+          style={{
+            paddingVertical: SPACING.sm,
+            paddingHorizontal: SPACING.md,
+            ...(colors.isDark ? { backgroundColor: SLATE_SAGE.trayCard } : null),
+          }}
+        >
           <TrayRow
             bareIcon
             icon={FLARE_FEATURE_LUCIDE.meds}
             label="My Meds"
             showChevron
+            style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}
             onPress={() => navigation.navigate("Meds")}
           />
         </Card>
 
         <SectionLabel>Clinic</SectionLabel>
 
-        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+        <Card
+          noPadding
+          flat={colors.isDark}
+          style={{
+            paddingVertical: SPACING.sm,
+            paddingHorizontal: SPACING.md,
+            ...(colors.isDark ? { backgroundColor: SLATE_SAGE.trayCard } : null),
+          }}
+        >
           <TrayRow
             bareIcon
             icon={FLARE_CHROME_LUCIDE.calendar}
@@ -270,6 +264,7 @@ export function CareScreen({ user }: CareScreenProps) {
                 : " "
             }
             showChevron
+            style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}
             onPress={() => navigation.navigate("Appointments", { tab: "appointments" })}
           />
           <TrayRow
@@ -278,19 +273,29 @@ export function CareScreen({ user }: CareScreenProps) {
             label="Reports"
             sublabel="Share or email"
             showChevron
+            style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}
             onPress={() => navigation.navigate("Reports")}
           />
         </Card>
 
         <SectionLabel>Supplies</SectionLabel>
 
-        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+        <Card
+          noPadding
+          flat={colors.isDark}
+          style={{
+            paddingVertical: SPACING.sm,
+            paddingHorizontal: SPACING.md,
+            ...(colors.isDark ? { backgroundColor: SLATE_SAGE.trayCard } : null),
+          }}
+        >
           <TrayRow
             bareIcon
             icon={FLARE_FEATURE_LUCIDE.supplies}
             label="Supplies"
             sublabel={suppliesReady ? supplyCareStatusLabel(suppliesSummary) : " "}
             showChevron
+            style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}
             onPress={openSupplies}
           />
         </Card>
@@ -318,13 +323,6 @@ const styles = StyleSheet.create({
   heroCard: {
     marginTop: 0,
     padding: SPACING.screen,
-  },
-  heroWash: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
   },
   heroTop: {
     flexDirection: "row",

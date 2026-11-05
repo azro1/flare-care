@@ -2,41 +2,53 @@
  * FlareCare’s locked palette. Dark Slate Sage, measured from the Poco mock.
  * Do not replace this file with another theme unless Simon asks.
  */
+
+/** One hint for both modes. Buttons, bars, links, nav, and every other accent read this. */
+export const SLATE_SAGE_HINT = "#B5521B";
+/** Label and icon on a filled hint. */
+export const SLATE_SAGE_ON_HINT = "#FFFFFF";
+
 export const SLATE_SAGE = {
-  bg: "#0C1012",
-  bgMid: "#12181A",
+  bg: "#0E1214",
+  bgMid: "#141A1C",
   bgDeep: "#0A0E10",
-  screen: "#0C1012",
-  surface: "#161C1E",
-  surfaceRaised: "#1C2426",
-  card: "#181E20",
-  greetingGlassTop: "#1C2426",
-  greetingGlassBottom: "#161C1E",
-  cardGlassTop: "#181E20",
-  cardGlassBottom: "#161C1E",
-  border: "rgba(160,180,170,0.14)",
-  text: "#EEF3F1",
-  textSecondary: "#9AADA6",
-  textTertiary: "#6A7C76",
-  accent: "#8FBF9A",
-  onAccent: "#0C1012",
+  screen: "#0E1214",
+  surface: "#1A2226",
+  surfaceRaised: "#242C30",
+  trayRow: "#242C30",
+  /** Dark fill for the Profile and Care cards that hold the inner rows. */
+  trayCard: "#141A1D",
+  iconDisc: "#242C30",
+  card: "#1E262A",
+  greetingGlassTop: "#242C30",
+  greetingGlassBottom: "#1A2226",
+  cardGlassTop: "#1E262A",
+  cardGlassBottom: "#1A2226",
+  border: "rgba(160,180,170,0.16)",
+  text: "#EEF2F0",
+  textSecondary: "#9AA8A2",
+  textTertiary: "#6A7872",
+  accent: SLATE_SAGE_HINT,
+  onAccent: SLATE_SAGE_ON_HINT,
   medsFillTop: "#6A9070",
   medsFillBottom: "#243028",
   hydrationFillTop: "#5A9088",
   hydrationFillBottom: "#1C3030",
-  success: "#8FBF9A",
-  warning: "#8FBF9A",
-  error: "#D1433F",
-  navBar: "#12181A",
-  progressTrack: "#1A2224",
-  weatherBg: "rgba(143,191,154,0.08)",
-  weatherBorder: "rgba(143,191,154,0.18)",
+  success: SLATE_SAGE_HINT,
+  warning: SLATE_SAGE_HINT,
+  error: "#C47878",
+  navBar: "#141A1C",
+  progressTrack: "#1C2428",
+  weatherBg: "rgba(181,82,27,0.08)",
+  weatherBorder: "rgba(181,82,27,0.18)",
   insetHairline: "rgba(255,255,255,0.04)",
   waveOpacity: 0.55,
   captionOpacity: 0.9,
   greetingGlow: "transparent",
   accentGlow: "transparent",
   mascotGlow: "transparent",
+  /** Near-white mint well behind Meds/Hydration icons in dark Soft Well. */
+  iconWell: "#FAFBFA",
 } as const;
 
 /** Light Slate Sage, sampled from the light Poco screenshot. Locked with the dark palette. */
@@ -49,7 +61,7 @@ export const SLATE_SAGE_LIGHT = {
   text: "#0C1612",
   textSecondary: "#40504A",
   muted: "#5A6360",
-  accent: "#2F7A4A",
+  accent: SLATE_SAGE_HINT,
   medsFillTop: "#AFD0B9",
   medsFillBottom: "#E0EEE5",
   hydrationFillTop: "#A8CCC8",
@@ -59,10 +71,10 @@ export const SLATE_SAGE_LIGHT = {
   progressTrack: "#DDE5E1",
   weatherBg: "#EAF1ED",
   weatherBorder: "#D5E5DC",
-  success: "#2F7A4A",
+  success: SLATE_SAGE_HINT,
   warning: "#C47D2E",
   error: "#D1433F",
-  onCta: "#FFFFFF",
+  onCta: SLATE_SAGE_ON_HINT,
   /** Icon circles. Dark matches the page. Light is a clearer sage so the disc reads on the page and on white cards. */
   disc: "#C9D6CF",
 } as const;

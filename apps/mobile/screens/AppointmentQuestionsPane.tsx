@@ -16,7 +16,6 @@ import { useLogListSelection } from "../lib/useLogListSelection";
 import {
   fetchAppointmentsForUser,
   findNextUpcomingAppointment,
-  getAppointmentDateTime,
   splitAppointmentsByTab,
   type AppointmentRow,
 } from "../lib/appointmentShared";
@@ -326,29 +325,27 @@ export function AppointmentQuestionsPane({
 
   const listInitialLoad = loading && appointments.length === 0;
   const showListLoading = useDeferredListLoading(listInitialLoad);
-  const listEmpty = !loading && appointments.length === 0 && rows.length === 0;
-  const visitChoices = useMemo(() => {
-    const { upcoming, past } = splitAppointmentsByTab(appointments);
-    return [...upcoming, ...past].map((row) => ({
-      id: row.id,
-      label: visitChoiceLabel(row),
-    }));
-  }, [appointments]);
-  const questionGroups = useMemo(() => {
-    const { upcoming, past } = splitAppointmentsByTab(appointments);
-    const pastWithQuestions = past.filter((row) =>
-      rows.some((question) => question.appointment_id != null && Number(question.appointment_id) === row.id),
-    );
-    const ordered = [...upcoming].sort(
-      (a, b) => (getAppointmentDateTime(a)?.getTime() ?? 0) - (getAppointmentDateTime(b)?.getTime() ?? 0),
-    );
-    return [...ordered, ...pastWithQuestions].map((row) => ({
-      id: row.id,
-      title: visitChoiceLabel(row),
-      questions: rows.filter((question) => question.appointment_id != null && Number(question.appointment_id) === row.id),
-    }));
-  }, [appointments, rows]);
+  const upcomingAppointments = useMemo(
+    () => splitAppointmentsByTab(appointments).upcoming,
+    [appointments],
+  );
+  const visitChoices = useMemo(
+    () => upcomingAppointments.map((row) => ({ id: row.id, label: visitChoiceLabel(row) })),
+    [upcomingAppointments],
+  );
+  const questionGroups = useMemo(
+    () =>
+      upcomingAppointments.map((row) => ({
+        id: row.id,
+        title: visitChoiceLabel(row),
+        questions: rows.filter(
+          (question) => question.appointment_id != null && Number(question.appointment_id) === row.id,
+        ),
+      })),
+    [upcomingAppointments, rows],
+  );
   const looseQuestions = rows.filter((row) => row.appointment_id == null);
+  const listEmpty = !loading && upcomingAppointments.length === 0 && looseQuestions.length === 0;
 
   return (
     <>

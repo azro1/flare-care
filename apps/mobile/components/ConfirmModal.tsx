@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: 14,
-    borderWidth: 1,
+    borderWidth: 0,
     paddingHorizontal: 24,
     paddingTop: 24,
     paddingBottom: 24,
@@ -95,7 +95,20 @@ export function ConfirmModal({
             onPress={onCancel}
             style={[StyleSheet.absoluteFillObject, { backgroundColor: c.modalBackdrop }]}
           />
-          <View style={[styles.card, { backgroundColor: c.card, borderColor: c.cardBorder }]}>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: c.card,
+                borderColor: c.cardBorder,
+                shadowColor: c.cardShadow.shadowColor,
+                shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+                shadowRadius: c.cardShadow.shadowRadius,
+                shadowOffset: c.cardShadow.shadowOffset,
+                elevation: c.cardShadow.elevation,
+              },
+            ]}
+          >
             <Text style={[styles.title, { color: c.text }]}>{title}</Text>
             {message ? (
               typeof message === "string" ? (

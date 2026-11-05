@@ -1,8 +1,8 @@
 ﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { logHistoryCardStyles } from "./LogHistoryList";
-import { SlateCardGradient } from "./SlateCardGradient";
 import { dismissHubTip, getCachedHubTipDismissed, isHubTipDismissed } from "../lib/hubTipDismiss";
 import { FLARE_CAPTION_HINT, FLARE_FONT_FAMILY } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
@@ -36,9 +36,22 @@ export function HubTipCard({ tipId, message }: { tipId: string; message: string 
   if (!visible) return null;
 
   return (
-    <View style={[logHistoryCardStyles.trackerCard, styles.card, { backgroundColor: c.card, overflow: "hidden" }]}>
-      <SlateCardGradient radius={14} idKey="hub-tip" />
-      <View style={[styles.tray, { backgroundColor: c.surfaceSubtle }]}>
+    <View
+      style={[
+        logHistoryCardStyles.trackerCard,
+        styles.card,
+        {
+          backgroundColor: c.isDark ? SLATE_SAGE.trayCard : c.card,
+          overflow: "hidden",
+          shadowColor: c.cardShadow.shadowColor,
+          shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+          shadowRadius: c.cardShadow.shadowRadius,
+          shadowOffset: c.cardShadow.shadowOffset,
+          elevation: c.cardShadow.elevation,
+        },
+      ]}
+    >
+      <View style={[styles.tray, { backgroundColor: c.surfaceSubtle, zIndex: 1 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dismiss tip"

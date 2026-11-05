@@ -18,7 +18,6 @@ import {
 import { SAVED_TRACK_HISTORY_MESSAGE, showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { Card } from "../components/MidnightLagoonCard";
-import { HeroCard } from "../components/MidnightLagoonHeroCard";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { OptionChip } from "../components/OptionChip";
@@ -150,22 +149,6 @@ function ReviewFieldRows({ fields }: { fields: WizardReviewField[] }) {
         </View>
       ))}
     </>
-  );
-}
-
-function ReviewHeroChip({ label, value }: { label: string; value: string }) {
-  const c = useFlareColors();
-  return (
-    <View
-      style={[
-        styles.heroChip,
-        c.raised.shadow,
-        { backgroundColor: c.raised.onHero.bg, borderColor: c.raised.onHero.border, borderWidth: 1 },
-      ]}
-    >
-      <Text style={[styles.heroChipText, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label} </Text>
-      <Text style={[styles.heroChipText, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{value}</Text>
-    </View>
   );
 }
 
@@ -1170,35 +1153,6 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
               Check everything looks right before saving.
             </Text>
 
-            <HeroCard style={styles.reviewHero}>
-              <Text style={[styles.heroLabel, { fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>THIS FLARE</Text>
-              <Text style={[styles.heroTitle, { fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
-                {form.symptomStartDate ? `Started ${formatUkDate(form.symptomStartDate)}` : "Symptom Log"}
-                {form.isOngoing ? ", still ongoing" : ""}
-              </Text>
-              {form.isOngoing && form.symptomStartDate ? (
-                <Text style={[styles.heroDuration, { fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {Math.ceil((new Date().getTime() - parseYmd(form.symptomStartDate).getTime()) / (1000 * 60 * 60 * 24))} days so far
-                </Text>
-              ) : null}
-              {form.severity || form.stress_level ? (
-                <View style={styles.heroChips}>
-                  {form.severity ? (
-                    <ReviewHeroChip
-                      label="Severity"
-                      value={SEVERITY_WORD_OPTIONS.find((o) => String(o.value) === form.severity)?.label || form.severity}
-                    />
-                  ) : null}
-                  {form.stress_level ? (
-                    <ReviewHeroChip
-                      label="Stress"
-                      value={STRESS_WORD_OPTIONS.find((o) => String(o.value) === form.stress_level)?.label || form.stress_level}
-                    />
-                  ) : null}
-                </View>
-              ) : null}
-            </HeroCard>
-
             <ReviewSectionCard title={SYMPTOM_WIZARD_SECTION_LABELS.duration} onEdit={() => openReviewEdit("duration")}>
               <ReviewFieldRows fields={reviewDurationFields} />
             </ReviewSectionCard>
@@ -1299,6 +1253,7 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xl,
   },
   scrollContentReview: {
+    paddingTop: 0,
     paddingBottom: SPACING.lg * 2,
   },
   progressWrap: {
@@ -1458,8 +1413,10 @@ const styles = StyleSheet.create({
   },
   reviewPageTitle: {
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
-    lineHeight: 30,
+    lineHeight: 28,
+    marginTop: 0,
     marginBottom: SPACING.xs,
+    includeFontPadding: false,
   },
   reviewPageSubtitle: {
     fontSize: TYPOGRAPHY.fontSize.md,

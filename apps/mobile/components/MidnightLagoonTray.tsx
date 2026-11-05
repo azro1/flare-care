@@ -1,5 +1,6 @@
 ﻿import React from "react";
 import { View, Text, Pressable, StyleSheet, ViewStyle, TextStyle } from "react-native";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SlateCardGradient } from "./SlateCardGradient";
 import { SPACING, RADIUS, TYPOGRAPHY, DIMENSIONS, OPACITY } from "../designTokens";
@@ -61,7 +62,7 @@ type TrayRowProps = {
   railColor?: string;
   /** Title face. Still-to-do uses DM Sans. */
   labelFontFamily?: string;
-  /** Trailing value face. Still-to-do time uses Space Grotesk 500. */
+  /** Trailing value face. Still-to-do time uses the text font. */
   valueFontFamily?: string;
   valueFontSize?: number;
   style?: ViewStyle;
@@ -96,8 +97,14 @@ export function TrayRow({
   const colors = useFlareColors();
 
   const content = (
-    <View style={[styles.trayRow, { backgroundColor: plain ? "transparent" : colors.tray }, style]}>
-      {!plain || slate ? (
+    <View
+      style={[
+        styles.trayRow,
+        { backgroundColor: plain ? "transparent" : colors.isDark ? SLATE_SAGE.trayRow : colors.tray },
+        style,
+      ]}
+    >
+      {slate ? (
         <SlateCardGradient radius={slateRadius ?? RADIUS.tray} idKey={String(label)} />
       ) : null}
       {railColor ? (

@@ -14,13 +14,46 @@ type SegmentedTabsProps = {
   onChange: (value: string) => void;
   /** Selected tab uses the button green. Fluid output only. */
   activePrimary?: boolean;
+  /** Lift the track off the screen. Appointments hub only, for now. */
+  shadow?: boolean;
+  /** Appointments hub has no stroke. Other tracks keep the 1px border. */
+  border?: boolean;
+  /** Space between the track edge and the buttons. Defaults to the tight inset. */
+  trackPadding?: number;
 };
 
-export function SegmentedTabs({ tabs, activeValue, onChange, activePrimary = false }: SegmentedTabsProps) {
+export function SegmentedTabs({
+  tabs,
+  activeValue,
+  onChange,
+  activePrimary = false,
+  shadow = false,
+  border = true,
+  trackPadding = SPACING.xs,
+}: SegmentedTabsProps) {
   const colors = useFlareColors();
 
   return (
-    <View style={[styles.track, { backgroundColor: colors.card, borderColor: colors.cardBorder, borderWidth: 1 }]}>
+    <View
+      style={[
+        styles.track,
+        { padding: trackPadding },
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.cardBorder,
+          borderWidth: border ? 1 : 0,
+        },
+        shadow
+          ? {
+              shadowColor: colors.cardShadow.shadowColor,
+              shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
+              shadowRadius: colors.cardShadow.shadowRadius,
+              shadowOffset: colors.cardShadow.shadowOffset,
+              elevation: colors.cardShadow.elevation,
+            }
+          : null,
+      ]}
+    >
       {tabs.map((tab) => {
         const isActive = tab.value === activeValue;
         const useButtonGreen = activePrimary && isActive;

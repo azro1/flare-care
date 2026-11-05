@@ -181,9 +181,7 @@ export const FLARE_FONT_FAMILY = {
   medium: TYPOGRAPHY.fontFamily.medium,
   semibold: TYPOGRAPHY.fontFamily.semibold,
   bold: TYPOGRAPHY.fontFamily.bold,
-  /** Heaviest loaded title weight. Space Grotesk titles stop at 700. */
   extrabold: TYPOGRAPHY.fontFamily.bold,
-  /** Space Grotesk 700. Greeting and other titles. */
   greeting: TYPOGRAPHY.fontFamily.greeting,
 } as const;
 
@@ -1230,14 +1228,14 @@ export function greetingPeriodForHour(hour: number): GreetingScenePeriod {
  */
 export const PLAIN_GREETING_CARD = {
   borderRadius: RADIUS.greeting,
-  borderWidth: 1,
-  paddingTop: 14,
+  borderWidth: 0,
+  paddingTop: 24,
   paddingHorizontal: 16,
-  paddingBottom: 20,
+  paddingBottom: 32,
   marginBottom: 0,
   dateFontSize: 12,
   dateLetterSpacingRatio: 0.06,
-  dateMarginBottom: 10,
+  dateMarginBottom: 4,
   greetingFontSize: 24,
   greetingLineHeight: 27,
   greetingLetterSpacingRatio: -0.03,
@@ -1246,11 +1244,13 @@ export const PLAIN_GREETING_CARD = {
   lineLineHeight: 20,
   weatherIconSize: 12,
   weatherTempFontSize: 11,
-  /** Right of the greeting. Hangs below the card. No glow. */
+  /** Original top inset, before the date moved down. */
+  weatherTop: 14,
+  /** Right of the greeting. The card clips the base. No glow. */
   mascotSize: 64,
   mascotHeight: 73,
-  mascotRight: 10,
-  mascotBottom: -10,
+  mascotRight: 13,
+  mascotBottom: -11,
   mascotOpacity: 0.95,
   wrapPaddingTop: 0,
 } as const;

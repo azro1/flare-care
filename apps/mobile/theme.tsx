@@ -183,7 +183,7 @@ export const INK_LEMON_THEME = {
     hydrationFillTop: SLATE_SAGE.hydrationFillTop,
     hydrationFillBottom: SLATE_SAGE.hydrationFillBottom,
     border: SLATE_SAGE.border,
-    tray: SLATE_SAGE.surface,
+    tray: SLATE_SAGE.screen,
     navBar: SLATE_SAGE.navBar,
     onCta: SLATE_SAGE.onAccent,
     accentTodo: SLATE_SAGE.accent,
@@ -205,8 +205,10 @@ export const INK_LEMON_THEME = {
     tabOnAccent: SLATE_SAGE.onAccent,
     /** Still-to-do overdue meta. */
     overdue: SLATE_SAGE.error,
-    /** Idle tab icon + label. */
-    iconIdle: SLATE_SAGE.textTertiary,
+    /** Idle tab icon + label. Lighter than the bar grey so it reads on trayRow. */
+    iconIdle: SLATE_SAGE.textSecondary,
+    /** Near-white plate behind Meds/Hydration icons. Dark only. */
+    iconWell: SLATE_SAGE.iconWell,
   },
   light: {
     screen: SLATE_SAGE_LIGHT.screen,
@@ -1207,6 +1209,8 @@ export type FlareColors = {
   surfaceSubtle: string;
   /** Circular icon well (lock, fingerprint, avatar). */
   iconDisc: string;
+  /** Near-white plate behind Today tile icons. Dark Soft Well only. */
+  iconWell: string;
   surfaceRaised: string;
   reportBg: string;
   reportBorder: string;
@@ -1511,6 +1515,7 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     greetingScene: ACTIVE_THEME === "gumlemon" && USE_INK_LEMON ? inkLemonGreetingScenes(isDark) : isDark ? GREETING_SCENE_PALETTES_DARK : GREETING_SCENE_PALETTES_LIGHT,
     surfaceSubtle: bg.tray,
     iconDisc: inkLemonOn ? (isDark ? SLATE_SAGE.screen : SLATE_SAGE_LIGHT.disc) : bg.tray,
+    iconWell: inkLemonOn && isDark ? SLATE_SAGE.iconWell : "transparent",
     surfaceRaised: inkLemonOn && gumTone && "greeting" in gumTone ? gumTone.greeting : bg.card,
     reportBg: bg.tray,
     reportBorder: bg.border,

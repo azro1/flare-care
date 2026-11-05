@@ -20,6 +20,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScrollView } from "../lib/scrollViews";
 import { Card } from "../components/MidnightLagoonCard";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { FLARE_FONT_SIZE, MY_IBD_CARD, bottomTabBarScrollInset } from "../lib/layoutConstants";
@@ -45,6 +46,10 @@ type Props = {
 type EditableKey = "condition" | "team" | "history" | "hcp_notes";
 
 const EMPTY_MEDS: MyIbdMedsPreview = { names: [], total: 0 };
+
+function ibdCardFill(isDark: boolean) {
+  return isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null;
+}
 
 const ADD_LABEL: Record<EditableKey, string> = {
   condition: "+ Add your condition",
@@ -172,7 +177,7 @@ export function MyCardScreen({ userId }: Props) {
       </Text>
 
       {editingKey === "condition" ? (
-        <Card style={styles.sectionCard}>
+        <Card style={[styles.sectionCard, ibdCardFill(c.isDark)]}>
           <Text style={[styles.sectionLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
             Condition
           </Text>
@@ -209,7 +214,7 @@ export function MyCardScreen({ userId }: Props) {
         </Card>
       ) : conditionSaved ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Edit condition" onPress={() => beginEdit("condition")}>
-          <Card style={styles.sectionCard}>
+          <Card style={[styles.sectionCard, ibdCardFill(c.isDark)]}>
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionLabel, styles.sectionLabelFlex, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
                 Condition
@@ -232,7 +237,7 @@ export function MyCardScreen({ userId }: Props) {
         <EmptyCard label={ADD_LABEL.condition} onPress={() => beginEdit("condition")} />
       )}
 
-      <Card style={styles.sectionCard}>
+      <Card style={[styles.sectionCard, ibdCardFill(c.isDark)]}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionLabel, styles.sectionLabelFlex, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
             My meds
@@ -321,7 +326,19 @@ function EmptyCard({ label, onPress, accent }: { label: string; onPress: () => v
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={[styles.emptyCard, { borderColor: c.cardBorder }, accent ? [styles.notesAccent, { borderLeftColor: c.primary }] : null]}
+      style={[
+        styles.emptyCard,
+        {
+          backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card,
+          borderColor: c.cardBorder,
+          shadowColor: c.cardShadow.shadowColor,
+          shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+          shadowRadius: c.cardShadow.shadowRadius,
+          shadowOffset: c.cardShadow.shadowOffset,
+          elevation: c.cardShadow.elevation,
+        },
+        accent ? [styles.notesAccent, { borderLeftColor: c.primary }] : null,
+      ]}
     >
       <Text style={[styles.emptyLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{label}</Text>
     </Pressable>
@@ -394,7 +411,7 @@ function SectionBlock({
 
   if (editing) {
     return (
-      <Card style={[styles.sectionCard, accentStyle]}>
+      <Card style={[styles.sectionCard, accentStyle, ibdCardFill(c.isDark)]}>
         <Text style={[styles.sectionLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{label}</Text>
         <TextInput
           value={draft}
@@ -424,7 +441,7 @@ function SectionBlock({
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}. Tap to edit`} onPress={onEdit}>
-      <Card style={[styles.sectionCard, accentStyle]}>
+      <Card style={[styles.sectionCard, accentStyle, ibdCardFill(c.isDark)]}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionLabel, styles.sectionLabelFlex, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
             {label}
@@ -509,7 +526,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: MY_IBD_CARD.notesBorder,
   },
   emptyCard: {
-    borderWidth: 1,
+    borderWidth: 0,
     borderStyle: "dashed",
     borderRadius: RADIUS.card,
     padding: SPACING.lg,

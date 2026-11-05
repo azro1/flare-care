@@ -19,8 +19,8 @@ export const SPACING = {
   card: 14,
   /** 16px - card padding, section label margin top */
   lg: 16,
-  /** 16px - screen side inset */
-  screen: 16,
+  /** 17px - screen side inset */
+  screen: 17,
   /** 26px - gap between Today sections */
   section: 26,
   /** 22px - large spacing */
@@ -39,8 +39,8 @@ export const RADIUS = {
   taskRow: 12,
   /** 12px - tray/segmented track */
   tray: 12,
-  /** 14px - Meds and Hydration cards */
-  tile: 14,
+  /** 15px - Meds and Hydration cards */
+  tile: 15,
   /** 16px - primary button */
   button: 16,
   /** 14px - card */
@@ -55,23 +55,25 @@ export const RADIUS = {
   pill: 999,
 } as const;
 
-/** Typography scale. Slate Sage uses Space Grotesk 500/700 and DM Sans 400. */
+/**
+ * The only font names in the app. Change these two and every screen follows,
+ * including the splash wordmark, greetings, titles, labels, and body.
+ */
+const TEXT_FONT = 'DMSans_400Regular';
+const GREETING_FONT = 'Outfit_600SemiBold';
+
+/** Typography scale. Text is DM Sans. Greetings and titles are Outfit. */
 export const TYPOGRAPHY = {
   fontFamily: {
-    /** DM Sans 400 — body and captions */
-    regular: 'DMSans_400Regular',
-    /** Space Grotesk 500 — labels, buttons, nav */
-    medium: 'SpaceGrotesk_500Medium',
-    /** Space Grotesk 500. No 600 is loaded. */
-    semibold: 'SpaceGrotesk_500Medium',
-    /** Space Grotesk 700 — titles */
-    bold: 'SpaceGrotesk_700Bold',
-    /** Space Grotesk 700. No heavier weight is loaded. */
-    extrabold: 'SpaceGrotesk_700Bold',
-    /** Space Grotesk 700 — greeting title */
-    greeting: 'SpaceGrotesk_700Bold',
-    /** Space Grotesk 700 — tile counts */
-    display: 'SpaceGrotesk_700Bold',
+    /** Body, captions, labels, nav */
+    regular: TEXT_FONT,
+    medium: TEXT_FONT,
+    semibold: TEXT_FONT,
+    /** Greetings, titles, splash wordmark, big tile counts, button labels */
+    bold: GREETING_FONT,
+    extrabold: GREETING_FONT,
+    greeting: GREETING_FONT,
+    display: GREETING_FONT,
   },
   fontSize: {
     /** 12px - subtext, helper text */
@@ -103,7 +105,7 @@ export const TYPOGRAPHY = {
     nav: { fontSize: 10, lineHeight: 13, letterSpacing: 0 },
     date: { fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
     weather: { fontSize: 11, lineHeight: 14, letterSpacing: 0 },
-    denom: { fontSize: 20, lineHeight: 24, letterSpacing: 0 },
+    denom: { fontSize: 17, lineHeight: 20, letterSpacing: 0 },
     caption: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
     meta: { fontSize: 13, lineHeight: 16, letterSpacing: 0 },
     time: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
@@ -133,15 +135,15 @@ export const DIMENSIONS = {
   /** Mood face size (52x52px) */
   moodFace: 52,
   /** Today fill tile height */
-  statTileHeight: 148,
+  statTileHeight: 146,
   /** Gap between the two Today fill tiles */
-  statTileGap: 10,
+  statTileGap: 12,
   /** Fixed wave height inside a Today fill tile */
   statWaveHeight: 64,
   /** Gap from the greeting card to the fill tiles */
-  todayMetricsGap: 18,
+  todayMetricsGap: 21,
   /** Gap from the fill tiles to Still to do */
-  todayStillGap: 22,
+  todayStillGap: 21,
   /** Still to do progress track */
   stillProgressHeight: 8,
 } as const;

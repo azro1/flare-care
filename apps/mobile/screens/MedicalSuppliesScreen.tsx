@@ -10,6 +10,7 @@ import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { InfoHintButton } from "../components/InfoHintButton";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { NAV_ROW_CHEVRON_SIZE, bottomTabBarHeight } from "../lib/layoutConstants";
 import { useLogListSelection } from "../lib/useLogListSelection";
@@ -200,63 +201,124 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
           contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}
         >
           <ScreenHeader title="Supplies" />
-          <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-            {entries.map(({ kit: row, itemCount, status }) => {
+          {c.isDark ? (
+            entries.map(({ kit: row, itemCount, status }) => {
               const id = String(row.id);
               const isSelected = selectedIds.has(id);
               return (
-                <Pressable
+                <Card
                   key={row.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${row.name}. ${supplyDueListLabel(row, itemCount)}`}
-                  accessibilityState={selectionMode ? { selected: isSelected } : undefined}
-                  onPress={() => {
-                    if (selectionMode) {
-                      toggleSelect(id);
-                      return;
-                    }
-                    navigation.navigate("MedicalSupplyOrder", { kitId: row.id, orderName: row.name });
+                  noPadding
+                  style={{
+                    paddingVertical: SPACING.sm,
+                    paddingHorizontal: SPACING.md,
+                    backgroundColor: SLATE_SAGE.trayRow,
                   }}
-                  onLongPress={() => enterSelectionWith(id)}
-                  delayLongPress={280}
-                  style={styles.orderRow}
                 >
-                  <View style={styles.orderCopy}>
-                    <Text
-                      style={[
-                        styles.orderName,
-                        { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {row.name}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.orderDue,
-                        {
-                          color: status === "overdue" ? c.danger : c.textMuted,
-                          fontFamily: TYPOGRAPHY.fontFamily.regular,
-                        },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {supplyDueListLabel(row, itemCount)}
-                    </Text>
-                  </View>
-                  {selectionMode ? (
-                    <FlareLucideIcon
-                      icon={isSelected ? FLARE_CHROME_LUCIDE.checkCircle : FLARE_CHROME_LUCIDE.circle}
-                      size={22}
-                      color={isSelected ? c.primary : c.textMuted}
-                    />
-                  ) : (
-                    <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
-                  )}
-                </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${row.name}. ${supplyDueListLabel(row, itemCount)}`}
+                    accessibilityState={selectionMode ? { selected: isSelected } : undefined}
+                    onPress={() => {
+                      if (selectionMode) {
+                        toggleSelect(id);
+                        return;
+                      }
+                      navigation.navigate("MedicalSupplyOrder", { kitId: row.id, orderName: row.name });
+                    }}
+                    onLongPress={() => enterSelectionWith(id)}
+                    delayLongPress={280}
+                    style={styles.orderRow}
+                  >
+                    <View style={styles.orderCopy}>
+                      <Text
+                        style={[styles.orderName, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}
+                        numberOfLines={1}
+                      >
+                        {row.name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.orderDue,
+                          {
+                            color: status === "overdue" ? c.danger : c.textMuted,
+                            fontFamily: TYPOGRAPHY.fontFamily.regular,
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {supplyDueListLabel(row, itemCount)}
+                      </Text>
+                    </View>
+                    {selectionMode ? (
+                      <FlareLucideIcon
+                        icon={isSelected ? FLARE_CHROME_LUCIDE.checkCircle : FLARE_CHROME_LUCIDE.circle}
+                        size={22}
+                        color={isSelected ? c.primary : c.textMuted}
+                      />
+                    ) : (
+                      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+                    )}
+                  </Pressable>
+                </Card>
               );
-            })}
-          </Card>
+            })
+          ) : (
+            <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+              {entries.map(({ kit: row, itemCount, status }) => {
+                const id = String(row.id);
+                const isSelected = selectedIds.has(id);
+                return (
+                  <Pressable
+                    key={row.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${row.name}. ${supplyDueListLabel(row, itemCount)}`}
+                    accessibilityState={selectionMode ? { selected: isSelected } : undefined}
+                    onPress={() => {
+                      if (selectionMode) {
+                        toggleSelect(id);
+                        return;
+                      }
+                      navigation.navigate("MedicalSupplyOrder", { kitId: row.id, orderName: row.name });
+                    }}
+                    onLongPress={() => enterSelectionWith(id)}
+                    delayLongPress={280}
+                    style={styles.orderRow}
+                  >
+                    <View style={styles.orderCopy}>
+                      <Text
+                        style={[styles.orderName, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}
+                        numberOfLines={1}
+                      >
+                        {row.name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.orderDue,
+                          {
+                            color: status === "overdue" ? c.danger : c.textMuted,
+                            fontFamily: TYPOGRAPHY.fontFamily.regular,
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {supplyDueListLabel(row, itemCount)}
+                      </Text>
+                    </View>
+                    {selectionMode ? (
+                      <FlareLucideIcon
+                        icon={isSelected ? FLARE_CHROME_LUCIDE.checkCircle : FLARE_CHROME_LUCIDE.circle}
+                        size={22}
+                        color={isSelected ? c.primary : c.textMuted}
+                      />
+                    ) : (
+                      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+                    )}
+                  </Pressable>
+                );
+              })}
+            </Card>
+          )}
 
           <Pressable
             accessibilityRole="button"

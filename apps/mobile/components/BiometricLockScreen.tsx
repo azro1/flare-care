@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authenticate } from "../lib/biometricLock";
 import { FLARE_FONT_FAMILY, FULL_WIDTH_CTA_EDGE_PADDING } from "../lib/layoutConstants";
 import { AuroraBackground } from "./AuroraBackground";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
 /**
@@ -70,14 +71,14 @@ export function BiometricLockScreen({
       ]}
       >
       <AuroraBackground light={!c.isDark} />
-      <View style={styles.center}>
-        <View style={[styles.lockDisc, { backgroundColor: c.iconDisc }]}>
+      <View style={styles.center} collapsable={false}>
+        <View style={[styles.lockDisc, { backgroundColor: c.isDark ? SLATE_SAGE.iconDisc : c.card }]}>
           <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.lock} size={34} color={c.primary} />
         </View>
         <Text style={[styles.title, { color: c.text }]}>App is locked</Text>
         <Text style={[styles.subtitle, { color: c.textMuted }]}>Unlock to access your account.</Text>
       </View>
-      <View style={styles.actions}>
+      <View style={styles.actions} collapsable={false}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Unlock with ${label}`}
@@ -88,7 +89,7 @@ export function BiometricLockScreen({
           <View
             style={[
               styles.fingerprintDisc,
-              { backgroundColor: c.iconDisc, opacity: busy ? 0.6 : 1 },
+              { backgroundColor: c.isDark ? SLATE_SAGE.iconDisc : c.card, opacity: busy ? 0.6 : 1 },
             ]}
           >
             <FlareLucideIcon
@@ -117,8 +118,8 @@ const styles = StyleSheet.create({
     zIndex: 50,
     elevation: 50,
   },
-  center: { alignItems: "center", gap: 12, flex: 1, justifyContent: "center" },
-  lockDisc: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
+  center: { alignItems: "center", gap: 12, flex: 1, justifyContent: "center", zIndex: 1 },
+  lockDisc: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", zIndex: 1 },
   /** Match welcome tip title / support scale — was too small vs auth + intro. */
   title: {
     fontSize: 24,
@@ -133,9 +134,9 @@ const styles = StyleSheet.create({
     fontFamily: FLARE_FONT_FAMILY.regular,
     textAlign: "center",
   },
-  actions: { width: "100%", alignItems: "center", paddingBottom: 8 },
+  actions: { width: "100%", alignItems: "center", paddingBottom: 8, zIndex: 1 },
   unlock: { alignItems: "center", gap: 12 },
-  fingerprintDisc: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
+  fingerprintDisc: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", zIndex: 1 },
   unlockLabel: { fontSize: 15, fontFamily: FLARE_FONT_FAMILY.medium, textAlign: "center" },
   signOut: { alignSelf: "center", marginTop: 14, paddingVertical: 6 },
   signOutText: { fontSize: 15, fontFamily: FLARE_FONT_FAMILY.medium },

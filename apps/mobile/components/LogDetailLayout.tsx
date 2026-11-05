@@ -1,7 +1,7 @@
 ﻿import React from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { flareCardSectionStyles, FlareScreenSectionTitle } from "./FlareScreenSectionTitle";
-import { SlateCardGradient } from "./SlateCardGradient";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { WizardReviewEditButton } from "./WizardReviewEditButton";
 import { StackedDetailField, STACKED_DETAIL_ROW_HORIZONTAL_PADDING } from "./StackedDetailField";
 import {
@@ -68,9 +68,24 @@ export function LogDetailCard({
 }) {
   const c = useFlareColors();
   return (
-    <View style={[logDetailStyles.detailCard, { backgroundColor: c.card, overflow: "hidden" }, style]}>
-      <SlateCardGradient radius={14} idKey="log-detail-card" />
-      {children}
+    <View
+      style={[
+        logDetailStyles.detailCard,
+        {
+          backgroundColor: c.isDark ? SLATE_SAGE.trayCard : c.card,
+          overflow: "hidden",
+          shadowColor: c.cardShadow.shadowColor,
+          shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+          shadowRadius: c.cardShadow.shadowRadius,
+          shadowOffset: c.cardShadow.shadowOffset,
+          elevation: c.cardShadow.elevation,
+        },
+        style,
+      ]}
+    >
+      <View style={{ zIndex: 1 }} collapsable={false}>
+        {children}
+      </View>
     </View>
   );
 }
@@ -140,7 +155,14 @@ export function LogDetailSectionCard({
     <View
       style={[
         logDetailStyles.detailCard,
-        { backgroundColor: c.card },
+        {
+          backgroundColor: c.isDark ? SLATE_SAGE.trayCard : c.card,
+          shadowColor: c.cardShadow.shadowColor,
+          shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+          shadowRadius: c.cardShadow.shadowRadius,
+          shadowOffset: c.cardShadow.shadowOffset,
+          elevation: c.cardShadow.elevation,
+        },
         flareCardSectionStyles.container,
         last ? { marginBottom: 0 } : null,
       ]}

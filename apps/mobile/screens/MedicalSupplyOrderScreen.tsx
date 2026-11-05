@@ -13,6 +13,7 @@ import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { ScrollView } from "../lib/scrollViews";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { bottomTabBarHeight } from "../lib/layoutConstants";
 import { LOG_HISTORY_LOAD_MORE_BATCH } from "../lib/logHistoryConstants";
@@ -251,7 +252,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
         navigation.reset({
           index: 1,
           routes: [
-            { name: "Dashboard" },
+            { name: "Today" },
             {
               name: "MedicalSuppliesSetup",
               params: { startStep: SUPPLIES_SETUP_STEP_INTRO },
@@ -302,7 +303,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
           contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}
         >
           <ScreenHeader title={headerName} />
-          <Card style={styles.statusCard}>
+          <Card style={[styles.statusCard, c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null]}>
             <View style={styles.statusCopy}>
               {dueStatus === "overdue" && kit?.next_due_date ? (
                 <Text style={[styles.statusHeadline, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
@@ -372,7 +373,6 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
                   return (
                     <TrayRow
                       key={id}
-                      plain
                       icon={FLARE_FEATURE_LUCIDE.supplies}
                       label={row.name}
                       sublabel={row.notes?.trim() || undefined}

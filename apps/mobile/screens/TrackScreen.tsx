@@ -2,6 +2,7 @@
 import { View, StyleSheet, Pressable, Text, useWindowDimensions } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
@@ -159,8 +160,13 @@ export function TrackScreen({ user }: TrackScreenProps) {
                 style={[
                   styles.tile, { flex: 0, width: tileWidth },
                   {
-                    backgroundColor: colors.card,
+                    backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
                     borderColor: colors.cardBorder,
+                    shadowColor: colors.cardShadow.shadowColor,
+                    shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
+                    shadowRadius: colors.cardShadow.shadowRadius,
+                    shadowOffset: colors.cardShadow.shadowOffset,
+                    elevation: colors.cardShadow.elevation,
                   },
                 ]}
               >
@@ -186,7 +192,7 @@ export function TrackScreen({ user }: TrackScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
         ]}
       >
         <View style={styles.menuRow}>
@@ -252,7 +258,7 @@ const styles = StyleSheet.create({
     height: TRACK_TILES.height,
     padding: SPACING.md,
     borderRadius: RADIUS.card,
-    borderWidth: 1,
+    borderWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: TRACK_TILES.gap,
