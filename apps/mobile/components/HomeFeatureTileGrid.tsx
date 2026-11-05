@@ -11,7 +11,7 @@ import {
   HOME_FEATURE_TILE_RADIUS,
   HOME_TILE_GAP,
 } from "../lib/layoutConstants";
-import { SlateCardGradient } from "./SlateCardGradient";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
 export type HomeFeatureGridTile = {
@@ -44,9 +44,19 @@ export function HomeFeatureTileGrid({ tiles, pageWidth, onPressTile }: Props) {
           accessibilityRole="button"
           accessibilityLabel={tile.label}
           onPress={() => onPressTile(tile)}
-          style={[styles.tile, { width: tileW, backgroundColor: c.card }]}
+          style={[
+            styles.tile,
+            {
+              width: tileW,
+              backgroundColor: c.isDark ? SLATE_SAGE.trayCard : c.card,
+              shadowColor: c.cardShadow.shadowColor,
+              shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+              shadowRadius: c.cardShadow.shadowRadius,
+              shadowOffset: c.cardShadow.shadowOffset,
+              elevation: c.cardShadow.elevation,
+            },
+          ]}
         >
-          <SlateCardGradient radius={HOME_FEATURE_TILE_RADIUS} idKey={`feature-${tile.id}`} />
           <View style={styles.body}>
             <View style={styles.iconWrap}>{tile.icon}</View>
             <Text

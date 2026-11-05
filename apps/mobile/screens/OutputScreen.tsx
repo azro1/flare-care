@@ -485,7 +485,15 @@ export function OutputScreen({ user }: { user: SessionUser }) {
           contentContainerStyle={[styles.scrollContent, { paddingBottom: showFab ? scrollBottomPad : Math.max(insets.bottom, 16) + 24 }]}
         >
           <ScreenHeader title="Fluid Output" />
-          <SegmentedTabs tabs={tabs} activeValue={activeTab} onChange={setActiveTab} activePrimary />
+          <SegmentedTabs
+            tabs={tabs}
+            activeValue={activeTab}
+            onChange={setActiveTab}
+            activePrimary
+            shadow
+            border={false}
+            trackPadding={SPACING.sm}
+          />
 
           {todayKindMl != null ? (
             <Card>

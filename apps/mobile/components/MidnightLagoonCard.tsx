@@ -1,13 +1,15 @@
 ﻿import React from "react";
 import { View, ViewStyle, StyleSheet } from "react-native";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
-import { SlateCardGradient } from "./SlateCardGradient";
 import { SPACING, RADIUS } from "../designTokens";
 
 type CardProps = {
   children: React.ReactNode;
   style?: ViewStyle;
   noPadding?: boolean;
+  /** Kept so existing screens still compile. The wash is off on every card. */
+  flat?: boolean;
 };
 
 export function Card({ children, style, noPadding }: CardProps) {
@@ -18,14 +20,18 @@ export function Card({ children, style, noPadding }: CardProps) {
       style={[
         styles.card,
         {
-          backgroundColor: colors.card,
+          backgroundColor: colors.isDark ? SLATE_SAGE.trayCard : colors.card,
           borderColor: colors.cardBorder,
           padding: noPadding ? 0 : SPACING.lg,
+          shadowColor: colors.cardShadow.shadowColor,
+          shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
+          shadowRadius: colors.cardShadow.shadowRadius,
+          shadowOffset: colors.cardShadow.shadowOffset,
+          elevation: colors.cardShadow.elevation,
         },
         style,
       ]}
     >
-      <SlateCardGradient radius={RADIUS.card} idKey="ml-card" />
       {children}
     </View>
   );
@@ -34,7 +40,7 @@ export function Card({ children, style, noPadding }: CardProps) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: RADIUS.card,
-    borderWidth: 1,
+    borderWidth: 0,
     marginBottom: SPACING.card,
     overflow: "hidden",
   },

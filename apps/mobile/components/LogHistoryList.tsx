@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { EmptyTrayMessage } from "./EmptyTrayMessage";
-import { SlateCardGradient } from "./SlateCardGradient";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { STACKED_DETAIL_ROW_EDGE } from "./StackedDetailField";
 import { formatLogWhenLine } from "../lib/logDisplay";
@@ -119,9 +119,24 @@ export function LogHistoryCard({
 }) {
   const c = useFlareColors();
   return (
-    <View style={[logHistoryCardStyles.trackerCard, { backgroundColor: c.card, overflow: "hidden" }, style]}>
-      <SlateCardGradient radius={14} idKey="log-history-card" />
-      {children}
+    <View
+      style={[
+        logHistoryCardStyles.trackerCard,
+        {
+          backgroundColor: c.isDark ? SLATE_SAGE.trayCard : c.card,
+          overflow: "hidden",
+          shadowColor: c.cardShadow.shadowColor,
+          shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+          shadowRadius: c.cardShadow.shadowRadius,
+          shadowOffset: c.cardShadow.shadowOffset,
+          elevation: c.cardShadow.elevation,
+        },
+        style,
+      ]}
+    >
+      <View style={logHistoryCardStyles.cardFace} collapsable={false}>
+        {children}
+      </View>
     </View>
   );
 }
@@ -530,6 +545,7 @@ export function LogHistoryList({
 
 export const logHistoryCardStyles = StyleSheet.create({
   trackerCard: { borderRadius: 14, padding: 14, marginBottom: 12, gap: 14 },
+  cardFace: { zIndex: 1 },
   trackerCardBody: { gap: 14 },
   trackerIntro: {
     fontSize: FLARE_FONT_SIZE.body,

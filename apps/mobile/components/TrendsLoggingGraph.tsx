@@ -73,9 +73,12 @@ function trendsBarGap(dayCount: number): number {
 export function TrendsLoggingGraph({
   userId,
   active = true,
+  insetColor,
 }: {
   userId: string;
   active?: boolean;
+  /** Dark History activity card. Fills the black trays with the list card behind the rows above. */
+  insetColor?: string;
 }) {
   const c = useFlareColors();
   const [period, setPeriod] = useState<TrendsPeriod>(DEFAULT_TRENDS_PERIOD);
@@ -180,7 +183,7 @@ export function TrendsLoggingGraph({
           )}
         </View>
 
-        <View style={[styles.controlsTray, { backgroundColor: c.surfaceSubtle }]}>
+        <View style={[styles.controlsTray, { backgroundColor: insetColor ?? c.surfaceSubtle }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Show, ${filterLabel}`}
@@ -214,7 +217,7 @@ export function TrendsLoggingGraph({
 
         <View style={styles.chartBlock}>
           <Text style={[styles.chartTitle, { color: c.textMuted }]}>Entries per day</Text>
-          <View style={[styles.chartTray, { backgroundColor: c.surfaceSubtle }]}>
+          <View style={[styles.chartTray, { backgroundColor: insetColor ?? c.surfaceSubtle }]}>
             {loading && points.length === 0 ? (
               <View style={styles.chartPlaceholder}>
                 <ActivityIndicator color={c.primary} />

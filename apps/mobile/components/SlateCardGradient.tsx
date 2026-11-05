@@ -26,7 +26,7 @@ export function SlateCardGradient({
     <View
       pointerEvents="none"
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, overflow: "hidden" }}
+      style={{ position: "absolute", zIndex: 0, top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, overflow: "hidden" }}
     >
       {size.w > 0 ? (
         <Svg width={size.w} height={size.h}>

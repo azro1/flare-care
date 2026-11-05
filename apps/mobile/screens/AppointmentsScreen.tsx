@@ -369,7 +369,15 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
             }
           />
 
-          <SegmentedTabs tabs={APPOINTMENTS_HUB_TABS} activeValue={activeTab} onChange={setActiveTab} activePrimary />
+          <SegmentedTabs
+            tabs={APPOINTMENTS_HUB_TABS}
+            activeValue={activeTab}
+            onChange={setActiveTab}
+            activePrimary
+            shadow
+            border={false}
+            trackPadding={SPACING.sm}
+          />
 
           {activeTab === "appointments" && (
             <AppointmentsListPane

@@ -28,6 +28,7 @@ import {
   type MedicationRow,
 } from "../lib/medicationShared";
 import { rescheduleLocalRemindersIfGranted } from "../lib/medicationNotifications";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { APPOINTMENT_DETAIL, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
@@ -264,11 +265,18 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]} showsVerticalScrollIndicator={false}>
           <HeroCard
-            fillStart={c.mossCardStart}
-            fillEnd={c.mossCardEnd}
+            fillStart={c.isDark ? SLATE_SAGE.trayCard : c.mossCardStart}
+            fillEnd={c.isDark ? SLATE_SAGE.trayCard : c.mossCardEnd}
             style={[
               styles.hero,
-              { borderColor: c.mossCardBorder },
+              {
+                borderColor: c.mossCardBorder,
+                shadowColor: c.cardShadow.shadowColor,
+                shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+                shadowRadius: c.cardShadow.shadowRadius,
+                shadowOffset: c.cardShadow.shadowOffset,
+                elevation: c.cardShadow.elevation,
+              },
             ]}
           >
             <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>{row.name}</Text>
@@ -331,7 +339,7 @@ const styles = StyleSheet.create({
   hero: {
     marginTop: 0,
     padding: APPOINTMENT_DETAIL.heroPadding,
-    borderWidth: 1,
+    borderWidth: 0,
   },
   heroBell: {
     position: "absolute",

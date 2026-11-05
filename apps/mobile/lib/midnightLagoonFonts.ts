@@ -1,5 +1,5 @@
 /**
- * Same Space Grotesk and DM Sans weights as `TYPOGRAPHY.fontFamily`. Do not add a second list.
+ * Same title, label, and body families as `TYPOGRAPHY.fontFamily`. Do not add a second list.
  */
 import { TYPOGRAPHY } from "../designTokens";
 

@@ -1,8 +1,8 @@
 ﻿import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Svg, { Circle } from "react-native-svg";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
-import { SlateCardGradient } from "./SlateCardGradient";
 import { RADIUS, TYPOGRAPHY, DIMENSIONS } from "../designTokens";
 
 type StatRingProps = {
@@ -20,8 +20,21 @@ export function StatRing({ value, label, progress }: StatRingProps) {
   const progressOffset = circumference - (progress * circumference);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.card, borderColor: colors.cardBorder, overflow: "hidden" }]}>
-      <SlateCardGradient radius={RADIUS.card} idKey="stat-ring" />
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.isDark ? SLATE_SAGE.trayCard : colors.card,
+          borderColor: colors.cardBorder,
+          overflow: "hidden",
+          shadowColor: colors.cardShadow.shadowColor,
+          shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
+          shadowRadius: colors.cardShadow.shadowRadius,
+          shadowOffset: colors.cardShadow.shadowOffset,
+          elevation: colors.cardShadow.elevation,
+        },
+      ]}
+    >
       <View style={styles.ringContainer}>
         <Svg width={size} height={size}>
           <Circle
@@ -71,7 +84,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     borderRadius: RADIUS.card,
-    borderWidth: 1,
+    borderWidth: 0,
     padding: 12,
     alignItems: "center",
   },

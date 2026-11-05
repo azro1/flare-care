@@ -2,8 +2,9 @@
 import { Pressable, View, Text, StyleSheet } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation } from "@react-navigation/native";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { Card } from "../components/MidnightLagoonCard";
@@ -36,15 +37,15 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
         ]}
       >
         <View style={styles.menuRow}>
           <HeaderOverflowMenu navigation={navigation} routeName="Me" edgePadding={0} compact />
         </View>
-        <Card style={{ marginBottom: SPACING.xl }}>
-          <View style={styles.profileRow}>
-            <View style={[styles.profileAvatar, { backgroundColor: colors.iconDisc }]}>
+        {colors.isDark ? (
+          <View style={[styles.profileRow, styles.profileInnerRow, { marginBottom: SPACING.xl }]}>
+            <View style={[styles.profileAvatar, { backgroundColor: "#151B1E" }]}>
               <Text style={[styles.profileInitial, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
                 {userName.charAt(0).toUpperCase()}
               </Text>
@@ -60,7 +61,27 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
               ) : null}
             </View>
           </View>
-        </Card>
+        ) : (
+          <Card style={{ marginBottom: SPACING.xl }}>
+            <View style={styles.profileRow}>
+              <View style={[styles.profileAvatar, { backgroundColor: colors.tray }]}>
+                <Text style={[styles.profileInitial, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+                  {userName.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.profileText}>
+                <Text style={[styles.profileName, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+                  {userName}
+                </Text>
+                {userEmail ? (
+                  <Text style={[styles.profileEmail, { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                    {userEmail}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          </Card>
+        )}
 
         <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
           <TrayRow
@@ -135,6 +156,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.card,
+  },
+  profileInnerRow: {
+    backgroundColor: SLATE_SAGE.trayRow,
+    borderRadius: RADIUS.tray,
+    paddingVertical: SPACING.card,
+    paddingHorizontal: SPACING.card,
   },
   profileAvatar: {
     width: 56,

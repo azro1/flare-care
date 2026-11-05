@@ -273,7 +273,17 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
           <HeroCard
             fillStart={c.mossCardStart}
             fillEnd={c.mossCardEnd}
-            style={[styles.hero, { borderColor: c.mossCardBorder }]}
+            style={[
+              styles.hero,
+              {
+                borderColor: c.mossCardBorder,
+                shadowColor: c.cardShadow.shadowColor,
+                shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+                shadowRadius: c.cardShadow.shadowRadius,
+                shadowOffset: c.cardShadow.shadowOffset,
+                elevation: c.cardShadow.elevation,
+              },
+            ]}
           >
             {dayChip ? (
               <View
@@ -412,7 +422,7 @@ const styles = StyleSheet.create({
   hero: {
     marginTop: 0,
     padding: APPOINTMENT_DETAIL.heroPadding,
-    borderWidth: 1,
+    borderWidth: 0,
   },
   dayPill: {
     alignSelf: "flex-start",

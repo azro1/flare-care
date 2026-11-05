@@ -689,6 +689,7 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xl,
   },
   scrollContentReview: {
+    paddingTop: 0,
     paddingBottom: SPACING.lg * 2,
   },
   centered: {
@@ -820,8 +821,10 @@ const styles = StyleSheet.create({
   },
   reviewPageTitle: {
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
-    lineHeight: 30,
+    lineHeight: 28,
+    marginTop: 0,
     marginBottom: SPACING.xs,
+    includeFontPadding: false,
   },
   reviewPageSubtitle: {
     fontSize: TYPOGRAPHY.fontSize.md,

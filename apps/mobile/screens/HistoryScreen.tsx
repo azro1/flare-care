@@ -9,6 +9,7 @@ import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { TrendsLoggingGraph } from "../components/TrendsLoggingGraph";
 import { SPACING } from "../designTokens";
+import { SLATE_SAGE } from "../lib/slateSage";
 import {
   ACTIVITY_HINT_ACCESSIBILITY_LABEL,
   ACTIVITY_HINT_MESSAGE,
@@ -116,8 +117,12 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
             accessibilityLabel={ACTIVITY_HINT_ACCESSIBILITY_LABEL}
           />
         </View>
-        <Card>
-          <TrendsLoggingGraph userId={user.id} active={focused} />
+        <Card style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}>
+          <TrendsLoggingGraph
+            userId={user.id}
+            active={focused}
+            insetColor={colors.isDark ? "#151B1E" : undefined}
+          />
         </Card>
       </ScrollView>
     </View>

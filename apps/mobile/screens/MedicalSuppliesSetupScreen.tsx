@@ -22,7 +22,6 @@ import {
   FlareTextInput,
   flareInputStyles,
 } from "../components/FlareInput";
-import { FlareScreenSectionTitle } from "../components/FlareScreenSectionTitle";
 import { ScrollView } from "../lib/scrollViews";
 import { formatUkDate } from "../lib/formatUkDate";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
@@ -453,7 +452,7 @@ export function MedicalSuppliesSetupScreen({
             </View>
             {cadenceCustom ? (
               <View style={styles.customWeeksInStack}>
-                <FlareScreenSectionTitle compact>Every how many weeks?</FlareScreenSectionTitle>
+                <Text style={[styles.questionInStack, { color: c.text }]}>Every how many weeks?</Text>
                 <FlareTextInput
                   value={customWeeksText}
                   onChangeText={(text) => {
@@ -552,8 +551,9 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
   scroll: { paddingHorizontal: SPACING.screen, paddingTop: SPACING.lg },
   question: {
-    fontFamily: TYPOGRAPHY.fontFamily.medium,
-    fontSize: TYPOGRAPHY.fontSize.lg,
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
+    lineHeight: TYPOGRAPHY.type.h1.lineHeight,
     marginBottom: SPACING.md,
   },
   questionBesideHint: {
@@ -570,8 +570,9 @@ const styles = StyleSheet.create({
   block: { gap: SPACING.lg },
   cadenceStack: { gap: SPACING.md },
   questionInStack: {
-    fontFamily: TYPOGRAPHY.fontFamily.medium,
-    fontSize: TYPOGRAPHY.fontSize.lg,
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
+    lineHeight: TYPOGRAPHY.type.h1.lineHeight,
     marginBottom: 0,
   },
   radioListInStack: {
@@ -654,18 +655,18 @@ export function MedicalSuppliesSetupRoute({ user }: { user: SessionUser }) {
       startStep={startStep}
       editKitId={editKitId}
       onFinished={(kitId, orderName) => {
-        // Finish leaves setup entirely: Home → this order. Back/swipe returns home.
+        // Finish leaves setup entirely: Today → this order. Back/swipe returns to Today.
         navigation.reset({
           index: 1,
           routes: [
-            { name: "Dashboard" },
+            { name: "Today" },
             { name: "MedicalSupplyOrder", params: { kitId, orderName } },
           ],
         });
       }}
       onDismiss={() => {
         if (navigation.canGoBack()) navigation.goBack();
-        else navigation.navigate("Dashboard");
+        else navigation.navigate("Today");
       }}
     />
   );

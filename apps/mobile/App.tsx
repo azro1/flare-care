@@ -9,8 +9,8 @@ import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useFonts } from "expo-font";
-import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk";
-import { DMSans_400Regular } from "@expo-google-fonts/dm-sans";
+import { Outfit_600SemiBold } from "@expo-google-fonts/outfit";
+import { DMSans_400Regular, DMSans_500Medium } from "@expo-google-fonts/dm-sans";
 import { Ionicons } from "@expo/vector-icons";
 import {
   NavigationContainer,
@@ -45,6 +45,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { SLATE_SAGE } from "./lib/slateSage";
 import { ScrollView } from "./lib/scrollViews";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -109,6 +110,7 @@ import {
   FLARE_WEATHER_LUCIDE,
   FlareLucideIcon,
   owmIconIdToLucide,
+  type LucideIcon,
 } from "./lib/flareLucideIcons";
 import { fetchMedicationsForUser } from "./lib/medicationShared";
 import { recordRecentActivityEvent } from "./lib/recentActivityEvents";
@@ -354,14 +356,13 @@ function FlareBrandLockup({
   markColor,
   nameColor,
   nameSize = 28,
-  nameWeight = "bold",
   style,
 }: {
   markColor: string;
   nameColor: string;
   /** Wordmark size — splash stays 28; sign-in uses 26. */
   nameSize?: number;
-  /** Splash can go heavier; auth stays bold. */
+  /** Kept so callers can still pass it. The wordmark always uses the greeting font. */
   nameWeight?: "bold" | "extrabold";
   style?: StyleProp<ViewStyle>;
 }) {
@@ -377,7 +378,7 @@ function FlareBrandLockup({
           {
             color: nameColor,
             fontSize: nameSize,
-            fontFamily: nameWeight === "extrabold" ? TYPOGRAPHY.fontFamily.bold : TYPOGRAPHY.fontFamily.semibold,
+            fontFamily: TYPOGRAPHY.fontFamily.greeting,
           },
         ]}
       >
@@ -502,7 +503,7 @@ function SplashScreen({ showBrand = true }: { showBrand?: boolean }) {
       <View
         style={[
           styles.splashScreen,
-          { backgroundColor: appearanceHydrated ? c.screenSolid : bootDark ? "#0C1012" : "#F2F5F3" },
+          { backgroundColor: appearanceHydrated ? c.screenSolid : bootDark ? SLATE_SAGE.screen : "#F2F5F3" },
         ]}
       />
     );
@@ -1367,7 +1368,7 @@ function AuthScreen({
               style={[
                 styles.authFingerprintDisc,
                 {
-                  backgroundColor: authBlue ? "rgba(255,255,255,0.16)" : cAuth.iconDisc,
+                  backgroundColor: authBlue ? "rgba(255,255,255,0.16)" : cAuth.isDark ? cAuth.iconDisc : cAuth.card,
                   opacity: unlockBusy ? 0.6 : 1,
                 },
               ]}
@@ -1715,6 +1716,15 @@ function DashboardGridTile({
       ) : null}
     </Pressable>
   );
+}
+
+/** Old tiled home. If a swipe still lands here, leave immediately for Today. */
+function RetiredDashboardRedirect() {
+  const navigation = useNavigation<any>();
+  useLayoutEffect(() => {
+    navigation.reset({ index: 0, routes: [{ name: "Today" }] });
+  }, [navigation]);
+  return null;
 }
 
 function DashboardScreen({ user }: { user: SessionUser }) {
@@ -3440,7 +3450,7 @@ function HelpSectionDropdown({
 }) {
   const c = useFlareColors();
   return (
-    <Card style={{ marginBottom: SPACING.md }}>
+    <Card style={{ marginBottom: SPACING.md, ...(c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null) }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -3636,7 +3646,7 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
       >
         <Card>
           <View style={styles.remindersStatusRow}>
-            <View style={[styles.accountAvatarWell, { backgroundColor: c.iconDisc }]}>
+            <View style={[styles.accountAvatarWell, { backgroundColor: c.isDark ? c.iconDisc : c.tray }]}>
               <FlareLucideIcon
                 icon={reminderStatusIcon}
                 size={26}
@@ -4003,9 +4013,20 @@ const ACCOUNT_OPTION_ROUTES = [
   { label: "Help", route: "AccountHelp" as const },
 ];
 
+function accountTrayRowFill(c: { isDark: boolean; tray: string }) {
+  return {
+    backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.tray,
+    borderRadius: RADIUS.tray,
+    paddingVertical: SPACING.card,
+    paddingHorizontal: SPACING.card,
+    marginVertical: SPACING.sm / 2,
+  };
+}
+
 function AccountInfoScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const bottomScrollInset = useBottomTabScrollInset();
+  const rowFill = accountTrayRowFill(c);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.screen }}>
@@ -4013,8 +4034,8 @@ function AccountInfoScreen({ user }: { user: SessionUser }) {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
-        <Card>
-          <View style={styles.fieldRow}>
+        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+          <View style={[styles.fieldRow, rowFill]}>
             <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               Account created
             </Text>
@@ -4022,7 +4043,7 @@ function AccountInfoScreen({ user }: { user: SessionUser }) {
               {user.accountCreatedAt ? formatUkDate(user.accountCreatedAt) : "Not available"}
             </Text>
           </View>
-          <View style={styles.fieldRow}>
+          <View style={[styles.fieldRow, rowFill]}>
             <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               Sign-in method
             </Text>
@@ -4030,7 +4051,7 @@ function AccountInfoScreen({ user }: { user: SessionUser }) {
               {user.signInMethodLabel ?? "Not available"}
             </Text>
           </View>
-          <View style={styles.fieldRow}>
+          <View style={[styles.fieldRow, rowFill]}>
             <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               Account ID
             </Text>
@@ -4179,7 +4200,7 @@ function AccountPersonalDetailsScreen({
         <Card>
           <View style={styles.accountIdentityNavRow}>
             <View style={styles.accountIdentityRow}>
-              <View style={[styles.accountAvatarWell, { backgroundColor: c.iconDisc }]}>
+              <View style={[styles.accountAvatarWell, { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.tray }]}>
                 <Text style={[styles.accountAvatarInitial, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
                   {accountIdentityFirstLine(user).charAt(0).toUpperCase()}
                 </Text>
@@ -4196,12 +4217,12 @@ function AccountPersonalDetailsScreen({
           </View>
         </Card>
 
-        <Card style={{ marginTop: SPACING.lg }}>
+        <Card noPadding style={{ marginTop: SPACING.lg, paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Edit full name"
             onPress={openName}
-            style={styles.fieldRow}
+            style={[styles.fieldRow, accountTrayRowFill(c)]}
           >
             <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               Full name
@@ -4218,7 +4239,7 @@ function AccountPersonalDetailsScreen({
             accessibilityRole="button"
             accessibilityLabel="Edit email"
             onPress={openEmail}
-            style={styles.fieldRow}
+            style={[styles.fieldRow, accountTrayRowFill(c)]}
           >
             <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               Email
@@ -4520,11 +4541,44 @@ function AccountLegalScreen() {
   );
 }
 
-/** Support hub — Settings-style card of educational / resource links. */
+/** Support links sit on the page as separate tiles. */
 function SupportScreen() {
   const navigation = useNavigation<any>();
   const c = useFlareColors();
   const bottomScrollInset = useBottomTabScrollInset();
+  const supportTileStyle = {
+    backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card,
+    borderRadius: RADIUS.tray,
+    paddingVertical: SPACING.card,
+    paddingHorizontal: SPACING.card,
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: SPACING.md,
+    shadowColor: c.cardShadow.shadowColor,
+    shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+    shadowRadius: c.cardShadow.shadowRadius,
+    shadowOffset: c.cardShadow.shadowOffset,
+    elevation: c.cardShadow.elevation,
+  };
+  const supportTile = (icon: LucideIcon, label: string, support: string, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${support}`}
+      onPress={onPress}
+      style={({ pressed }) => [supportTileStyle, pressed ? { opacity: 0.7 } : null]}
+    >
+      <View style={styles.settingTextCol}>
+        <View style={styles.settingTitleRow}>
+          <FlareLucideIcon icon={icon} size={18} color={c.primary} />
+          <Text style={[styles.settingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold, flex: 1 }]}>
+            {label}
+          </Text>
+        </View>
+        <Text style={[styles.settingHint, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{support}</Text>
+      </View>
+      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+    </Pressable>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.screen }}>
@@ -4532,31 +4586,18 @@ function SupportScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 16 }]}
       >
-        <Card>
-          <SectionLabel style={{ marginTop: 0 }}>Educational resources</SectionLabel>
-          <TrayRow
-            label="What is IBD?"
-            sublabel="Understand Crohn's and ulcerative colitis"
-            onPress={() => navigation.navigate("Ibd")}
-            showChevron
-          />
-          <TrayRow
-            label="Nutrition Guide"
-            sublabel="Food categories and IBD diet tips"
-            onPress={() => navigation.navigate("NutritionGuide")}
-            showChevron
-          />
-        </Card>
+        <View style={{ gap: SPACING.lg }}>
+          {supportTile(FLARE_CHROME_LUCIDE.book, "What is IBD?", "Understand Crohn's and ulcerative colitis", () => navigation.navigate("Ibd"))}
+          {supportTile(FLARE_FEATURE_LUCIDE.intake, "Nutrition Guide", "Food categories and IBD diet tips", () => navigation.navigate("NutritionGuide"))}
+        </View>
 
-        <Card style={{ marginTop: SPACING.lg }}>
-          <SectionLabel style={{ marginTop: 0 }}>Practical support</SectionLabel>
-          <TrayRow
-            label="IBD at work"
-            sublabel="Adjustments, toilet urgency, fatigue, and appointments"
-            onPress={() => navigation.navigate("IbdAtWork")}
-            showChevron
-          />
-        </Card>
+        <SectionLabel style={{ marginTop: SPACING.card + SPACING.lg }}>Practical support</SectionLabel>
+        {supportTile(
+          FLARE_CHROME_LUCIDE.briefcase,
+          "IBD at work",
+          "Adjustments, toilet urgency, fatigue, and appointments",
+          () => navigation.navigate("IbdAtWork"),
+        )}
       </ScrollView>
     </View>
   );
@@ -4593,7 +4634,7 @@ function SettingsScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 16 }]}
       >
-        <Card>
+        <Card style={c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}>
           <View style={styles.settingRow}>
             <View style={styles.settingTextCol}>
               <View style={styles.settingTitleRow}>
@@ -4612,13 +4653,37 @@ function SettingsScreen() {
                   : "A bright, clean theme that's easy to read in daylight."}
               </Text>
             </View>
-            <Switch
-              value={darkOn}
-              onValueChange={(on) => setAppearancePreference(on ? "dark" : "light")}
-              trackColor={{ true: c.primary, false: c.appearanceChipInactiveBg }}
-              thumbColor={c.white}
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: darkOn }}
               accessibilityLabel={darkOn ? "Dark mode" : "Light mode"}
-            />
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => setAppearancePreference(darkOn ? "light" : "dark")}
+              style={[styles.appearanceSwitchTrack, { backgroundColor: c.surfaceSubtle }]}
+            >
+              <View
+                style={[
+                  styles.appearanceSwitchIconSlot,
+                  darkOn ? styles.appearanceSwitchIconRight : styles.appearanceSwitchIconLeft,
+                ]}
+                pointerEvents="none"
+              >
+                <FlareLucideIcon
+                  icon={darkOn ? FLARE_CHROME_LUCIDE.moon : FLARE_CHROME_LUCIDE.sun}
+                  size={12}
+                  color={darkOn ? c.white : c.text}
+                />
+              </View>
+              <View
+                style={[
+                  styles.appearanceSwitchThumb,
+                  {
+                    backgroundColor: c.primary,
+                    alignSelf: darkOn ? "flex-start" : "flex-end",
+                  },
+                ]}
+              />
+            </Pressable>
           </View>
         </Card>
 
@@ -4628,7 +4693,7 @@ function SettingsScreen() {
           onPress={() => navigation.navigate("Reminders")}
           style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
         >
-          <Card style={{ marginTop: SPACING.lg }}>
+          <Card style={{ marginTop: SPACING.lg, ...(c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null) }}>
             <View style={styles.settingRow}>
               <View style={styles.settingTextCol}>
                 <View style={styles.settingTitleRow}>
@@ -4720,16 +4785,16 @@ function AccountScreen({
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
-        <Card>
+        <Card style={c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Personal Details, ${accountFirstName}, ${user.email || "Unknown user"}`}
             onPress={() => navigation.navigate("AccountPersonalDetails")}
             hitSlop={4}
-            style={[styles.accountIdentityNavRow, { backgroundColor: c.surfaceSubtle }]}
+            style={[styles.accountIdentityNavRow, c.isDark ? null : { backgroundColor: c.surfaceSubtle }]}
           >
             <View style={styles.accountIdentityRow}>
-              <View style={[styles.accountAvatarWell, { backgroundColor: c.iconDisc }]}>
+              <View style={[styles.accountAvatarWell, { backgroundColor: c.isDark ? c.iconDisc : c.tray }]}>
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.person} size={26} color={c.primary} />
               </View>
               <View style={styles.accountIdentityTextCol}>
@@ -4941,7 +5006,7 @@ function MainBottomTabBar({
         style={[
           styles.bottomTabBarWrap,
           {
-            backgroundColor: c.navBar,
+            backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card,
             borderColor: c.cardBorder,
             height: TAB_BAR.height,
             borderRadius: TAB_BAR.borderRadius,
@@ -5001,7 +5066,7 @@ function AppTabs({
 }) {
   const { nav, colors } = useFlareTheme();
   const navigationRef = useNavigationContainerRef<Record<string, object | undefined>>();
-  const [focusRouteName, setFocusRouteName] = useState("Dashboard");
+  const [focusRouteName, setFocusRouteName] = useState("Today");
   const pendingReminderNavRef = useRef<Awaited<ReturnType<typeof consumeReminderNotificationResponse>>>(null);
   const lastReminderNavKeyRef = useRef<string | null>(null);
 
@@ -5364,7 +5429,7 @@ function AppTabs({
                 hitSlop={{ top: 10, bottom: 10, left: 8, right: 20 }}
                 onPress={() => {
                   if (navigation.canGoBack()) navigation.goBack();
-                  else navigation.navigate("Dashboard");
+                  else navigation.navigate("Today");
                 }}
                 style={styles.headerBackButton}
               >
@@ -5411,7 +5476,7 @@ function AppTabs({
               )}
             </AppStack.Screen>
             <AppStack.Screen name="Dashboard">
-              {() => <DashboardScreen key={user.id} user={user} />}
+              {() => <RetiredDashboardRedirect />}
             </AppStack.Screen>
             <AppStack.Screen name="Logs">{() => <LogsScreen user={user} />}</AppStack.Screen>
             <AppStack.Screen name="SymptomHistory">{() => <SymptomHistoryScreen user={user} />}</AppStack.Screen>
@@ -5564,8 +5629,8 @@ function AppRoot() {
   const authSessionHandoffRef = useRef(false);
   const [fontsLoaded] = useFonts({
     DMSans_400Regular,
-    SpaceGrotesk_500Medium,
-    SpaceGrotesk_700Bold,
+    DMSans_500Medium,
+    Outfit_600SemiBold,
   });
 
   useEffect(() => {
@@ -6809,6 +6874,39 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.sm,
     lineHeight: 18,
   },
+  appearanceSwitchTrack: {
+    width: 54,
+    height: 31,
+    borderRadius: 16,
+    paddingHorizontal: 6,
+    justifyContent: "center",
+    position: "relative",
+  },
+  appearanceSwitchThumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.15,
+        shadowRadius: 1.25,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  appearanceSwitchIconSlot: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  appearanceSwitchIconLeft: { left: 7 },
+  appearanceSwitchIconRight: { right: 7 },
   cardSectionTitle: {
     fontSize: TYPOGRAPHY.fontSize.cardTitle,
     marginBottom: SPACING.md,
