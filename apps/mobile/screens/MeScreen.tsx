@@ -88,35 +88,30 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
             icon={FLARE_CHROME_LUCIDE.person}
             label="Personal details"
             showChevron
-            bareIcon
             onPress={() => navigation.navigate("AccountPersonalDetails")}
           />
           <TrayRow
             icon={FLARE_CHROME_LUCIDE.info}
             label="Information"
             showChevron
-            bareIcon
             onPress={() => navigation.navigate("AccountInfo")}
           />
           <TrayRow
             icon={FLARE_CHROME_LUCIDE.shield}
             label="Security"
             showChevron
-            bareIcon
             onPress={() => navigation.navigate("AccountSecurity")}
           />
           <TrayRow
             icon={FLARE_CHROME_LUCIDE.card}
             label="Legal"
             showChevron
-            bareIcon
             onPress={() => navigation.navigate("AccountLegal")}
           />
           <TrayRow
             icon={FLARE_CHROME_LUCIDE.help}
             label="Help"
             showChevron
-            bareIcon
             onPress={() => navigation.navigate("AccountHelp")}
           />
         </Card>

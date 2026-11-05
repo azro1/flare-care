@@ -292,12 +292,48 @@ export function TodayScreen({ user }: TodayScreenProps) {
     elevation: colors.cardShadow.elevation,
   } as const;
   const hydrationRatio = hydrationTarget > 0 ? hydration / hydrationTarget : 0;
+  const greetingBottom =
+    insets.top +
+    6 +
+    40 +
+    SPACING.sm +
+    PLAIN_GREETING_CARD.paddingTop +
+    TYPOGRAPHY.type.date.lineHeight +
+    PLAIN_GREETING_CARD.dateMarginBottom +
+    TYPOGRAPHY.type.h1.lineHeight +
+    PLAIN_GREETING_CARD.greetingMarginBottom +
+    TYPOGRAPHY.type.body.lineHeight * 2 +
+    PLAIN_GREETING_CARD.paddingBottom;
+  const greetingTop = insets.top + 6 + 40 + SPACING.sm;
+  const pageDiscs = [
+    { size: 120, left: -74, top: greetingTop - 28 },
+    { size: 140, right: -92, top: greetingBottom + 28 },
+    { size: 140, left: 7, top: 630 },
+  ] as const;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.screenSolid }]}>
       <AuroraBackground light={!colors.isDark} />
+      <View pointerEvents="none" style={styles.pageDecor}>
+        {pageDiscs.map((disc) => (
+          <View
+            key={`${disc.size}-${disc.top}`}
+            style={[
+              styles.pageDisc,
+              {
+                width: disc.size,
+                height: disc.size,
+                borderRadius: disc.size / 2,
+                top: disc.top,
+                backgroundColor: colors.accent,
+                ..."left" in disc ? { left: disc.left } : { right: disc.right },
+              },
+            ]}
+          />
+        ))}
+      </View>
       <ScrollView
-        style={styles.scroll}
+        style={[styles.scroll, styles.pageContent]}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
@@ -369,41 +405,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 {formatUkCheckInDate()}
               </Text>
             </View>
-            {SHOW_GREETING_TEMP && weather?.temp != null ? (
-              <View
-                style={[
-                  styles.greetingWeather,
-                  {
-                    position: "absolute",
-                    top: PLAIN_GREETING_CARD.weatherTop,
-                    right: PLAIN_GREETING_CARD.paddingHorizontal,
-                    backgroundColor: colors.isDark ? "#151B1E" : SLATE_SAGE_LIGHT.weatherBg,
-                    borderColor: colors.isDark ? "#151B1E" : SLATE_SAGE_LIGHT.weatherBorder,
-                  },
-                ]}
-              >
-                <FlareLucideIcon
-                  icon={owmIconIdToLucide(weather.icon)}
-                  size={PLAIN_GREETING_CARD.weatherIconSize}
-                  color={colors.accent}
-                  strokeWidth={1.8}
-                />
-                <Text
-                  style={[
-                    styles.greetingTemp,
-                    {
-                      color: colors.accent,
-                      fontFamily: TYPOGRAPHY.fontFamily.medium,
-                      fontSize: TYPOGRAPHY.type.weather.fontSize,
-                      lineHeight: TYPOGRAPHY.type.weather.lineHeight,
-                      letterSpacing: TYPOGRAPHY.type.weather.letterSpacing,
-                    },
-                  ]}
-                >
-                  {`${Math.round(weather.temp)}\u00B0`}
-                </Text>
-              </View>
-            ) : null}
             <Text
               style={[
                 styles.greetingTitle,
@@ -458,6 +459,43 @@ export function TodayScreen({ user }: TodayScreenProps) {
               }}
             />
           </View>
+          {SHOW_GREETING_TEMP && weather?.temp != null ? (
+            <View
+              style={[
+                styles.greetingWeather,
+                {
+                  position: "absolute",
+                  top: PLAIN_GREETING_CARD.weatherTop,
+                  right: PLAIN_GREETING_CARD.paddingHorizontal,
+                  zIndex: 2,
+                  backgroundColor: colors.isDark ? "#323A3D" : SLATE_SAGE_LIGHT.weatherBg,
+                  borderColor: colors.isDark ? colors.cardBorder : SLATE_SAGE_LIGHT.weatherBorder,
+                  ...(colors.isDark ? colors.cardShadow : null),
+                },
+              ]}
+            >
+              <FlareLucideIcon
+                icon={owmIconIdToLucide(weather.icon)}
+                size={PLAIN_GREETING_CARD.weatherIconSize}
+                color={colors.isDark ? SLATE_SAGE.onAccent : colors.accent}
+                strokeWidth={1.8}
+              />
+              <Text
+                style={[
+                  styles.greetingTemp,
+                  {
+                    color: colors.isDark ? SLATE_SAGE.onAccent : colors.accent,
+                    fontFamily: TYPOGRAPHY.fontFamily.medium,
+                    fontSize: TYPOGRAPHY.type.weather.fontSize,
+                    lineHeight: TYPOGRAPHY.type.weather.lineHeight,
+                    letterSpacing: TYPOGRAPHY.type.weather.letterSpacing,
+                  },
+                ]}
+              >
+                {`${Math.round(weather.temp)}\u00B0`}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.statRings}>
@@ -677,6 +715,17 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
+  },
+  pageDecor: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 1,
+    overflow: "hidden",
+  },
+  pageDisc: {
+    position: "absolute",
+  },
+  pageContent: {
+    zIndex: 2,
   },
   scroll: {
     flex: 1,

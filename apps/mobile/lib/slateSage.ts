@@ -9,10 +9,10 @@ export const SLATE_SAGE_HINT = "#B5521B";
 export const SLATE_SAGE_ON_HINT = "#FFFFFF";
 
 export const SLATE_SAGE = {
-  bg: "#0E1214",
-  bgMid: "#141A1C",
-  bgDeep: "#0A0E10",
-  screen: "#0E1214",
+  bg: "#0B0F12",
+  bgMid: "#0B0F12",
+  bgDeep: "#0B0F12",
+  screen: "#0B0F12",
   surface: "#1A2226",
   surfaceRaised: "#242C30",
   trayRow: "#242C30",
