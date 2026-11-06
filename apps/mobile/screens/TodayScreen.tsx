@@ -5,7 +5,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import { AuroraBackground } from "../components/AuroraBackground";
-import { SLATE_SAGE, SLATE_SAGE_LIGHT } from "../lib/slateSage";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { SPACING, DIMENSIONS, TYPOGRAPHY, RADIUS } from "../designTokens";
 import { FillStatTile, MEDS_CREST_STROKE } from "../components/MidnightLagoonWeekHeatTile";
 import { TrayRow } from "../components/MidnightLagoonTray";
@@ -292,48 +292,12 @@ export function TodayScreen({ user }: TodayScreenProps) {
     elevation: colors.cardShadow.elevation,
   } as const;
   const hydrationRatio = hydrationTarget > 0 ? hydration / hydrationTarget : 0;
-  const greetingBottom =
-    insets.top +
-    6 +
-    40 +
-    SPACING.sm +
-    PLAIN_GREETING_CARD.paddingTop +
-    TYPOGRAPHY.type.date.lineHeight +
-    PLAIN_GREETING_CARD.dateMarginBottom +
-    TYPOGRAPHY.type.h1.lineHeight +
-    PLAIN_GREETING_CARD.greetingMarginBottom +
-    TYPOGRAPHY.type.body.lineHeight * 2 +
-    PLAIN_GREETING_CARD.paddingBottom;
-  const greetingTop = insets.top + 6 + 40 + SPACING.sm;
-  const pageDiscs = [
-    { size: 120, left: -74, top: greetingTop - 28 },
-    { size: 140, right: -92, top: greetingBottom + 28 },
-    { size: 140, left: 7, top: 630 },
-  ] as const;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.screenSolid }]}>
       <AuroraBackground light={!colors.isDark} />
-      <View pointerEvents="none" style={styles.pageDecor}>
-        {pageDiscs.map((disc) => (
-          <View
-            key={`${disc.size}-${disc.top}`}
-            style={[
-              styles.pageDisc,
-              {
-                width: disc.size,
-                height: disc.size,
-                borderRadius: disc.size / 2,
-                top: disc.top,
-                backgroundColor: colors.accent,
-                ..."left" in disc ? { left: disc.left } : { right: disc.right },
-              },
-            ]}
-          />
-        ))}
-      </View>
       <ScrollView
-        style={[styles.scroll, styles.pageContent]}
+        style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
@@ -468,9 +432,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   top: PLAIN_GREETING_CARD.weatherTop,
                   right: PLAIN_GREETING_CARD.paddingHorizontal,
                   zIndex: 2,
-                  backgroundColor: colors.isDark ? "#323A3D" : SLATE_SAGE_LIGHT.weatherBg,
-                  borderColor: colors.isDark ? colors.cardBorder : SLATE_SAGE_LIGHT.weatherBorder,
-                  ...(colors.isDark ? colors.cardShadow : null),
                 },
               ]}
             >
@@ -680,10 +641,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.xs,
-    paddingVertical: 4,
-    paddingHorizontal: 9,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
   },
   greetingTemp: {},
   greetingTitle: {},
@@ -715,17 +672,6 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
-  },
-  pageDecor: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 1,
-    overflow: "hidden",
-  },
-  pageDisc: {
-    position: "absolute",
-  },
-  pageContent: {
-    zIndex: 2,
   },
   scroll: {
     flex: 1,

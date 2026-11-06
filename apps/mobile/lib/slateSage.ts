@@ -4,7 +4,9 @@
  */
 
 /** One hint for both modes. Buttons, bars, links, nav, and every other accent read this. */
-export const SLATE_SAGE_HINT = "#B5521B";
+export const SLATE_SAGE_HINT = "#1E4D8C";
+/** Icons on the lighter tray rows. Brighter than the hint so they read on that grey. */
+export const SLATE_SAGE_ROW_ICON = "#4A94D4";
 /** Label and icon on a filled hint. */
 export const SLATE_SAGE_ON_HINT = "#FFFFFF";
 
@@ -39,8 +41,8 @@ export const SLATE_SAGE = {
   error: "#C47878",
   navBar: "#141A1C",
   progressTrack: "#1C2428",
-  weatherBg: "rgba(181,82,27,0.08)",
-  weatherBorder: "rgba(181,82,27,0.18)",
+  weatherBg: "rgba(30,77,140,0.08)",
+  weatherBorder: "rgba(30,77,140,0.18)",
   insetHairline: "rgba(255,255,255,0.04)",
   waveOpacity: 0.55,
   captionOpacity: 0.9,

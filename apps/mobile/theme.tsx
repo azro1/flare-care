@@ -5,7 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AuroraBackground } from "./components/AuroraBackground";
-import { SLATE_SAGE, SLATE_SAGE_LIGHT } from "./lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT, SLATE_SAGE_ROW_ICON } from "./lib/slateSage";
 
 const APPEARANCE_STORAGE_KEY = "flarecare.appearance.preference";
 
@@ -1415,7 +1415,7 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     modalBackdrop: isDark ? "rgba(0,0,0,0.78)" : "rgba(15,23,42,0.48)",
     instructionScrim: isDark ? "rgba(0,0,0,1)" : "rgba(15,23,42,0.30)",
     listIconTile: inkLemonOn ? (isDark ? SLATE_SAGE.surfaceRaised : SLATE_SAGE_LIGHT.screenMid) : bg.tray,
-    listIconGlyph: colors.primary,
+    listIconGlyph: inkLemonOn && isDark ? SLATE_SAGE_ROW_ICON : colors.primary,
     progressTrack: gumTone?.progressTrack ?? bg.border,
     progressFill: gumTone?.progressFill ?? colors.primary,
     accentTodo: gumTone?.accentTodo ?? colors.accent,

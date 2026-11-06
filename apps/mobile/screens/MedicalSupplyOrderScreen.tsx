@@ -13,7 +13,6 @@ import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { ScrollView } from "../lib/scrollViews";
-import { SLATE_SAGE } from "../lib/slateSage";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { bottomTabBarHeight } from "../lib/layoutConstants";
 import { LOG_HISTORY_LOAD_MORE_BATCH } from "../lib/logHistoryConstants";
@@ -303,7 +302,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
           contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}
         >
           <ScreenHeader title={headerName} />
-          <Card style={[styles.statusCard, c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null]}>
+          <Card style={styles.statusCard}>
             <View style={styles.statusCopy}>
               {dueStatus === "overdue" && kit?.next_due_date ? (
                 <Text style={[styles.statusHeadline, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
