@@ -299,7 +299,7 @@ export const APPOINTMENT_SHEET = {
 /** Track hub tiles. Values with no shared token. */
 export const TRACK_TILES = {
   gap: 10,
-  height: 68,
+  height: 52,
   iconBox: 34,
   dot: 7,
 } as const;
@@ -1249,7 +1249,7 @@ export const PLAIN_GREETING_CARD = {
   /** Right of the greeting. The card clips the base. No glow. */
   mascotSize: 64,
   mascotHeight: 73,
-  mascotRight: 13,
+  mascotRight: 28,
   mascotBottom: -11,
   mascotOpacity: 0.95,
   wrapPaddingTop: 0,

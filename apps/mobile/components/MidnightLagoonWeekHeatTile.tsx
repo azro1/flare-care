@@ -34,14 +34,12 @@ function artFrame(
   };
 }
 
-/** Closed pill bottle, the height it sits at. The water bottle is taller than that. */
-const PILL_REST_H = 167;
-const WATER_BOTTLE_H = 209;
-/** Water bottle stays at the larger size. The pill bottle is a step smaller. */
-const WATER_ICON_SCALE = 1.25;
+/** Water bottle width. Height is set so the bottle matches the pill bottle. */
+const WATER_ICON_SCALE = 1.15;
 const PILL_ICON_SCALE = 1;
-const HYDRATION_HEIGHT_SCALE = (PILL_REST_H / WATER_BOTTLE_H) * WATER_ICON_SCALE;
-/** Width is the bottle's original frame width, at the water bottle's size. */
+const HYDRATION_HEIGHT_SCALE =
+  (PILL_ICON_SCALE * (MEDS_ART.maxY - MEDS_ART.minY)) /
+  (HYDRATION_ART.maxY - HYDRATION_ART.minY);
 const HYDRATION_WIDTH_SCALE = WATER_ICON_SCALE;
 
 /** DM Sans em box. Baseline sits this far below the top of the line. */
@@ -54,7 +52,7 @@ const TILE_LABEL_SHIFT = TILE_EDGE - (TILE_LABEL_BASELINE - TILE_LABEL_SIZE * DM
 const TILE_LABEL_TOP = TILE_EDGE;
 
 const MEDS_WAVE = require("../assets/animations/meds-default-offset.webp");
-const HYDRATION_WAVE = require("../assets/animations/hyd-bottle-offset.webp");
+const HYDRATION_WAVE = require("../assets/animations/hyd-bottle-offset-dark.webp");
 
 type FillStatTileProps = {
   label: string;
@@ -80,7 +78,12 @@ export function FillStatTile({
   onPress,
 }: FillStatTileProps) {
   const colors = useFlareColors();
-  const wave = label === "Meds" ? MEDS_WAVE : label === "Hydration" ? HYDRATION_WAVE : null;
+  const wave =
+    label === "Meds"
+      ? MEDS_WAVE
+      : label === "Hydration"
+        ? HYDRATION_WAVE
+        : null;
 
   return (
     <Pressable
