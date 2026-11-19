@@ -1,4 +1,5 @@
 ﻿import "react-native-gesture-handler";
+import { Image as ExpoImage } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
 import Constants from "expo-constants";
@@ -9,8 +10,14 @@ import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useFonts } from "expo-font";
+import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-grotesque";
 import { Outfit_600SemiBold } from "@expo-google-fonts/outfit";
-import { DMSans_400Regular, DMSans_500Medium } from "@expo-google-fonts/dm-sans";
+import {
+  UbuntuSans_400Regular,
+  UbuntuSans_500Medium,
+  UbuntuSans_600SemiBold,
+  UbuntuSans_700Bold,
+} from "@expo-google-fonts/ubuntu-sans";
 import { Ionicons } from "@expo/vector-icons";
 import {
   NavigationContainer,
@@ -28,6 +35,7 @@ import {
   AppState,
   Easing,
   Image,
+  ImageStyle,
   InteractionManager,
   Keyboard,
   Linking,
@@ -45,7 +53,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { SLATE_SAGE } from "./lib/slateSage";
+import { SLATE_SAGE, TILE_CHIP } from "./lib/slateSage";
 import { ScrollView } from "./lib/scrollViews";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -70,10 +78,6 @@ import { FlareAlertHost, showFlareAlert } from "./components/FlareAlertHost";
 import { OverlayOutlet } from "./lib/overlayPortal";
 import { SlideUpSheet } from "./components/SlideUpSheet";
 import { BiometricLockScreen } from "./components/BiometricLockScreen";
-import { TodayPrioritiesExpandableTray } from "./components/TodayActivityPrototypes";
-import { HomeCareNextCard } from "./components/HomeCareNextCard";
-import { HomeToolsEntryCard } from "./components/HomeToolsEntryCard";
-import { HomeFeatureTileGrid, type HomeFeatureGridTile } from "./components/HomeFeatureTileGrid";
 import {
   authenticate,
   biometricTypeLabel,
@@ -94,7 +98,8 @@ import { TrayRow } from "./components/MidnightLagoonTray";
 import { MidnightLagoonLogList } from "./components/MidnightLagoonLogList";
 import { SectionLabel } from "./components/MidnightLagoonSectionLabel";
 import { FlareThemeProvider, useFlareColors, useFlareTheme } from "./theme";
-import { DIMENSIONS, OPACITY, RADIUS, SPACING, TYPOGRAPHY } from "./designTokens";
+import { DIMENSIONS, OPACITY, RADIUS, SPACING, TYPOGRAPHY, smallTextTracking } from "./designTokens";
+import { type as textRoles } from "./theme/typography";
 import { formatUkDate, formatUkGreetingDate } from "./lib/formatUkDate";
 import { todayYmd } from "./lib/bowelMovementShared";
 import { handleListExpansionNavigationRouteChange } from "./lib/listExpansionNavigation";
@@ -167,6 +172,7 @@ import {
   SECTION_TITLE_MARGIN_BOTTOM,
   SECTION_TITLE_MARGIN_BOTTOM_PRIORITIES,
   SECTION_TITLE_MARGIN_TOP,
+  PLAIN_GREETING_CARD,
   WIZARD_LANDING_BELOW_SAFE_TOP,
   WIZARD_LANDING_BLOCK_PADDING_BOTTOM,
   wizardLandingMinHeight,
@@ -200,7 +206,6 @@ import {
   DetailNotesBody,
   DetailSectionCard,
 } from "./components/MidnightLagoonDetailSection";
-import { NewsFeedCard, newsFeedListStyles } from "./components/NewsFeed";
 import { formatAddedAtHeader } from "./lib/logDisplay";
 import { useWizardLogHistory } from "./lib/wizardLogHistory";
 import { openAppNotificationSettings } from "./lib/openAppNotificationSettings";
@@ -257,6 +262,7 @@ import { WeightScreen } from "./screens/WeightScreen";
 import { TodayScreen } from "./screens/TodayScreen";
 import { TrackScreen } from "./screens/TrackScreen";
 import { HistoryScreen } from "./screens/HistoryScreen";
+import { ActivityScreen } from "./screens/ActivityScreen";
 import { CareScreen } from "./screens/CareScreen";
 import { MeScreen } from "./screens/MeScreen";
 import { OutputLogDetailScreen } from "./screens/OutputLogDetailScreen";
@@ -289,25 +295,6 @@ import { FindToiletScreen } from "./screens/FindToiletScreen";
 import { MyCardScreen } from "./screens/MyCardScreen";
 import { MyToolsScreen } from "./screens/MyToolsScreen";
 import { MY_TOOLS_HINT } from "./lib/myToolsShared";
-import {
-  buildTodayPriorities,
-  findNearTermAppointment,
-  TODAY_PRIORITIES_COLLAPSED_COUNT,
-} from "./lib/todayPriorities";
-import {
-  fetchAppointmentsForUser,
-  findNextUpcomingAppointment,
-  getAppointmentsListCache,
-  type AppointmentRow,
-} from "./lib/appointmentShared";
-import {
-  fetchSupplyDashboardSummary,
-  getMedicalSupplyKitListCache,
-  needsMedicalSuppliesSetup,
-  supplyDashboardSummaryFromKitListCache,
-  type SupplyDashboardSummary,
-} from "./lib/medicalSuppliesShared";
-import { SUPPLIES_SETUP_STEP_INTRO } from "./screens/MedicalSuppliesSetupScreen";
 import {
   clearMedicationNotificationsForUser,
   ensureLocalReminderNotificationsReady,
@@ -345,20 +332,32 @@ try {
   // Expo Go on Android SDK53+ does not support remote push API.
 }
 
-function BrandMarkIcon({ size, color }: { size: number; color: string }) {
-  return <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.brandMark} size={size} color={color} />;
+/** Happy flame. Larger than the greeting-card corner, smaller than the Today caught-up mascot. */
+const FLARE_BRAND_MASCOT = require("./assets/mascot/flame-thin-good-blink.webp");
+const FLARE_BRAND_MASCOT_SCALE = 1.6;
+
+function BrandMascot({ style }: { style?: StyleProp<ImageStyle> }) {
+  return (
+    <ExpoImage
+      pointerEvents="none"
+      source={FLARE_BRAND_MASCOT}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      contentFit="contain"
+      autoplay
+      style={[styles.flareBrandMascot, style]}
+    />
+  );
 }
 
-/** Side-by-side hand+heart + Flarecare — splash, auth, Almost there. */
-const FLARE_BRAND_MARK_SIZE = 28;
-
+/** Happy flame stacked above Flarecare — splash and the sign-in landing. */
 function FlareBrandLockup({
-  markColor,
   nameColor,
   nameSize = 28,
   style,
 }: {
-  markColor: string;
+  /** Kept so callers can still pass it. The mascot is not tinted. */
+  markColor?: string;
   nameColor: string;
   /** Wordmark size — splash stays 28; sign-in uses 26. */
   nameSize?: number;
@@ -368,7 +367,7 @@ function FlareBrandLockup({
 }) {
   return (
     <View style={[styles.flareBrandLockup, style]}>
-      <BrandMarkIcon size={FLARE_BRAND_MARK_SIZE} color={markColor} />
+      <BrandMascot />
       {/* Brand wordmark = logo; don't scale with OS display size or it clips on small phones. */}
       <Text
         allowFontScaling={false}
@@ -1168,7 +1167,8 @@ function AuthScreen({
               </Animated.View>
             </>
           ) : (
-            <Animated.View style={authStepMotion(authTitleAnim)}>
+            <Animated.View style={[authStepMotion(authTitleAnim), styles.authStepBrand]}>
+              <BrandMascot style={styles.authStepMascot} />
               <Text style={[styles.authPromptTitle, { color: onPrimaryChrome ? cAuth.white : cAuth.text }]}>
                 {step === "email" ? "Sign in with email" : "Enter your code"}
               </Text>
@@ -1583,6 +1583,7 @@ const BOTTOM_BAR_VISIBLE_ROUTES = new Set([
   "SymptomHistory",
   "MedicationTrackingHistory",
   "History",
+  "Activity",
   "Wellbeing",
   "Reminders",
   "Meds",
@@ -1667,57 +1668,6 @@ function parseMedicationLogList(raw: unknown, withDosage: boolean): MedicationLo
     .filter((item): item is MedicationLogDetailItem => item != null);
 }
 
-/** Avoid greeting flicker (“there”) when session metadata/email arrives shortly after navigation. */
-const dashboardGreetingFirstNameByUserId: Record<string, string> = {};
-
-function DashboardGridTile({
-  width,
-  height,
-  label,
-  icon,
-  onPress,
-  variant,
-  isLastInScrollRow,
-}: {
-  width: number;
-  /** Override default tile height (e.g. tall My care placeholder). */
-  height?: number;
-  label: string;
-  icon: React.ReactNode;
-  onPress: () => void;
-  variant: "scroll" | "grid";
-  /** When `variant` is `scroll`, omit right margin on the last tile. */
-  isLastInScrollRow?: boolean;
-}) {
-  const c = useFlareColors();
-  const showLabel = Boolean(label);
-  const showIcon = icon != null;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label || undefined}
-      onPress={onPress}
-      style={[
-        styles.homeDashboardTile,
-        { width, backgroundColor: c.card },
-        height != null ? { height } : null,
-        variant === "scroll" && (isLastInScrollRow ? styles.homeDashboardTileScrollLast : styles.homeDashboardTileScroll),
-      ]}
-    >
-      {showIcon || showLabel ? (
-        <View style={styles.homeDashboardTileBody}>
-          {showIcon ? <View style={styles.homeDashboardTileIconWrap}>{icon}</View> : null}
-          {showLabel ? (
-            <Text style={[styles.moreGridLabel, { color: c.text }]} numberOfLines={2}>
-              {label}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-    </Pressable>
-  );
-}
-
 /** Old tiled home. If a swipe still lands here, leave immediately for Today. */
 function RetiredDashboardRedirect() {
   const navigation = useNavigation<any>();
@@ -1727,642 +1677,6 @@ function RetiredDashboardRedirect() {
   return null;
 }
 
-function DashboardScreen({ user }: { user: SessionUser }) {
-  const navigation = useNavigation<any>();
-  const { width: windowWidth } = useWindowDimensions();
-  const c = useFlareColors();
-  const bottomScrollInset = useBottomTabScrollInset();
-  const [featureGridW, setFeatureGridW] = useState(() =>
-    Math.max(0, Math.round(windowWidth - SCREEN_EDGE_PADDING * 2)),
-  );
-  const tileWidth = useMemo(
-    () => Math.floor((windowWidth - SCREEN_EDGE_PADDING * 2 - HOME_TILE_GAP) / 2),
-    [windowWidth],
-  );
-  const snapshotSeed = dashboardSnapshotByUserId[user.id];
-  const [weather, setWeather] = useState<string>(() => snapshotSeed?.weather ?? "Loading weather...");
-  const [weatherMeta, setWeatherMeta] = useState<{ city: string; temp: number | null; desc: string; icon?: string | null } | null>(
-    () => snapshotSeed?.weatherMeta ?? null,
-  );
-  const [newsItems, setNewsItems] = useState<DashboardNewsItem[]>(() => dedupeNewsItems(snapshotSeed?.newsItems ?? []));
-  const [newsLoading, setNewsLoading] = useState(() => {
-    const s = dashboardSnapshotByUserId[user.id];
-    if (!s) return true;
-    return !(s.newsItems.length > 0 || s.newsError);
-  });
-  const [newsError, setNewsError] = useState<string | null>(() => snapshotSeed?.newsError ?? null);
-  const [todaySummary, setTodaySummary] = useState<DashboardTodaySummary>(() => ({
-    ...EMPTY_TODAY_SUMMARY,
-    ...(snapshotSeed?.todaySummary ?? {}),
-  }));
-  const [nearAppointment, setNearAppointment] = useState<AppointmentRow | null>(() => {
-    const cached = getAppointmentsListCache(user.id);
-    return cached ? findNearTermAppointment(cached) : null;
-  });
-  const [nextCareAppointment, setNextCareAppointment] = useState<AppointmentRow | null>(() => {
-    const cached = getAppointmentsListCache(user.id);
-    return cached ? findNextUpcomingAppointment(cached) : null;
-  });
-  const [suppliesSummary, setSuppliesSummary] = useState<SupplyDashboardSummary | null>(() =>
-    supplyDashboardSummaryFromKitListCache(user.id),
-  );
-  const [prioritiesDetailExpanded, setPrioritiesDetailExpanded] = useState(false);
-  const [prioritiesExpanded, setPrioritiesExpanded] = useState(false);
-  const [prioritiesExtrasReady, setPrioritiesExtrasReady] = useState(() => {
-    const aptCached = getAppointmentsListCache(user.id) !== undefined;
-    const supplyCached = getMedicalSupplyKitListCache(user.id) !== undefined;
-    return aptCached && supplyCached;
-  });
-  // After login there’s no snapshot — don’t release the tray until today counts resolve
-  // (apt/supply alone was too early and the last row still popped in).
-  const [todayCountsReady, setTodayCountsReady] = useState(() => snapshotSeed != null);
-  const [hydrationTarget, setHydrationTarget] = useState(() => getHydrationTargetSnapshot(user.id));
-  const priorityItems = useMemo(
-    () =>
-      buildTodayPriorities({
-        todaySummary,
-        nearAppointment,
-        hydrationTarget,
-        suppliesStatus: suppliesSummary?.status ?? null,
-      }),
-    [hydrationTarget, todaySummary, nearAppointment, suppliesSummary],
-  );
-  const visiblePriorityItems = prioritiesExpanded
-    ? priorityItems
-    : priorityItems.slice(0, TODAY_PRIORITIES_COLLAPSED_COUNT);
-  const hasMorePriorities = priorityItems.length > TODAY_PRIORITIES_COLLAPSED_COUNT;
-  const prioritiesLayoutReady = todayCountsReady && prioritiesExtrasReady;
-  const showPrioritiesViewAll = hasMorePriorities && prioritiesLayoutReady;
-  // Hold View all + full collapsed tray height until today counts + apt/supply resolve.
-  const reservePrioritiesCollapsedSlot = !prioritiesLayoutReady;
-  const reservePrioritiesViewAll = reservePrioritiesCollapsedSlot;
-  /** padY×2 + 3 rows + gaps + View all row — keep in sync with expand tray pad (`EXPAND_TRAY_PAD`). */
-  const prioritiesCollapsedTrayMinHeight =
-    14 * 2 +
-    TODAY_PRIORITIES_COLLAPSED_COUNT * FLARE_LINE_HEIGHT.muted +
-    Math.max(0, TODAY_PRIORITIES_COLLAPSED_COUNT - 1) * 10 +
-    10 +
-    2 +
-    FLARE_LINE_HEIGHT.muted;
-  const shelfNewsItems = useMemo(
-    () => newsItems.slice(0, Math.min(DASHBOARD_NEWS_SHELF_PEEK, DASHBOARD_NEWS_HOME_SHELF_MAX)),
-    [newsItems],
-  );
-  const newsShelfCardWidth = useMemo(() => dashboardNewsShelfCardWidth(windowWidth), [windowWidth]);
-  const newsShelfPageStride = newsShelfCardWidth + HOME_TILE_GAP;
-  const dailyCheckinCards = [
-    { key: "symptoms" as const, label: "Log Symptoms", lucide: FLARE_FEATURE_LUCIDE.symptoms, goTo: "SymptomLogWizard" },
-    { key: "track-meds" as const, label: "Track Medications", lucide: FLARE_FEATURE_LUCIDE.trackMeds, goTo: "MedicationTrackingWizard" },
-    { key: "wellbeing" as const, label: "My Wellbeing", lucide: FLARE_FEATURE_LUCIDE.wellbeing, goTo: "WellbeingWizard" },
-  ];
-  type DashboardFeatureTile = HomeFeatureGridTile & { screen: string };
-  const healthFeatureTiles = useMemo((): DashboardFeatureTile[] => [
-    {
-      id: "hydration",
-      label: "My Hydration",
-      screen: "Hydration",
-      icon: <FlareLucideIcon icon={FLARE_FEATURE_LUCIDE.hydration} size={HOME_FEATURE_TILE_ICON_SIZE} color={c.primary} />,
-    },
-    {
-      id: "bowel",
-      label: "Bowel Movements",
-      screen: "Bowel",
-      icon: <FlareLucideIcon icon={FLARE_FEATURE_LUCIDE.bowel} size={HOME_FEATURE_TILE_ICON_SIZE} color={c.primary} />,
-    },
-    {
-      id: "meds",
-      label: "My Meds",
-      screen: "Meds",
-      icon: (
-        <View style={{ transform: [{ rotate: "-90deg" }] }}>
-          <FlareLucideIcon icon={FLARE_FEATURE_LUCIDE.meds} size={HOME_FEATURE_TILE_ICON_SIZE} color={c.primary} />
-        </View>
-      ),
-    },
-  ], [c.primary]);
-  const openSuppliesFromHome = useCallback(() => {
-    const cached = getMedicalSupplyKitListCache(user.id);
-    if (cached == null || needsMedicalSuppliesSetup(cached.length)) {
-      navigation.navigate("MedicalSuppliesSetup", { startStep: SUPPLIES_SETUP_STEP_INTRO });
-      return;
-    }
-    navigation.navigate("MedicalSupplies");
-  }, [navigation, user.id]);
-  const pressFeatureTile = useCallback(
-    (tile: HomeFeatureGridTile) => {
-      const navTile = tile as DashboardFeatureTile;
-      navigation.navigate(navTile.screen);
-    },
-    [navigation],
-  );
-  const togglePrioritiesDetail = useCallback(() => {
-    setPrioritiesDetailExpanded((v) => !v);
-  }, []);
-  const activitySummary = useMemo(
-    () => ({
-      medsTaken: todaySummary.medsTaken,
-      medsTotal: todaySummary.medsTotal,
-      hydration: todaySummary.hydration,
-    }),
-    [todaySummary.hydration, todaySummary.medsTaken, todaySummary.medsTotal],
-  );
-  useLayoutEffect(() => {
-    navigation.setOptions({ headerTitle: "" });
-  }, [navigation]);
-  const computedGreetingFirst = firstNameFromSessionUser(user);
-  useEffect(() => {
-    if (computedGreetingFirst !== "there") dashboardGreetingFirstNameByUserId[user.id] = computedGreetingFirst;
-  }, [computedGreetingFirst, user.id]);
-  const greetingFirstName =
-    computedGreetingFirst !== "there"
-      ? computedGreetingFirst
-      : dashboardGreetingFirstNameByUserId[user.id] ?? "there";
-  const todayLabel = formatUkGreetingDate(new Date());
-  const weatherIcon = weatherMeta?.icon
-    ? owmIconIdToLucide(weatherMeta.icon)
-    : FLARE_WEATHER_LUCIDE.partlyCloudyDay;
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      const applyRows = (rows: AppointmentRow[]) => {
-        if (cancelled) return;
-        setNearAppointment(findNearTermAppointment(rows));
-        setNextCareAppointment(findNextUpcomingAppointment(rows));
-      };
-      const cached = getAppointmentsListCache(user.id);
-      if (cached) applyRows(cached);
-      const cachedSupplySummary = supplyDashboardSummaryFromKitListCache(user.id);
-      if (cachedSupplySummary != null) setSuppliesSummary(cachedSupplySummary);
-      if (cached !== undefined && getMedicalSupplyKitListCache(user.id) !== undefined) {
-        setPrioritiesExtrasReady(true);
-      }
-      // Don't flip ready back to false on focus — that re-opens the pop-in window mid-session.
-      const appointmentsReady = fetchAppointmentsForUser(user.id)
-        .then(applyRows)
-        .catch(() => {
-          if (!cancelled && !cached) {
-            setNearAppointment(null);
-            setNextCareAppointment(null);
-          }
-        });
-      const suppliesReady = fetchSupplyDashboardSummary(user.id)
-        .then((summary) => {
-          if (!cancelled) setSuppliesSummary(summary);
-        })
-        .catch(() => {
-          if (!cancelled) setSuppliesSummary(null);
-        });
-      // Warm hub list caches ASAP (don't wait for weather/news) so first tile open is instant.
-      void prefetchHubListCaches(user.id).catch(() => {});
-      void fetchHydrationTarget(user.id).then((next) => {
-        if (!cancelled) setHydrationTarget(next);
-      });
-      void Promise.allSettled([appointmentsReady, suppliesReady]).then(() => {
-        if (!cancelled) setPrioritiesExtrasReady(true);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [user.id]),
-  );
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      const seedSnap = dashboardSnapshotByUserId[user.id];
-      const snap: DashboardSnapshot = {
-        todaySummary: seedSnap?.todaySummary ?? { ...EMPTY_TODAY_SUMMARY },
-        activityInsight: seedSnap?.activityInsight ?? {
-          ...EMPTY_ACTIVITY_INSIGHT,
-          daysLogged: [...EMPTY_ACTIVITY_INSIGHT.daysLogged],
-        },
-        weatherMeta: seedSnap?.weatherMeta ?? null,
-        weather: seedSnap?.weather ?? "Loading weather...",
-        newsItems: seedSnap?.newsItems ?? [],
-        newsError: seedSnap?.newsError ?? null,
-      };
-      if (seedSnap?.todaySummary) setTodaySummary({ ...EMPTY_TODAY_SUMMARY, ...seedSnap.todaySummary });
-      // Show last weather immediately — don't wait for the network round-trip (greeting was always late).
-      if (seedSnap?.weatherMeta) {
-        setWeatherMeta(seedSnap.weatherMeta);
-        setWeather(seedSnap.weather);
-      }
-      if ((seedSnap?.newsItems?.length ?? 0) > 0) {
-        setNewsItems(dedupeNewsItems(seedSnap!.newsItems));
-        setNewsError(seedSnap!.newsError);
-        setNewsLoading(false);
-      }
-
-      const loadWeather = async () => {
-        const meta = await fetchWeatherMeta();
-        if (cancelled) return;
-        if (!meta) {
-          if (seedSnap?.weatherMeta) return;
-          snap.weatherMeta = null;
-          snap.weather = "Weather unavailable";
-          setWeatherMeta(null);
-          setWeather(snap.weather);
-          return;
-        }
-        snap.weatherMeta = meta;
-        snap.weather = "Connected";
-        setWeatherMeta(meta);
-        setWeather(snap.weather);
-      };
-
-      const load = async () => {
-        // Weather in parallel with today counts — was sequential after meds/hydration and always late.
-        const weatherReady = loadWeather();
-        try {
-          const today = todayYmd();
-          const [todaySymptomsRes, medicationsList, takenMedsRes, todayHydrationRes, todayWellbeingRes, todayMedTrackRes] =
-            await Promise.all([
-              supabase
-                .from(TABLES.LOG_SYMPTOMS)
-                .select("id,created_at")
-                .eq("user_id", user.id)
-                .gte("created_at", `${today}T00:00:00`),
-              fetchMedicationsForUser(user.id),
-              supabase
-                .from(TABLES.MEDICATION_TAKEN)
-                .select("medication_id,created_at")
-                .eq("user_id", user.id)
-                .eq("taken_date", today),
-              supabase
-                .from(TABLES.DAILY_HYDRATION)
-                .select("glasses,updated_at")
-                .eq("user_id", user.id)
-                .eq("date", today)
-                .maybeSingle(),
-              supabase
-                .from(TABLES.DAILY_WELLBEING)
-                .select("id")
-                .eq("user_id", user.id)
-                .eq("date", today)
-                .maybeSingle(),
-              supabase
-                .from(TABLES.LOG_MEDICATIONS)
-                .select("id")
-                .eq("user_id", user.id)
-                .gte("created_at", `${today}T00:00:00`)
-                .limit(1),
-            ]);
-
-          const prescribedMeds = medicationsList.filter((med) => med.name !== "Medication Tracking");
-
-          snap.todaySummary = {
-            symptoms: todaySymptomsRes.data?.length ?? 0,
-            medsTaken: takenMedsRes.data?.length ?? 0,
-            medsTotal: prescribedMeds.length,
-            hydration: todayHydrationRes.data?.glasses ?? 0,
-            wellbeingLogged: Boolean(todayWellbeingRes.data?.id),
-            medicationTrackingLogged: (todayMedTrackRes.data?.length ?? 0) > 0,
-          };
-          if (!cancelled) {
-            setTodaySummary(snap.todaySummary);
-            setTodayCountsReady(true);
-          }
-        } catch {
-          snap.todaySummary = { ...EMPTY_TODAY_SUMMARY };
-          if (!cancelled) {
-            setTodaySummary(snap.todaySummary);
-            setTodayCountsReady(true);
-          }
-        }
-
-        await weatherReady;
-
-        try {
-          if (!SHOW_DASHBOARD_NEWS) {
-            snap.newsItems = seedSnap?.newsItems ?? [];
-            snap.newsError = seedSnap?.newsError ?? null;
-            if (!cancelled) setNewsLoading(false);
-          } else {
-          const hasCachedNews = (seedSnap?.newsItems?.length ?? 0) > 0;
-          if (!hasCachedNews) setNewsLoading(true);
-          setNewsError(null);
-          const apiBase = newsApiBase();
-          if (!apiBase) {
-            snap.newsItems = [];
-            snap.newsError = "News unavailable";
-            if (cancelled) return;
-            setNewsItems([]);
-            setNewsError(snap.newsError);
-            setNewsLoading(false);
-          } else {
-            const newsUrl = apiBase.includes("/functions/v1") ? `${apiBase}/news` : `${apiBase}/api/news`;
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 6000);
-            const response = await fetch(newsUrl, { signal: controller.signal });
-            clearTimeout(timeout);
-            if (!response.ok) throw new Error("news request failed");
-            const json = await response.json();
-            snap.newsItems = mapNewsItems(json);
-            snap.newsError = null;
-            if (cancelled) return;
-            setNewsItems(snap.newsItems);
-            setNewsError(null);
-            setNewsLoading(false);
-          }
-          }
-        } catch {
-          const hasCachedNews = (seedSnap?.newsItems?.length ?? 0) > 0;
-          if (!hasCachedNews) {
-            snap.newsItems = [];
-            snap.newsError = "Unable to load latest news.";
-            if (!cancelled) {
-              setNewsItems([]);
-              setNewsError(snap.newsError);
-            }
-          }
-          if (!cancelled) setNewsLoading(false);
-        }
-
-        if (!cancelled) {
-          dashboardSnapshotByUserId[user.id] = { ...snap };
-        }
-
-        // Warm Logs hub counts so the first Logs open doesn't flash blank → entry lines.
-        void loadLogsHubPreview(user.id).catch(() => {});
-      };
-
-      /** Let the slide finish before network/setState — avoids end-of-transition hitch. */
-      const task = InteractionManager.runAfterInteractions(() => {
-        if (!cancelled) void load();
-      });
-      return () => {
-        cancelled = true;
-        task.cancel();
-      };
-    }, [user.id]),
-  );
-
-  return (
-    <View style={[styles.dashboardScreen, { backgroundColor: c.screen }]}>
-      <ScrollView
-        style={styles.dashboardScroll}
-        contentContainerStyle={{
-          paddingHorizontal: SCREEN_EDGE_PADDING,
-          paddingTop: 0,
-          paddingBottom: bottomScrollInset,
-        }}
-        showsVerticalScrollIndicator={false}
-        nestedScrollEnabled
-      >
-        <Card style={styles.greetingCard}>
-          <View style={styles.weatherIntroWrap}>
-            <Text style={[styles.weatherGreeting, { color: c.text }]} numberOfLines={1}>
-              Hi, {greetingFirstName}
-            </Text>
-            <Text style={[styles.weatherDate, { color: c.textMuted }]} numberOfLines={1}>
-              {todayLabel}
-            </Text>
-          </View>
-          {weatherMeta ? (
-            <View style={styles.weatherHero}>
-              <View style={styles.weatherIconWrap}>
-                <FlareLucideIcon icon={weatherIcon} size={HOME_FEATURE_TILE_ICON_SIZE} color={c.primary} />
-              </View>
-              <View style={styles.weatherLeft}>
-                <Text style={[styles.weatherCity, { color: c.textSecondary }]}>{weatherMeta.city}</Text>
-                <Text style={[styles.weatherDesc, { color: c.textMuted }]}>{weatherMeta.desc}</Text>
-              </View>
-              <View style={styles.weatherTempWrap}>
-                <Text style={[styles.weatherTemp, { color: c.text }]}>{weatherMeta.temp ?? "--"}°</Text>
-                <Text style={[styles.weatherUnit, { color: c.text }]}>C</Text>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.weatherHero}>
-              <View style={styles.weatherIconWrap}>
-                <ActivityIndicator size="small" color={c.primary} />
-              </View>
-              <View style={styles.weatherLeft}>
-                <Text style={[styles.weatherCity, { color: c.textMuted }]} numberOfLines={1}>
-                  {weather}
-                </Text>
-                <Text style={[styles.weatherDesc, { color: c.textMuted }]}>{"\u00a0"}</Text>
-              </View>
-              <View style={styles.weatherTempWrap}>
-                <Text style={[styles.weatherTemp, { color: c.textMuted, opacity: 0.4 }]}>--°</Text>
-                <Text style={[styles.weatherUnit, { color: c.textMuted, opacity: 0.4 }]}>C</Text>
-              </View>
-            </View>
-          )}
-        </Card>
-
-        <View style={[styles.dashboardShelfSection, styles.dashboardShelfAfterCard]}>
-          <Text
-            style={[styles.dashboardSubsectionTitleLeft, styles.dashboardShelfTitleEmphasis, { color: c.text }]}
-          >
-            Check in
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={2 * tileWidth + 2 * HOME_TILE_GAP}
-            snapToAlignment="start"
-            decelerationRate="fast"
-            nestedScrollEnabled
-            style={styles.toolsGridBlock}
-          >
-            {dailyCheckinCards.map((item, index) => (
-              <DashboardGridTile
-                key={item.key}
-                width={tileWidth}
-                label={item.label}
-                variant="scroll"
-                isLastInScrollRow={index === dailyCheckinCards.length - 1}
-                onPress={() => navigation.navigate(item.goTo)}
-                icon={<FlareLucideIcon icon={item.lucide} size={HOME_FEATURE_TILE_ICON_SIZE} color={c.primary} />}
-              />
-            ))}
-          </ScrollView>
-        </View>
-
-        <View
-          style={[
-            styles.dashboardShelfSection,
-            styles.dashboardShelfAfterCard,
-            styles.prioritiesShelfSection,
-          ]}
-        >
-          <Text
-            style={[
-              styles.dashboardSubsectionTitleLeft,
-              styles.dashboardSubsectionTitleCenter,
-              styles.prioritiesShelfTitle,
-              { color: c.text },
-            ]}
-          >
-            {"Today's priorities"}
-          </Text>
-          <View style={[logHistoryCardStyles.trackerCard, styles.prioritiesCard, { backgroundColor: c.card }]}>
-            <TodayPrioritiesExpandableTray
-              expanded={prioritiesDetailExpanded}
-              onToggle={togglePrioritiesDetail}
-              summary={activitySummary}
-              collapsedMinHeight={
-                !prioritiesDetailExpanded && reservePrioritiesCollapsedSlot
-                  ? prioritiesCollapsedTrayMinHeight
-                  : undefined
-              }
-              backgroundColor={c.surfaceSubtle}
-              toggleColor={c.primary}
-            >
-              {priorityItems.length === 0 ? (
-                <Text style={[styles.prioritiesCaughtUp, { color: c.textMuted }]}>
-                  {"All set for today!"}
-                </Text>
-              ) : (
-                <>
-                  <View style={styles.priorityRow}>
-                    <Text style={[styles.priorityLabel, { color: c.text }]} numberOfLines={2}>
-                      {visiblePriorityItems[0]?.text}
-                    </Text>
-                  </View>
-                  {visiblePriorityItems.slice(1).map((item) => (
-                    <View key={item.id} style={styles.priorityRow}>
-                      <Text style={[styles.priorityLabel, { color: c.text }]} numberOfLines={2}>
-                        {item.text}
-                      </Text>
-                    </View>
-                  ))}
-                  {showPrioritiesViewAll || reservePrioritiesViewAll ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={prioritiesExpanded ? "Show fewer priorities" : "View all priorities"}
-                      onPress={() => setPrioritiesExpanded((v) => !v)}
-                      disabled={!showPrioritiesViewAll}
-                      pointerEvents={showPrioritiesViewAll ? "auto" : "none"}
-                      style={({ pressed }) => [
-                        styles.prioritiesViewAll,
-                        !showPrioritiesViewAll && { opacity: 0 },
-                        showPrioritiesViewAll && pressed && { opacity: 0.7 },
-                      ]}
-                    >
-                      <Text style={[styles.prioritiesViewAllLabel, { color: c.link }]}>
-                        {prioritiesExpanded ? "Show less" : "View all"}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </>
-              )}
-            </TodayPrioritiesExpandableTray>
-          </View>
-        </View>
-
-        <View
-          style={[styles.dashboardShelfSection, styles.dashboardShelfAfterCard]}
-          onLayout={(e) => {
-            const w = Math.round(e.nativeEvent.layout.width);
-            if (w > 0 && w !== featureGridW) setFeatureGridW(w);
-          }}
-        >
-          <View style={styles.dashboardShelfTitleSpacer} accessibilityElementsHidden importantForAccessibility="no" />
-          <View style={styles.toolsGridBlock}>
-            {featureGridW > 0 ? (
-              <HomeFeatureTileGrid
-                tiles={healthFeatureTiles}
-                pageWidth={featureGridW}
-                onPressTile={pressFeatureTile}
-              />
-            ) : null}
-          </View>
-        </View>
-
-        <View style={[styles.dashboardShelfSection, styles.dashboardShelfAfterCard]}>
-          <Text
-            style={[styles.dashboardSubsectionTitleLeft, styles.dashboardShelfTitleEmphasis, { color: c.text }]}
-          >
-            My care
-          </Text>
-          <View style={styles.toolsGridBlock}>
-            <HomeCareNextCard
-              nextAppointment={nextCareAppointment}
-              supplies={suppliesSummary}
-              onPressAppointment={() => navigation.navigate("Appointments")}
-              onPressSupplies={openSuppliesFromHome}
-              onPressReports={() => navigation.navigate("Reports")}
-            />
-          </View>
-        </View>
-
-        <View
-          style={[
-            styles.dashboardShelfSection,
-            styles.dashboardShelfAfterCard,
-            !SHOW_DASHBOARD_NEWS ? styles.dashboardShelfSectionLast : null,
-          ]}
-        >
-          <View style={styles.dashboardShelfTitleSpacer} accessibilityElementsHidden importantForAccessibility="no" />
-          <View style={SHOW_DASHBOARD_NEWS ? styles.toolsGridBlockFlushBottom : styles.toolsGridBlock}>
-            <HomeToolsEntryCard
-              pageWidth={featureGridW}
-              onPress={() => navigation.navigate("MyTools")}
-            />
-          </View>
-        </View>
-
-        {SHOW_DASHBOARD_NEWS ? (
-          <View style={[styles.dashboardShelfSection, styles.dashboardShelfSectionLast, { marginTop: 0 }]}>
-            <View style={styles.dashboardSubsectionHeader}>
-              <Text
-                style={[
-                  styles.dashboardSubsectionTitleLeft,
-                  styles.dashboardSubsectionTitleInHeader,
-                  { color: c.text, flex: 1 },
-                ]}
-              >
-                Latest news
-              </Text>
-              {!newsLoading && !newsError && newsItems.length > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="See all news"
-                  onPress={() => navigation.navigate("LatestNews")}
-                  hitSlop={8}
-                  style={({ pressed }) => pressed && { opacity: 0.7 }}
-                >
-                  <Text style={[styles.dashboardNewsSeeAll, { color: c.link }]}>See all</Text>
-                </Pressable>
-              ) : null}
-            </View>
-            {newsLoading ? (
-              <Text style={[styles.muted, styles.dashboardNewsStatus, { color: c.textMuted }]}>
-                Getting latest news...
-              </Text>
-            ) : newsError ? (
-              <Text style={[styles.muted, styles.dashboardNewsStatus, { color: c.textMuted }]}>{newsError}</Text>
-            ) : newsItems.length === 0 ? (
-              <Text style={[styles.muted, styles.dashboardNewsStatus, { color: c.textMuted }]}>
-                No news available right now.
-              </Text>
-            ) : (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={newsFeedListStyles.shelfRow}
-                decelerationRate="fast"
-                snapToInterval={newsShelfPageStride}
-                snapToAlignment="start"
-                nestedScrollEnabled
-              >
-                {shelfNewsItems.map((item) => (
-                  <NewsFeedCard
-                    key={item.link ?? item.title}
-                    item={item}
-                    variant="shelf"
-                    width={newsShelfCardWidth}
-                  />
-                ))}
-              </ScrollView>
-            )}
-          </View>
-        ) : null}
-      </ScrollView>
-    </View>
-  );
-}
 
 function LogsScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
@@ -4899,11 +4213,19 @@ function MainBottomTabBar({
   const selectionChrome = chrome?.routeName === routeName ? chrome : null;
 
   const tabIcon = (icon: typeof FLARE_TAB_LUCIDE.today, active: boolean) => (
-    <FlareLucideIcon
-      icon={icon}
-      size={TAB_BAR.iconSize}
-      color={active ? colors.navActiveIcon : colors.navInactive}
-    />
+    <View
+      style={[
+        styles.bottomTabIconSlot,
+        active ? styles.bottomTabActiveIcon : null,
+        active ? { backgroundColor: c.isDark ? TILE_CHIP.dark.circle : TILE_CHIP.light.circle } : null,
+      ]}
+    >
+      <FlareLucideIcon
+        icon={icon}
+        size={TAB_BAR.iconSize}
+        color={active ? colors.navActiveIcon : colors.navInactive}
+      />
+    </View>
   );
 
   if (!BOTTOM_BAR_VISIBLE_ROUTES.has(routeName) && !selectionChrome) {
@@ -4942,6 +4264,7 @@ function MainBottomTabBar({
           routeName === "SymptomHistory" ||
           routeName === "MedicationTrackingHistory" ||
           routeName === "History" ||
+          routeName === "Activity" ||
           routeName === "Wellbeing")) ||
       (target === "Me" && routeName === "Account");
     const tone = active ? colors.navActive : colors.navInactive;
@@ -4954,7 +4277,18 @@ function MainBottomTabBar({
         style={styles.bottomTabItem}
       >
         {icon({ active })}
-        <Text style={[styles.bottomTabLabel, { color: tone }]}>{label}</Text>
+        <Text
+          style={[
+            styles.bottomTabLabel,
+            {
+              color: tone,
+              fontFamily: active ? textRoles.navLabelActive.fontFamily : textRoles.navLabel.fontFamily,
+              letterSpacing: smallTextTracking(c.isDark, TAB_BAR.labelFontSize),
+            },
+          ]}
+        >
+          {label}
+        </Text>
       </Pressable>
     );
   };
@@ -4969,11 +4303,13 @@ function MainBottomTabBar({
       onPress={selectionChrome.onDelete}
       style={styles.bottomTabItem}
     >
-      <FlareLucideIcon
-        icon={FLARE_TAB_LUCIDE.delete}
-        size={TAB_BAR.iconSize}
-        color={selectionChrome.deleteDisabled ? colors.navInactive : c.destructiveFill}
-      />
+      <View style={styles.bottomTabIconSlot}>
+        <FlareLucideIcon
+          icon={FLARE_TAB_LUCIDE.delete}
+          size={TAB_BAR.iconSize}
+          color={selectionChrome.deleteDisabled ? colors.navInactive : c.destructiveFill}
+        />
+      </View>
       <Text
         style={[
           styles.bottomTabLabel,
@@ -5207,6 +4543,7 @@ function AppTabs({
     const titleForRoute: Record<string, string> = {
       Logs: "Logs",
       History: "History",
+      Activity: "Your activity",
       SymptomHistory: "Symptom Logs",
       SymptomDetail: "Log",
       MedicationTrackingHistory: "Medication Logs",
@@ -5298,6 +4635,7 @@ function AppTabs({
       route.name === "BowelLogDetail" ||
       route.name === "BristolGuide" ||
       route.name === "History" ||
+      route.name === "Activity" ||
       route.name === "SymptomHistory" ||
       route.name === "SymptomDetail" ||
       route.name === "MedicationTrackingHistory" ||
@@ -5399,8 +4737,7 @@ function AppTabs({
         fontSize:
           isSummaryRestyle ||
           isNextAppointment ||
-          route.name === "AppointmentDetail" ||
-          route.name === "MedicationDetail"
+          route.name === "AppointmentDetail"
             ? FLARE_FONT_SIZE.sectionTitle
             : FLARE_FONT_SIZE.navTitle,
         color: colors.text,
@@ -5467,6 +4804,7 @@ function AppTabs({
               {() => <TrackScreen key={user.id} user={user} />}
             </AppStack.Screen>
             <AppStack.Screen name="History">{() => <HistoryScreen user={user} />}</AppStack.Screen>
+            <AppStack.Screen name="Activity">{() => <ActivityScreen user={user} />}</AppStack.Screen>
             <AppStack.Screen name="Care">
               {() => <CareScreen key={user.id} user={user} />}
             </AppStack.Screen>
@@ -5628,8 +4966,11 @@ function AppRoot() {
   /** While Auth finishes OTP/Google handoff, ignore onAuthStateChange setUser (prevents splash blink). */
   const authSessionHandoffRef = useRef(false);
   const [fontsLoaded] = useFonts({
-    DMSans_400Regular,
-    DMSans_500Medium,
+    UbuntuSans_400Regular,
+    UbuntuSans_500Medium,
+    UbuntuSans_600SemiBold,
+    UbuntuSans_700Bold,
+    BricolageGrotesque_600SemiBold,
     Outfit_600SemiBold,
   });
 
@@ -6123,14 +5464,24 @@ const styles = StyleSheet.create({
   /** Brand + method/email/code — mid-screen lockup (see `authLockupTopSpacer`). */
   authMethodPanel: { width: "100%" },
   authStepBody: { width: "100%", paddingHorizontal: LANDING_CTA_SIDE_PAD },
-  /** Shared stacked brand (splash + auth). */
-  /** Shared brand lockup (splash + auth) — icon beside name. */
+  /** Shared brand lockup (splash + sign-in) — mascot stacked above the name. */
   flareBrandLockup: {
     alignSelf: "center",
-    flexDirection: "row",
+    flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: SPACING.sm,
+  },
+  flareBrandMascot: {
+    width: PLAIN_GREETING_CARD.mascotSize * FLARE_BRAND_MASCOT_SCALE,
+    height: PLAIN_GREETING_CARD.mascotHeight * FLARE_BRAND_MASCOT_SCALE,
+  },
+  authStepBrand: {
+    width: "100%",
+    alignItems: "center",
+  },
+  authStepMascot: {
+    marginBottom: SPACING.sm,
   },
   flareBrandLockupName: {
     textAlign: "center",
@@ -6490,16 +5841,26 @@ const styles = StyleSheet.create({
   },
   bottomTabBarWrap: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "stretch",
     justifyContent: "space-around",
   },
   bottomTabItem: {
     flex: 1,
     alignItems: "center",
+    justifyContent: "flex-start",
+    paddingTop: 4,
+  },
+  bottomTabIconSlot: {
+    height: TAB_BAR.activePillHeight,
+    alignItems: "center",
     justifyContent: "center",
-    gap: TAB_BAR.labelGap,
+  },
+  bottomTabActiveIcon: {
+    width: TAB_BAR.activePillWidth,
+    borderRadius: TAB_BAR.activePillHeight / 2,
   },
   bottomTabLabel: {
+    marginTop: 8,
     fontSize: TAB_BAR.labelFontSize,
     lineHeight: TYPOGRAPHY.type.nav.lineHeight,
     letterSpacing: TYPOGRAPHY.type.nav.letterSpacing,

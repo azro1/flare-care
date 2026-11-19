@@ -1,4 +1,5 @@
-﻿import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+﻿import { Repeat } from "lucide-react-native";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { LucideIcon } from "../lib/flareLucideIcons";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -7,7 +8,7 @@ import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
-import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
+import { FLARE_BUTTON_BORDER_RADIUS, FLARE_BUTTON_MIN_HEIGHT, FLARE_BUTTON_PADDING_H } from "../components/FlareButton";
 import { Card } from "../components/MidnightLagoonCard";
 import { HeroCard } from "../components/MidnightLagoonHeroCard";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
@@ -28,9 +29,16 @@ import {
   type MedicationRow,
 } from "../lib/medicationShared";
 import { rescheduleLocalRemindersIfGranted } from "../lib/medicationNotifications";
-import { SLATE_SAGE } from "../lib/slateSage";
-import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
-import { APPOINTMENT_DETAIL, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
+import {
+  SLATE_SAGE,
+  SLATE_SAGE_ACCENT_TEXT,
+  SLATE_SAGE_ACCENT_TEXT_LIGHT,
+  SLATE_SAGE_LIGHT,
+  TILE_CHIP,
+} from "../lib/slateSage";
+import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { type } from "../theme/typography";
+import { APPOINTMENT_DETAIL, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 import { MedicationSheet } from "./MedicationsScreen";
@@ -52,19 +60,21 @@ function DetailFact({
   icon,
   label,
   value,
-  divided,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
-  divided?: boolean;
 }) {
   const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   return (
-    <View style={[styles.fact, divided ? styles.factDivided : null, divided ? { borderTopColor: c.cardBorder } : null]}>
+    <View style={styles.fact}>
+      <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+        <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+      </View>
       <View style={styles.factText}>
         <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
-        <Text style={[styles.factValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{value}</Text>
+        <Text style={[type.row, { color: c.text }]}>{value}</Text>
       </View>
     </View>
   );
@@ -232,7 +242,7 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
     };
   }, [deleting, handleEdit, loading, navigation, row]);
 
-  const bottomPad = Math.max(insets.bottom, 16) + 24;
+  const bottomPad = insets.bottom + 24;
 
   if (loading) {
     return (
@@ -265,47 +275,85 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]} showsVerticalScrollIndicator={false}>
           <HeroCard
-            fillStart={c.isDark ? SLATE_SAGE.trayCard : c.mossCardStart}
-            fillEnd={c.isDark ? SLATE_SAGE.trayCard : c.mossCardEnd}
+            fillStart={c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card}
+            fillEnd={c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card}
             style={[
               styles.hero,
-              {
-                borderColor: c.mossCardBorder,
-                shadowColor: c.cardShadow.shadowColor,
-                shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
-                shadowRadius: c.cardShadow.shadowRadius,
-                shadowOffset: c.cardShadow.shadowOffset,
-                elevation: c.cardShadow.elevation,
-              },
+              styles.flatCard,
             ]}
           >
-            <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>{row.name}</Text>
+            <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+              {row.name}
+            </Text>
           </HeroCard>
 
-          <Card noPadding style={styles.detailsCard}>
+          <Card
+            noPadding
+            style={[
+              styles.detailsCard,
+              styles.flatCard,
+              { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
+            ]}
+          >
             <DetailFact icon={FLARE_FEATURE_LUCIDE.meds} label="Dosage" value={row.dosage?.trim() || "Not set"} />
-            <DetailFact icon={FLARE_CHROME_LUCIDE.calendar} label="Frequency" value={frequency || "Not set"} divided />
-            <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label="Reminder" value={formatMedicationReminderTime(row.time_of_day)} divided />
+            <DetailFact icon={Repeat} label="Frequency" value={frequency || "Not set"} />
+            <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label="Reminder" value={formatMedicationReminderTime(row.time_of_day)} />
           </Card>
 
           {notes ? (
-            <Card style={styles.notesCard}>
+            <Card
+              style={[
+                styles.notesCard,
+                styles.flatCard,
+                { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
+              ]}
+            >
               <Text style={[styles.notesLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Notes</Text>
-              <Text style={[styles.notesValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>{notes}</Text>
+              <Text style={[type.row, { color: c.text }]}>{notes}</Text>
             </Card>
           ) : null}
 
           <View style={styles.takenActions}>
-            {takenToday ? (
-              <PrimaryButton
-                title="Taken today"
-                onPress={handleToggleTaken}
-                disabled={takenBusy}
-                leftIcon={<FlareLucideIcon icon={FLARE_CHROME_LUCIDE.check} size={18} color={c.onCta} />}
-              />
-            ) : (
-              <SecondaryButton title="Mark as taken today" onPress={handleToggleTaken} disabled={takenBusy} />
-            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ checked: takenToday }}
+              accessibilityLabel={takenToday ? "Taken today" : "Mark as taken today"}
+              onPress={handleToggleTaken}
+              disabled={takenBusy}
+              style={[
+                styles.takenButton,
+                {
+                  backgroundColor: takenToday
+                    ? c.cta
+                    : c.isDark
+                      ? SLATE_SAGE.trayRow
+                      : SLATE_SAGE_LIGHT.card,
+                  opacity: takenBusy ? 0.6 : 1,
+                },
+              ]}
+            >
+              {takenToday ? (
+                <FlareLucideIcon
+                  icon={FLARE_CHROME_LUCIDE.check}
+                  size={18}
+                  color={c.onCta}
+                />
+              ) : null}
+              <Text
+                style={[
+                  type.button,
+                  {
+                    color: takenToday
+                      ? c.onCta
+                      : c.isDark
+                        ? SLATE_SAGE_ACCENT_TEXT
+                        : SLATE_SAGE_ACCENT_TEXT_LIGHT,
+                  },
+                ]}
+              >
+                {takenToday ? "Taken today" : "Mark as taken today"}
+              </Text>
+            </Pressable>
           </View>
 
           {addedLine ? (
@@ -341,53 +389,31 @@ const styles = StyleSheet.create({
     padding: APPOINTMENT_DETAIL.heroPadding,
     borderWidth: 0,
   },
-  heroBell: {
-    position: "absolute",
-    top: APPOINTMENT_DETAIL.heroPadding,
-    right: APPOINTMENT_DETAIL.heroPadding,
-    opacity: 0.85,
-  },
-  dayPill: {
-    alignSelf: "flex-start",
-    borderRadius: RADIUS.heroButton,
-    paddingVertical: APPOINTMENT_DETAIL.pillPadY,
-    paddingHorizontal: APPOINTMENT_DETAIL.pillPadX,
-    marginBottom: SPACING.md,
-  },
-  dayPillText: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.04,
-    textTransform: "uppercase",
-  },
-  dosePillText: {
-    textTransform: "none",
-    letterSpacing: 0,
-  },
   heroTitle: {
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
     marginBottom: SPACING.xxs,
   },
-  heroWhen: {
-    fontSize: TYPOGRAPHY.fontSize.button,
+  flatCard: {
+    shadowOpacity: 0,
+    elevation: 0,
   },
   detailsCard: {
-    padding: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.xxs,
+    marginBottom: 0,
   },
   fact: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.md,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: APPOINTMENT_DETAIL.rowPadX,
-    borderTopWidth: 0,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.card,
+    marginVertical: 0,
   },
-  factDivided: {
-    borderTopWidth: 1,
-  },
-  iconTile: {
-    width: APPOINTMENT_DETAIL.iconBox,
-    height: APPOINTMENT_DETAIL.iconBox,
-    borderRadius: APPOINTMENT_DETAIL.iconBoxRadius,
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -398,24 +424,19 @@ const styles = StyleSheet.create({
   factLabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,
   },
-  factValue: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-  },
   notesCard: {
     padding: SPACING.card,
+    marginTop: SPACING.lg,
+    marginBottom: 0,
   },
   notesLabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,
     marginBottom: APPOINTMENT_DETAIL.notesLabelGap,
   },
-  notesValue: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-    lineHeight: APPOINTMENT_DETAIL.notesLineHeight,
-  },
   added: {
     fontSize: TYPOGRAPHY.fontSize.xs,
     textAlign: "center",
-    marginTop: SPACING.lg,
+    marginTop: SPACING.md,
   },
   centered: {
     flex: 1,
@@ -441,6 +462,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   takenActions: {
-    marginTop: SPACING.lg,
+    marginTop: 24,
+  },
+  takenButton: {
+    minHeight: FLARE_BUTTON_MIN_HEIGHT,
+    borderRadius: FLARE_BUTTON_BORDER_RADIUS,
+    borderWidth: 0,
+    paddingHorizontal: FLARE_BUTTON_PADDING_H,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "stretch",
+    gap: SPACING.sm,
   },
 });

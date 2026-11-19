@@ -2,20 +2,20 @@ import React, { useCallback, useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
-import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
-import { FLARE_FONT_SIZE, NEXT_VISIT } from "../lib/layoutConstants";
+import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { type } from "../theme/typography";
+import { bottomTabBarScrollInset } from "../lib/layoutConstants";
 import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { FLARE_FEATURE_LUCIDE, FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_FEATURE_LUCIDE, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import {
   fetchAppointmentsForUser,
-  appointmentHasReminder,
   findNextUpcomingAppointment,
   getAppointmentsListCache,
   splitAppointmentsByTab,
@@ -37,11 +37,11 @@ type CareScreenProps = {
   user: SessionUser;
 };
 
-function appointmentChips(row: CareCardNext): string[] {
+function visitWhenLine(row: CareCardNext): string {
   const date = row.date ? formatUkGreetingDate(row.date) : "";
   const hm = row.time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
   const time = hm ? formatMedicationReminderTime(hm) : "";
-  return [date, time && time !== "Not set" ? time : ""].filter((part) => part.length > 0);
+  return [date, time && time !== "Not set" ? time : ""].filter((part) => part.length > 0).join(" · ");
 }
 
 function countLabel(count: number, one: string, many: string): string {
@@ -68,11 +68,10 @@ export function CareScreen({ user }: CareScreenProps) {
   const [careReady, setCareReady] = useState(initialCare != null);
   const [nextAppointment, setNextAppointment] = useState<CareCardNext | null>(initialCare?.next ?? null);
   const [upcomingCount, setUpcomingCount] = useState(initialCare?.upcoming ?? 0);
-  const [questionCount, setQuestionCount] = useState(initialCare?.questions ?? 0);
   const initialSupplies = supplyDashboardSummaryFromKitListCache(user.id);
   const [suppliesSummary, setSuppliesSummary] = useState<SupplyDashboardSummary | null>(initialSupplies);
   const [suppliesReady, setSuppliesReady] = useState(initialSupplies != null);
-  const visitChips = nextAppointment ? appointmentChips(nextAppointment) : [];
+  const visitWhen = nextAppointment ? visitWhenLine(nextAppointment) : "";
 
   const openSupplies = useCallback(() => {
     const cached = getMedicalSupplyKitListCache(user.id);
@@ -126,7 +125,6 @@ export function CareScreen({ user }: CareScreenProps) {
           };
           setNextAppointment(snapshot.next);
           setUpcomingCount(snapshot.upcoming);
-          setQuestionCount(snapshot.questions);
           setCareReady(true);
           void saveCareCardSnapshot(snapshot);
         } catch (error) {
@@ -145,12 +143,14 @@ export function CareScreen({ user }: CareScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 6, paddingBottom: bottomTabBarScrollInset(insets.bottom) },
         ]}
       >
         <View style={styles.menuRow}>
           <HeaderOverflowMenu navigation={navigation} routeName="Care" edgePadding={0} compact />
         </View>
+        <Text style={[type.screenTitle, styles.pageTitle, { color: colors.text }]}>Care</Text>
+        <SectionLabel style={{ marginTop: 0 }}>Next appointment</SectionLabel>
         <Pressable
           accessibilityRole={nextAppointment?.id != null ? "button" : undefined}
           onPress={
@@ -160,59 +160,31 @@ export function CareScreen({ user }: CareScreenProps) {
           }
         >
         <Card
-          flat
-          style={[styles.heroCard, colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null]}
+          noPadding
+          flat={colors.isDark}
+          style={[
+            styles.flatCard,
+            {
+              paddingVertical: SPACING.xs,
+              paddingHorizontal: SPACING.xxs,
+              backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card,
+            },
+          ]}
         >
-          <View style={styles.heroTop}>
-            <Text style={[styles.heroLabel, { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-              NEXT VISIT
-            </Text>
-            {nextAppointment && appointmentHasReminder(nextAppointment) ? (
-              <FlareLucideIcon
-                icon={FLARE_CHROME_LUCIDE.bell}
-                size={FLARE_FONT_SIZE.navTitle}
-                color={colors.text}
-                style={{ opacity: NEXT_VISIT.labelOpacity }}
-              />
-            ) : null}
-          </View>
-          <Text
-            style={[
-              styles.heroTitle,
-              { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold },
-              visitChips.length > 0 ? styles.heroTitleBare : null,
-            ]}
-          >
-            {careReady
-              ? nextAppointment
-                ? nextAppointment.type?.trim() || "Appointment"
-                : "No upcoming appointments"
-              : " "}
-          </Text>
-          {visitChips.length > 0 ? (
-            <View style={styles.heroActions}>
-              {visitChips.map((label, index) => (
-                <View
-                  key={`${index}-${label}`}
-                  style={[
-                    styles.heroButton,
-                    colors.raised.shadow,
-                    colors.isDark
-                      ? { backgroundColor: "#151B1E", borderColor: "#151B1E", borderWidth: 1 }
-                      : {
-                          backgroundColor: colors.raised.onCard.bg,
-                          borderColor: colors.raised.onCard.border,
-                          borderWidth: 1,
-                        },
-                  ]}
-                >
-                  <Text style={[styles.heroButtonText, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                    {label}
-                  </Text>
-                </View>
-              ))}
+          {careReady && nextAppointment ? (
+            <View style={[styles.careRow, styles.nextAppointmentCopy]}>
+              <Text style={[styles.nextAppointmentTitle, { color: colors.text }]}>
+                {nextAppointment.type?.trim() || "Appointment"}
+              </Text>
+              {visitWhen ? (
+                <Text style={[styles.nextAppointmentWhen, { color: colors.textSecondary }]}>{visitWhen}</Text>
+              ) : null}
             </View>
-          ) : null}
+          ) : (
+            <Text style={[type.body, styles.careRow, styles.emptyVisit, { color: colors.textSecondary }]}>
+              {careReady ? "No upcoming appointments" : " "}
+            </Text>
+          )}
         </Card>
         </Pressable>
 
@@ -221,18 +193,23 @@ export function CareScreen({ user }: CareScreenProps) {
         <Card
           noPadding
           flat={colors.isDark}
-          style={{
-            paddingVertical: SPACING.sm,
-            paddingHorizontal: SPACING.md,
-            ...(colors.isDark ? { backgroundColor: SLATE_SAGE.trayCard } : null),
-          }}
+          style={[
+            styles.flatCard,
+            {
+              paddingVertical: SPACING.xs,
+              paddingHorizontal: SPACING.xxs,
+              backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card,
+            },
+          ]}
         >
           <TrayRow
             bareIcon
+            iconDisc
+            plain
             icon={FLARE_FEATURE_LUCIDE.meds}
             label="My Meds"
             showChevron
-            style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}
+            style={styles.careRow}
             onPress={() => navigation.navigate("Meds")}
           />
         </Card>
@@ -242,38 +219,37 @@ export function CareScreen({ user }: CareScreenProps) {
         <Card
           noPadding
           flat={colors.isDark}
-          style={{
-            paddingVertical: SPACING.sm,
-            paddingHorizontal: SPACING.md,
-            ...(colors.isDark ? { backgroundColor: SLATE_SAGE.trayCard } : null),
-          }}
+          style={[
+            styles.flatCard,
+            {
+              paddingVertical: SPACING.xs,
+              paddingHorizontal: SPACING.xxs,
+              backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card,
+            },
+          ]}
         >
           <TrayRow
             bareIcon
+            iconDisc
+            plain
             icon={FLARE_CHROME_LUCIDE.calendar}
             label="Appointments"
             sublabel={
-              careReady
-                ? nextAppointment
-                  ? questionCount === 1
-                    ? `${nextAppointment.type?.trim() || "Appointment"} · 1 question`
-                    : questionCount > 1
-                      ? `${nextAppointment.type?.trim() || "Appointment"} · ${questionCount} questions`
-                      : nextAppointment.type?.trim() || "Appointment"
-                  : countLabel(upcomingCount, "upcoming", "upcoming")
-                : " "
+              careReady && !nextAppointment ? countLabel(upcomingCount, "upcoming", "upcoming") : undefined
             }
             showChevron
-            style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}
+            style={styles.careRow}
             onPress={() => navigation.navigate("Appointments", { tab: "appointments" })}
           />
           <TrayRow
             bareIcon
+            iconDisc
+            plain
             icon={FLARE_FEATURE_LUCIDE.reports}
             label="Reports"
             sublabel="Share or email"
             showChevron
-            style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}
+            style={styles.careRow}
             onPress={() => navigation.navigate("Reports")}
           />
         </Card>
@@ -283,19 +259,24 @@ export function CareScreen({ user }: CareScreenProps) {
         <Card
           noPadding
           flat={colors.isDark}
-          style={{
-            paddingVertical: SPACING.sm,
-            paddingHorizontal: SPACING.md,
-            ...(colors.isDark ? { backgroundColor: SLATE_SAGE.trayCard } : null),
-          }}
+          style={[
+            styles.flatCard,
+            {
+              paddingVertical: SPACING.xs,
+              paddingHorizontal: SPACING.xxs,
+              backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card,
+            },
+          ]}
         >
           <TrayRow
             bareIcon
+            iconDisc
+            plain
             icon={FLARE_FEATURE_LUCIDE.supplies}
             label="Supplies"
             sublabel={suppliesReady ? supplyCareStatusLabel(suppliesSummary) : " "}
             showChevron
-            style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}
+            style={styles.careRow}
             onPress={openSupplies}
           />
         </Card>
@@ -305,6 +286,10 @@ export function CareScreen({ user }: CareScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  careRow: {
+    paddingVertical: 11,
+    marginVertical: 0,
+  },
   screen: {
     flex: 1,
   },
@@ -320,39 +305,28 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     marginBottom: SPACING.sm,
   },
-  heroCard: {
-    marginTop: 0,
-    padding: SPACING.screen,
+  pageTitle: {
+    marginBottom: SPACING.lg,
   },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: NEXT_VISIT.labelGap,
+  flatCard: {
+    shadowOpacity: 0,
+    elevation: 0,
   },
-  heroLabel: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    letterSpacing: TYPOGRAPHY.fontSize.xs * NEXT_VISIT.labelTracking,
+  emptyVisit: {
+    paddingHorizontal: SPACING.card,
   },
-  heroTitle: {
+  nextAppointmentCopy: {
+    paddingHorizontal: SPACING.card,
+  },
+  nextAppointmentTitle: {
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
     fontSize: TYPOGRAPHY.fontSize.stat,
+    lineHeight: 26,
   },
-  heroTitleBare: {
-    marginBottom: SPACING.card,
-  },
-  heroActions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: SPACING.sm,
-  },
-  heroButton: {
-    height: NEXT_VISIT.chipHeight,
-    borderRadius: RADIUS.heroButton,
-    paddingHorizontal: SPACING.md,
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  heroButtonText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+  nextAppointmentWhen: {
+    marginTop: SPACING.xxs,
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontSize: TYPOGRAPHY.fontSize.md,
+    lineHeight: TYPOGRAPHY.type.time.lineHeight,
   },
 });

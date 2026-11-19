@@ -1,0 +1,15 @@
+FlareCare Track - icon background version (mockup only)
+Files: grok_bot_mockups/track-disc-dark.png, track-disc-light.png
+Compare with: grok_bot_mockups/track-dark.png, track-light.png (no background)
+
+Only change: a disc behind each tile icon. Layout, labels, tile size (56dp pill), gaps, dot, History link, nav all unchanged.
+
+Disc
+- Shape: full circle, 36dp, no outline, no shadow
+- Colour: chip token (same as Home Meds/Hydration chips)
+    dark  #453F37    light #F6EDE2
+- Icon: Lucide, chipIcon colour (dark #ECDFD0, light #60503E), 18dp (was 22dp) so it fits the disc
+- Position: 10dp from tile's left edge, vertically centred (10dp top/bottom inside 56dp tile)
+- Label: starts 12dp after the disc (Ubuntu Sans 500, 16, unchanged)
+
+Note: Home uses a 40dp disc with a 20dp icon; Track uses 36/18 because the tiles are only 56dp tall.

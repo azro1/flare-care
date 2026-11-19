@@ -29,7 +29,7 @@ export const flareButtonStyles = StyleSheet.create({
     paddingHorizontal: FLARE_BUTTON_PADDING_H,
     marginTop: 6,
   },
-  buttonText: { fontFamily: TYPOGRAPHY.fontFamily.bold, fontSize: FLARE_BUTTON_FONT_SIZE },
+  buttonText: { fontFamily: TYPOGRAPHY.fontFamily.semibold, fontSize: 15 },
   entryButton: {
     borderRadius: FLARE_ENTRY_BUTTON_BORDER_RADIUS,
     minHeight: FLARE_ENTRY_BUTTON_MIN_HEIGHT,
@@ -41,8 +41,8 @@ export const flareButtonStyles = StyleSheet.create({
     width: "100%",
   },
   entryButtonText: {
-    fontFamily: TYPOGRAPHY.fontFamily.bold,
-    fontSize: FLARE_ENTRY_BUTTON_FONT_SIZE,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: 15,
   },
   buttonSecondary: {
     borderRadius: FLARE_BUTTON_BORDER_RADIUS,
@@ -53,7 +53,7 @@ export const flareButtonStyles = StyleSheet.create({
     marginTop: 6,
   },
   buttonSecondaryContent: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  buttonSecondaryText: { fontFamily: TYPOGRAPHY.fontFamily.bold, fontSize: FLARE_BUTTON_FONT_SIZE },
+  buttonSecondaryText: { fontFamily: TYPOGRAPHY.fontFamily.semibold, fontSize: 15 },
 });
 
 /** Optional denser label (14) — height stays `FLARE_BUTTON_MIN_HEIGHT`. */

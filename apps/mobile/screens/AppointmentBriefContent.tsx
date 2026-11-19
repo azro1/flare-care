@@ -6,6 +6,7 @@ import { TrayRow } from "../components/MidnightLagoonTray";
 import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { BRIEF_WEEK_PRESETS } from "../lib/appointmentBriefShared";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { TRACK_TILES } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 
 export function AppointmentBriefContent() {
@@ -40,14 +41,16 @@ export function AppointmentBriefContent() {
 
   return (
     <>
-      <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+      <Card noPadding style={[styles.groupCard, !c.isDark && { backgroundColor: c.card }]}>
         {items.map((item) => (
           <TrayRow
             key={item.id}
             icon={FLARE_CHROME_LUCIDE.calendar}
+            iconDisc
             label={item.label}
             showChevron
             onPress={() => onPressItem(item.id)}
+            style={styles.listRow}
           />
         ))}
       </Card>
@@ -68,14 +71,25 @@ export function AppointmentBriefContent() {
 }
 
 const styles = StyleSheet.create({
+  groupCard: {
+    marginTop: SPACING.xxs,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+  },
+  listRow: {
+    backgroundColor: "transparent",
+    paddingLeft: TRACK_TILES.discInset,
+    paddingVertical: SPACING.card,
+    marginVertical: 0,
+    minHeight: 64,
+  },
   needHelpBlock: {
     alignItems: "center",
-    marginTop: SPACING.md,
+    marginTop: TRACK_TILES.sectionGap - SPACING.card,
     paddingHorizontal: SPACING.lg,
   },
   needHelpLink: {
     alignSelf: "center",
-    marginTop: SPACING.sm,
     paddingVertical: SPACING.sm,
   },
   needHelpLinkLabel: {

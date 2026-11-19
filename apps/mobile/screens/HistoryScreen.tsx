@@ -1,21 +1,14 @@
 import React, { useCallback, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScrollView } from "../lib/scrollViews";
-import { InfoHintButton } from "../components/InfoHintButton";
 import { Card } from "../components/MidnightLagoonCard";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { TrayRow } from "../components/MidnightLagoonTray";
-import { TrendsLoggingGraph } from "../components/TrendsLoggingGraph";
 import { SPACING } from "../designTokens";
-import { SLATE_SAGE } from "../lib/slateSage";
-import {
-  ACTIVITY_HINT_ACCESSIBILITY_LABEL,
-  ACTIVITY_HINT_MESSAGE,
-  ACTIVITY_HINT_TITLE,
-} from "../lib/trendsLoggingShared";
-import { FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { type } from "../theme/typography";
+import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 
@@ -43,11 +36,13 @@ async function countRows(table: string, userId: string): Promise<number | null> 
   return error ? null : count ?? 0;
 }
 
+const ROW_HEIGHT = 56;
+const ROW_CHEVRON = 18;
+
 export function HistoryScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
   const insets = useSafeAreaInsets();
-  const [focused, setFocused] = useState(true);
   const [counts, setCounts] = useState<HistoryCounts>({ symptom: null, medication: null, wellbeing: null });
 
   const load = useCallback(async () => {
@@ -61,11 +56,18 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
 
   useFocusEffect(
     useCallback(() => {
-      setFocused(true);
       void load();
-      return () => setFocused(false);
     }, [load]),
   );
+
+  const chip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+
+  const cardFill = {
+    backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
+    shadowOpacity: 0,
+    elevation: 0,
+    marginBottom: 0,
+  };
 
   const rows = [
     {
@@ -95,35 +97,58 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
     <View style={[styles.screen, { backgroundColor: colors.screen }]}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: bottomTabBarScrollInset(insets.bottom) },
+        ]}
       >
-        <Card noPadding style={styles.listCard}>
-          {rows.map((row) => (
-            <TrayRow
-              key={row.id}
-              icon={row.icon}
-              label={row.label}
-              value={entryCountLabel(row.count)}
-              showChevron
-              onPress={() => navigation.navigate(row.route)}
-            />
-          ))}
+        <Card noPadding style={[styles.listCard, cardFill]}>
+          {rows.map((row) => {
+            const value = entryCountLabel(row.count);
+            const valueColor = row.count === 0 ? colors.textMuted : colors.textSecondary;
+            return (
+              <Pressable
+                key={row.id}
+                accessibilityRole="button"
+                accessibilityLabel={value ? `${row.label}, ${value}` : row.label}
+                onPress={() => navigation.navigate(row.route)}
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+              >
+                <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+                  <FlareLucideIcon
+                    icon={row.icon}
+                    size={TRACK_TILES.iconSize}
+                    color={chip.icon}
+                    strokeWidth={FLARE_LUCIDE_STROKE}
+                  />
+                </View>
+                <Text style={[styles.rowName, type.row, { color: colors.text }]} numberOfLines={1}>
+                  {row.label}
+                </Text>
+                <Text
+                  style={[styles.rowCount, type.meta, { color: valueColor, fontVariant: ["tabular-nums"] }]}
+                  numberOfLines={1}
+                >
+                  {value}
+                </Text>
+                <FlareLucideIcon
+                  icon={FLARE_CHROME_LUCIDE.forward}
+                  size={ROW_CHEVRON}
+                  color={colors.textMuted}
+                  strokeWidth={FLARE_LUCIDE_STROKE}
+                />
+              </Pressable>
+            );
+          })}
         </Card>
-        <View style={styles.activityHeading}>
-          <SectionLabel style={styles.activityLabel}>Your activity</SectionLabel>
-          <InfoHintButton
-            title={ACTIVITY_HINT_TITLE}
-            message={ACTIVITY_HINT_MESSAGE}
-            accessibilityLabel={ACTIVITY_HINT_ACCESSIBILITY_LABEL}
-          />
-        </View>
-        <Card style={colors.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}>
-          <TrendsLoggingGraph
-            userId={user.id}
-            active={focused}
-            insetColor={colors.isDark ? "#151B1E" : undefined}
-          />
-        </Card>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Your activity"
+          onPress={() => navigation.navigate("Activity")}
+          style={styles.activityLink}
+        >
+          <Text style={[type.button, { color: colors.accent }]}>Your activity</Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -142,20 +167,34 @@ const styles = StyleSheet.create({
   },
   listCard: {
     paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.lg,
   },
-  activityHeading: {
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  row: {
+    height: ROW_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.sm,
-    marginHorizontal: 2,
   },
-  activityLabel: {
-    marginTop: 0,
-    marginBottom: 0,
-    marginHorizontal: 0,
+  rowName: {
     flex: 1,
+    minWidth: 0,
+    marginLeft: SPACING.md,
+  },
+  rowCount: {
+    marginLeft: SPACING.md,
+    marginRight: SPACING.sm,
+  },
+  activityLink: {
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: TRACK_TILES.historyGap,
+    minHeight: TRACK_TILES.historyMinHeight,
   },
 });

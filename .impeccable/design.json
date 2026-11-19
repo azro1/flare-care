@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-18T11:50:00.000Z",
+  "title": "Design System: FlareCare",
+  "extensions": {
+    "colorMeta": {
+      "hint": {
+        "role": "primary",
+        "displayName": "Cobalt Hint",
+        "canonical": "#1E4D8C",
+        "tonalRamp": ["#071424", "#0C2244", "#123264", "#1E4D8C", "#3A6AAB", "#6B94C6", "#A3C0DE", "#E4EEF7"]
+      },
+      "row-icon": {
+        "role": "primary",
+        "displayName": "Row Cobalt",
+        "canonical": "#4A94D4",
+        "tonalRamp": ["#0E2438", "#16385A", "#1E4D8C", "#2E6AAD", "#4A94D4", "#7AB4E4", "#B5D6F2", "#E8F3FB"]
+      },
+      "on-hint": {
+        "role": "neutral",
+        "displayName": "On Hint",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#1A1A1A", "#333333", "#4D4D4D", "#666666", "#999999", "#CCCCCC", "#E6E6E6", "#FFFFFF"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0B0F12",
+        "tonalRamp": ["#050709", "#0B0F12", "#141A1D", "#1A2226", "#242C30", "#3A454A", "#6A7872", "#EEF2F0"]
+      },
+      "tray-card": {
+        "role": "neutral",
+        "displayName": "Tray Card",
+        "canonical": "#141A1D",
+        "tonalRamp": ["#050709", "#0B0F12", "#141A1D", "#1A2226", "#242C30", "#3A454A", "#6A7872", "#C5D0CB"]
+      },
+      "tray-row": {
+        "role": "neutral",
+        "displayName": "Tray Row",
+        "canonical": "#242C30",
+        "tonalRamp": ["#0B0F12", "#141A1D", "#1A2226", "#242C30", "#3A454A", "#5C6A64", "#9AA8A2", "#EEF2F0"]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#EEF2F0",
+        "tonalRamp": ["#0C1612", "#24302C", "#40504A", "#5A6360", "#8A9692", "#C5D0CB", "#E7EBE8", "#EEF2F0"]
+      },
+      "sage": {
+        "role": "neutral",
+        "displayName": "Sage",
+        "canonical": "#9AA8A2",
+        "tonalRamp": ["#1A2420", "#2C3834", "#40504A", "#5A6360", "#7A8682", "#9AA8A2", "#C5D0CB", "#EEF2F0"]
+      },
+      "sage-dim": {
+        "role": "neutral",
+        "displayName": "Sage Dim",
+        "canonical": "#6A7872",
+        "tonalRamp": ["#141C18", "#24302C", "#3A4844", "#51605A", "#6A7872", "#8A9692", "#C5D0CB", "#F2F5F3"]
+      },
+      "nav-ink": {
+        "role": "neutral",
+        "displayName": "Nav Ink",
+        "canonical": "#141A1C",
+        "tonalRamp": ["#050709", "#0B0F12", "#141A1C", "#1A2226", "#242C30", "#3A454A", "#6A7872", "#C5D0CB"]
+      },
+      "progress-ink": {
+        "role": "neutral",
+        "displayName": "Progress Ink",
+        "canonical": "#1C2428",
+        "tonalRamp": ["#0B0F12", "#141A1D", "#1C2428", "#242C30", "#3A454A", "#5C6A64", "#9AA8A2", "#EEF2F0"]
+      },
+      "icon-well": {
+        "role": "neutral",
+        "displayName": "Icon Well",
+        "canonical": "#FAFBFA",
+        "tonalRamp": ["#1A2420", "#3A4844", "#5A6360", "#8A9692", "#C5D0CB", "#E7EBE8", "#F2F5F3", "#FAFBFA"]
+      },
+      "field-line-dark": {
+        "role": "neutral",
+        "displayName": "Dark Field Line",
+        "canonical": "rgba(160,180,170,0.16)",
+        "tonalRamp": ["#141A1D", "#1A2226", "#242C30", "#3A454A", "#5C6A64", "#8A9692", "#C5D0CB", "#EEF2F0"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#F2F5F3",
+        "tonalRamp": ["#0C1612", "#24302C", "#40504A", "#5A6360", "#C9D6CF", "#E3E8E5", "#EAEEEB", "#F2F5F3"]
+      },
+      "paper-mid": {
+        "role": "neutral",
+        "displayName": "Paper Mid",
+        "canonical": "#EAEEEB",
+        "tonalRamp": ["#0C1612", "#24302C", "#40504A", "#5A6360", "#A8B5AF", "#D5E0DA", "#E3E8E5", "#EAEEEB"]
+      },
+      "card-white": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#0C1612", "#24302C", "#40504A", "#6A7872", "#A8B5AF", "#E3E8E5", "#F2F5F3", "#FFFFFF"]
+      },
+      "ink-light": {
+        "role": "neutral",
+        "displayName": "Ink on Paper",
+        "canonical": "#0C1612",
+        "tonalRamp": ["#050A08", "#0C1612", "#1A2822", "#24302C", "#40504A", "#5A6360", "#8A9692", "#F2F5F3"]
+      },
+      "sage-light": {
+        "role": "neutral",
+        "displayName": "Sage on Paper",
+        "canonical": "#40504A",
+        "tonalRamp": ["#0C1612", "#1A2822", "#24302C", "#40504A", "#5A6360", "#8A9692", "#C9D6CF", "#F2F5F3"]
+      },
+      "sage-muted": {
+        "role": "neutral",
+        "displayName": "Muted Sage",
+        "canonical": "#5A6360",
+        "tonalRamp": ["#0C1612", "#24302C", "#3A4844", "#5A6360", "#7A8682", "#A8B5AF", "#D5E0DA", "#F2F5F3"]
+      },
+      "disc": {
+        "role": "neutral",
+        "displayName": "Disc",
+        "canonical": "#C9D6CF",
+        "tonalRamp": ["#1A2822", "#40504A", "#5A6360", "#7A8682", "#A8B5AF", "#C9D6CF", "#E3E8E5", "#F2F5F3"]
+      },
+      "field-line-light": {
+        "role": "neutral",
+        "displayName": "Light Field Line",
+        "canonical": "#E3E8E5",
+        "tonalRamp": ["#24302C", "#40504A", "#5A6360", "#8A9692", "#C9D6CF", "#E3E8E5", "#EAEEEB", "#F2F5F3"]
+      },
+      "progress-paper": {
+        "role": "neutral",
+        "displayName": "Progress Paper",
+        "canonical": "#DDE5E1",
+        "tonalRamp": ["#24302C", "#40504A", "#5A6360", "#8A9692", "#C9D6CF", "#DDE5E1", "#EAEEEB", "#F2F5F3"]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Light Warning",
+        "canonical": "#C47D2E",
+        "tonalRamp": ["#2A1604", "#4A2A0C", "#7A4514", "#C47D2E", "#D49A58", "#E2B888", "#F0D8BE", "#FBF4EC"]
+      },
+      "error-dark": {
+        "role": "tertiary",
+        "displayName": "Dark Error",
+        "canonical": "#C47878",
+        "tonalRamp": ["#2A1212", "#4A2424", "#7A4040", "#C47878", "#D49898", "#E4B8B8", "#F2D8D8", "#FBF4F4"]
+      },
+      "error-light": {
+        "role": "tertiary",
+        "displayName": "Light Error",
+        "canonical": "#D1433F",
+        "tonalRamp": ["#2A0C0A", "#4A1814", "#7A2820", "#D1433F", "#DC706C", "#E8A09C", "#F4D0CE", "#FBF4F4"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The big count on a Today tile." },
+      "headline": { "displayName": "Headline", "purpose": "Screen titles." },
+      "title": { "displayName": "Title", "purpose": "Card titles and button labels." },
+      "body": { "displayName": "Body", "purpose": "Row text and field text." },
+      "label": { "displayName": "Label", "purpose": "Captions, helpers, and the date." }
+    },
+    "shadows": [
+      { "name": "dark-card", "value": "0 4px 8px rgba(0,0,0,0.20)", "purpose": "Outer cards in dark." },
+      { "name": "light-card", "value": "0 8px 20px rgba(0,0,0,0.05)", "purpose": "Outer cards in light." },
+      { "name": "bottom-bar", "value": "0 4px 8px rgba(0,0,0,0.25)", "purpose": "The floating tab bar." }
+    ],
+    "motion": [
+      { "name": "press", "value": "opacity 0.7", "purpose": "A pressed row dims. There is no hover colour on the phone." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Cobalt fill, white Outfit label, 54px tall.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary { background: #1E4D8C; color: #FFFFFF; font-family: Outfit, sans-serif; font-size: 16px; font-weight: 600; min-height: 54px; padding: 0 12px; border: none; border-radius: 16px; } .ds-btn-primary:active { opacity: 0.7; } .ds-btn-primary:focus-visible { outline: 2px solid #4A94D4; outline-offset: 2px; }"
+    },
+    {
+      "name": "Dark Card",
+      "kind": "card",
+      "refersTo": "card-dark",
+      "description": "Outer card on the dark page. Fill only.",
+      "html": "<article class=\"ds-card-dark\"><h3>My meds</h3><p>Today</p></article>",
+      "css": ".ds-card-dark { background: #141A1D; color: #EEF2F0; border-radius: 14px; padding: 16px; border: none; box-shadow: 0 4px 8px rgba(0,0,0,0.20); } .ds-card-dark h3 { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 600; margin: 0 0 4px; } .ds-card-dark p { font-family: 'DM Sans', sans-serif; font-size: 14px; color: #9AA8A2; margin: 0; }"
+    },
+    {
+      "name": "Light Card",
+      "kind": "card",
+      "refersTo": "card-light",
+      "description": "Outer card on the light page. Fill only.",
+      "html": "<article class=\"ds-card-light\"><h3>My meds</h3><p>Today</p></article>",
+      "css": ".ds-card-light { background: #FFFFFF; color: #0C1612; border-radius: 14px; padding: 16px; border: none; box-shadow: 0 8px 20px rgba(0,0,0,0.05); } .ds-card-light h3 { font-family: Outfit, sans-serif; font-size: 16px; font-weight: 600; margin: 0 0 4px; } .ds-card-light p { font-family: 'DM Sans', sans-serif; font-size: 14px; color: #40504A; margin: 0; }"
+    },
+    {
+      "name": "Dark Row",
+      "kind": "custom",
+      "refersTo": "tray-row-dark",
+      "description": "Inner row on a dark card. No stroke.",
+      "html": "<div class=\"ds-row-dark\"><span>Personal details</span></div>",
+      "css": ".ds-row-dark { background: #242C30; color: #EEF2F0; border-radius: 12px; padding: 14px; border: none; font-family: 'DM Sans', sans-serif; font-size: 14px; } .ds-row-dark:active { opacity: 0.7; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-dark",
+      "description": "Dark field. Page fill, faint sage line, 16px corners.",
+      "html": "<input class=\"ds-input-dark\" placeholder=\"Name\" />",
+      "css": ".ds-input-dark { background: #0B0F12; color: #EEF2F0; font-family: 'DM Sans', sans-serif; font-size: 14px; border: 1px solid rgba(160,180,170,0.16); border-radius: 16px; padding: 10px 12px; } .ds-input-dark::placeholder { color: #6A7872; } .ds-input-dark:focus-visible { outline: 2px solid #4A94D4; outline-offset: 2px; }"
+    },
+    {
+      "name": "Answer Chip",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "Selected answer in a log. Cobalt fill, white label.",
+      "html": "<button class=\"ds-chip\">Yes</button>",
+      "css": ".ds-chip { background: #1E4D8C; color: #FFFFFF; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; border: 1.5px solid #1E4D8C; border-radius: 16px; padding: 12px 16px; } .ds-chip:active { opacity: 0.8; } .ds-chip:focus-visible { outline: 2px solid #4A94D4; outline-offset: 2px; }"
+    },
+    {
+      "name": "Bottom Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Floating tab bar. 56px, 16px corners, 1px line.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-active\">Today</span><span>Track</span><span>Care</span><span>Profile</span></nav>",
+      "css": ".ds-nav { display: flex; justify-content: space-around; align-items: center; height: 56px; background: #141A1C; color: #9AA8A2; border: 1px solid rgba(160,180,170,0.16); border-radius: 16px; box-shadow: 0 4px 8px rgba(0,0,0,0.25); font-family: 'DM Sans', sans-serif; font-size: 10px; } .ds-nav-active { color: #1E4D8C; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Slate Sage",
+    "overview": "The reference is the Today screen as it stands. The page is near-black ink. The greeting, the Meds tile, the Hydration tile, and the Still to do rows are the same soft charcoal. Cobalt is only on “2 left today”, the thin task stripes, the progress, and the Today tab. The flame mascot stays. “Overdue” stays the soft red. Titles are Outfit. Reading text is DM Sans.\n\nLight mode is the same system on pale paper with white cards. Profile and Care outer cards, in dark, use a darker charcoal than Today. Today itself does not.",
+    "keyCharacteristics": [
+      "Two modes, one palette",
+      "Grey steps for depth, plus a soft black shadow",
+      "Cobalt only where something is tappable",
+      "Fill-only cards and list rows",
+      "Outfit for titles, DM Sans for body"
+    ],
+    "rules": [
+      { "name": "The One Hint Rule", "body": "Cobalt hint is the only accent for controls. Do not introduce a second action colour. Row cobalt is for dark row icons only.", "section": "colors" },
+      { "name": "The Two Faces Rule", "body": "Titles and buttons are Outfit. Everything you read in a row or a field is DM Sans.", "section": "typography" },
+      { "name": "The Soft Lift Rule", "body": "A card gets one soft black shadow. Do not add a coloured halo, and do not flatten the outer cards.", "section": "elevation" },
+      { "name": "The Fill Rule", "body": "Cards and list rows have no stroke. A new line around them fights the system. Fields, chips, and the bottom bar are the surfaces that still use a line.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do keep light and dark as one Slate Sage system.",
+      "Do take spacing, radius, and type from the shared scales.",
+      "Do leave the bottom bar at 56px with its 1px line.",
+      "Do use row cobalt only for icons on dark rows."
+    ],
+    "donts": [
+      "Don't replace Slate Sage with another palette.",
+      "Don't add a stroke to cards or tray rows.",
+      "Don't put decorative blobs or a coloured header shape on Today.",
+      "Don't add a second accent beside the cobalt hint."
+    ]
+  }
+}

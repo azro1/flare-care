@@ -1,0 +1,63 @@
+FlareCare — font brief for Cursor (title + body pairing)
+
+STANDING RULE: Use only the icons, colors, and layout shown in the mockup. Do not substitute, redraw, or restyle anything. The mockup is the source of truth.
+
+(React Native / Expo, Android. Replaces Outfit + DM Sans. Apply app-wide; cobalt (#1E4D8C) theme colours and layout unchanged.)
+
+RECOMMENDATION
+Title font: Figtree (SemiBold 600)
+Body font:  Atkinson Hyperlegible Next (Regular 400, Medium 500, SemiBold 600, Bold 700)
+
+Why
+- Atkinson Hyperlegible Next was designed by the Braille Institute for low-vision readers. Every easily confused character is drawn differently:
+  capital I has serifs, lowercase l has a tail, 1 has a flag and base, 0 is slashed so it can't be read as O, and rn doesn't merge into m.
+  That matters for medication names, doses and times read by someone tired, foggy or in pain. It also has real tabular figures (tnum).
+- Figtree is a friendly, open geometric sans with soft round shapes, so the greeting and headings feel warm and human rather than clinical.
+  Its I and l look alike, so it is used ONLY for headings and the greeting, never for doses, names, times or numbers.
+- The two share a calm, rounded, modern tone, so the pair reads as one voice. The body font does all the reading and data work; the title font only adds warmth.
+
+WHERE EACH IS USED (sizes in sp for a 393dp-wide screen; line height in sp)
+Role                           Font                         Weight  Size  Line height  Tracking   Notes
+Screen titles (Track, Care)    Figtree                      600     24    32           -0.01em    sentence case
+Greeting ("Good morning")      Figtree                      600     22    28           -0.01em
+Section headings ("Still to do") Figtree                    600     17    24           0
+Big counts (2 in "2/6")        Atkinson Hyperlegible Next   700     44    48           0          fontVariant: ['tabular-nums']
+"/goal" ("/6", "/4")           Atkinson Hyperlegible Next   600     18    24           0          tabular-nums, text 3 colour
+Body copy, subline             Atkinson Hyperlegible Next   400     16    24           +0.01em    +tracking/leading on dark
+Row titles, med names          Atkinson Hyperlegible Next   500     16    22           0
+Tile names ("Meds")            Atkinson Hyperlegible Next   500     15    20           0
+Buttons, chips, UI labels      Atkinson Hyperlegible Next   600     15    20           +0.01em
+Times, meta, "Overdue"         Atkinson Hyperlegible Next   400/500 14    20           0          tabular-nums for times
+Captions ("taken today")       Atkinson Hyperlegible Next   400     13    18           +0.01em    13sp minimum, never smaller
+Tab labels                     Atkinson Hyperlegible Next   500 (active 700) 12 16      +0.01em    Material nav-bar label size
+
+Rules
+- Only these two families. Never put doses, times or numbers in Figtree.
+- No all-caps labels or letter-spaced small caps. Sentence case everywhere.
+- Use sp (allowFontScaling stays on). Test at Android font scale 1.3: rows must grow, not clip.
+- Body measure stays under ~70 characters per line.
+- Load only the weights listed below.
+- The mock images keep the old pixel sizes so they're a like-for-like font swap. The sizes in the table are the target, with captions and
+  tab labels slightly larger than today.
+
+INSTALL
+npx expo install @expo-google-fonts/figtree @expo-google-fonts/atkinson-hyperlegible-next expo-font expo-splash-screen
+
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree';
+import { AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_500Medium,
+         AtkinsonHyperlegibleNext_600SemiBold, AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next';
+// const [loaded] = useFonts({ Figtree_600SemiBold, AtkinsonHyperlegibleNext_400Regular, ... });
+// Keep the splash screen up until loaded, so text never flashes in the wrong font.
+
+FALLBACKS (Android)
+- If fonts fail to load, fall back to the system font: fontFamily 'sans-serif' (Roboto) for body, 'sans-serif-medium' for titles.
+- On Android each weight is its own fontFamily name (e.g. 'AtkinsonHyperlegibleNext_500Medium'); don't rely on fontWeight with custom fonts.
+- Roboto has similar metrics, so a fallback won't break the layout.
+
+ALTERNATIVES (mocked as options 2 and 3)
+Option 2: Source Serif 4 SemiBold (titles and big numbers) + Inclusive Sans (body). Warmer, more editorial and "trusted NHS leaflet".
+  Inclusive Sans is also built for legibility (serifed I, tailed l, slashed 0) but has NO tabular figures, so counts and times can shift width.
+  npx expo install @expo-google-fonts/source-serif-4 @expo-google-fonts/inclusive-sans
+Option 3: Lexend only (SemiBold 600 titles, Regular 400 body). Designed to reduce reading effort; very calm and even, but wider and a bit
+  plainer. 0 and O are close (needs fontFeatureSettings 'zero'), and there are no tabular figures.
+  npx expo install @expo-google-fonts/lexend

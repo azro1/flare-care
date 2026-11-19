@@ -2,16 +2,16 @@
 import { View, StyleSheet, Pressable, Text, useWindowDimensions } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
-import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
-import { FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
-import { FLARE_FONT_SIZE, SUMMARY_BRIEF, TRACK_TILES } from "../lib/layoutConstants";
+import { SPACING } from "../designTokens";
+import { type } from "../theme/typography";
+import { FlareLucideIcon, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE } from "../lib/flareLucideIcons";
+import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import { dashboardSnapshotByUserId } from "../lib/dashboardSnapshotCache";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import type { LucideIcon } from "../lib/flareLucideIcons";
 
@@ -145,41 +145,41 @@ export function TrackScreen({ user }: TrackScreenProps) {
   ];
 
   const tileWidth = (windowWidth - SPACING.screen * 2 - TRACK_TILES.gap) / 2;
+  const chip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const renderTiles = (tiles: typeof logTiles) => (
     <View style={styles.grid}>
       {Array.from({ length: Math.ceil(tiles.length / 2) }, (_, rowIndex) => {
         const row = tiles.slice(rowIndex * 2, rowIndex * 2 + 2);
         return (
           <View key={row[0].key} style={styles.row}>
-            {row.map((tile) => (
+            {row.map((tile) => {
+              const showUnread = tile.key === "hydration" && logged.hydration;
+              return (
               <Pressable
                 key={tile.key}
                 accessibilityRole="button"
-                accessibilityLabel={tile.label}
+                accessibilityLabel={showUnread ? "Hydration, new" : tile.label}
                 onPress={tile.onPress}
                 style={[
-                  styles.tile, { flex: 0, width: tileWidth },
-                  {
-                    backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
-                    borderColor: colors.cardBorder,
-                    shadowColor: colors.cardShadow.shadowColor,
-                    shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
-                    shadowRadius: colors.cardShadow.shadowRadius,
-                    shadowOffset: colors.cardShadow.shadowOffset,
-                    elevation: colors.cardShadow.elevation,
-                  },
+                  styles.tile,
+                  { width: tileWidth, backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card },
                 ]}
               >
-                {logged[tile.key] ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
-                <FlareLucideIcon icon={tile.icon} size={SUMMARY_BRIEF.iconSize} color={colors.primary} />
-                <Text
-                  numberOfLines={1}
-                  style={[styles.tileLabel, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}
-                >
+                {showUnread ? <View style={[styles.dot, { backgroundColor: colors.progressFill }]} /> : null}
+                <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+                  <FlareLucideIcon
+                    icon={tile.icon}
+                    size={TRACK_TILES.iconSize}
+                    color={chip.icon}
+                    strokeWidth={FLARE_LUCIDE_STROKE}
+                  />
+                </View>
+                <Text numberOfLines={1} style={[styles.tileLabel, type.row, { color: colors.text }]}>
                   {tile.label}
                 </Text>
               </Pressable>
-            ))}
+              );
+            })}
           </View>
         );
       })}
@@ -192,29 +192,28 @@ export function TrackScreen({ user }: TrackScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 6, paddingBottom: bottomTabBarScrollInset(insets.bottom) },
         ]}
       >
         <View style={styles.menuRow}>
           <HeaderOverflowMenu navigation={navigation} routeName="Track" edgePadding={0} compact />
         </View>
 
-        <SectionLabel text="Check-ins" />
+        <Text style={[styles.sectionTitle, type.sectionHeading, { color: colors.text }]}>Check-ins</Text>
         {renderTiles(logTiles.slice(0, 3))}
 
-        <SectionLabel text="Daily logs" style={{ marginTop: SPACING.xl }} />
+        <Text style={[styles.sectionTitle, styles.sectionFollow, type.sectionHeading, { color: colors.text }]}>
+          Daily logs
+        </Text>
         {renderTiles(logTiles.slice(3))}
 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="History"
           onPress={() => navigation.navigate("History")}
-          hitSlop={8}
           style={styles.historyButton}
         >
-          <Text style={[styles.historyButtonText, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-            History
-          </Text>
+          <Text style={[type.button, { color: colors.accent }]}>History</Text>
         </Pressable>
       </ScrollView>
     </View>
@@ -237,42 +236,53 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     marginBottom: SPACING.sm,
   },
+  sectionTitle: {
+    marginBottom: TRACK_TILES.titleGap,
+  },
+  sectionFollow: {
+    marginTop: TRACK_TILES.sectionGap,
+  },
   historyButton: {
     alignSelf: "center",
-    marginTop: SPACING.card + SPACING.xl,
-  },
-  historyButtonText: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: TRACK_TILES.historyGap,
+    minHeight: TRACK_TILES.historyMinHeight,
   },
   grid: {
     gap: TRACK_TILES.gap,
-    marginTop: 0,
   },
   row: {
     flexDirection: "row",
     gap: TRACK_TILES.gap,
   },
   tile: {
-    flex: 1,
+    flex: 0,
     minWidth: 0,
     height: TRACK_TILES.height,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.lg,
-    borderRadius: RADIUS.card,
+    paddingLeft: TRACK_TILES.discInset,
+    paddingRight: SPACING.lg,
+    borderRadius: TRACK_TILES.radius,
     borderWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACING.md,
+    gap: TRACK_TILES.iconGap,
+  },
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   tileLabel: {
     flex: 1,
     minWidth: 0,
-    fontSize: FLARE_FONT_SIZE.body,
   },
   dot: {
     position: "absolute",
-    top: TRACK_TILES.gap,
-    right: TRACK_TILES.gap,
+    right: TRACK_TILES.dotInset,
+    top: (TRACK_TILES.height - TRACK_TILES.dot) / 2,
     width: TRACK_TILES.dot,
     height: TRACK_TILES.dot,
     borderRadius: TRACK_TILES.dot / 2,

@@ -19,8 +19,8 @@ export const SPACING = {
   card: 14,
   /** 16px - card padding, section label margin top */
   lg: 16,
-  /** 17px - screen side inset */
-  screen: 17,
+  /** 16px - screen side inset */
+  screen: 16,
   /** 26px - gap between Today sections */
   section: 26,
   /** 22px - large spacing */
@@ -35,18 +35,19 @@ export const RADIUS = {
   iconTile: 8,
   /** 10px - hero card action buttons and Today task rows */
   heroButton: 10,
-  /** 12px - Today still-to-do row */
-  taskRow: 12,
+  /** 16px - Today still-to-do row */
+  taskRow: 16,
   /** 12px - tray/segmented track */
   tray: 12,
-  /** 15px - Meds and Hydration cards */
-  tile: 15,
+  /** 20px - Meds and Hydration cards */
+  tile: 20,
   /** 16px - primary button */
   button: 16,
-  /** 14px - card */
-  card: 14,
-  /** 18px - greeting card */
-  greeting: 18,
+  /** 20px - card */
+  card: 20,
+  /** 20px - greeting card and the bottom nav */
+  greeting: 20,
+  nav: 20,
   /** 22px - hero card */
   hero: 22,
   /** 46px - stat ring (circular) */
@@ -56,24 +57,37 @@ export const RADIUS = {
 } as const;
 
 /**
- * The only font names in the app. Change these two and every screen follows,
- * including the splash wordmark, greetings, titles, labels, and body.
+ * Titles and the greeting are Bricolage Grotesque 600.
+ * Everything else is Ubuntu Sans. The zero is open, with no slash.
+ * On Android each weight is its own family name.
  */
-const TEXT_FONT = 'DMSans_400Regular';
-const GREETING_FONT = 'Outfit_600SemiBold';
+const BODY_FONT = "UbuntuSans_400Regular";
+const BODY_MEDIUM = "UbuntuSans_500Medium";
+const BODY_SEMIBOLD = "UbuntuSans_600SemiBold";
+const COUNT_FONT = "UbuntuSans_700Bold";
+const TITLE_FONT = "BricolageGrotesque_600SemiBold";
+const HEADING_FONT = "Outfit_600SemiBold";
 
-/** Typography scale. Text is DM Sans. Greetings and titles are Outfit. */
+/** 0.15 tracking on 12–14sp text in dark mode only. */
+export function smallTextTracking(isDark: boolean, fontSize: number): number {
+  return isDark && fontSize >= 12 && fontSize <= 14 ? 0.15 : 0;
+}
+
+/** Typography scale. Reading text is Ubuntu Sans. Titles are Bricolage Grotesque. */
 export const TYPOGRAPHY = {
   fontFamily: {
-    /** Body, captions, labels, nav */
-    regular: TEXT_FONT,
-    medium: TEXT_FONT,
-    semibold: TEXT_FONT,
-    /** Greetings, titles, splash wordmark, big tile counts, button labels */
-    bold: GREETING_FONT,
-    extrabold: GREETING_FONT,
-    greeting: GREETING_FONT,
-    display: GREETING_FONT,
+    /** Body, captions, times */
+    regular: BODY_FONT,
+    /** Row titles, tile names, idle tab labels */
+    medium: BODY_MEDIUM,
+    /** Buttons, chips, the goal figure */
+    semibold: BODY_SEMIBOLD,
+    /** Greeting and headings */
+    bold: HEADING_FONT,
+    extrabold: HEADING_FONT,
+    greeting: HEADING_FONT,
+    /** Big counts only. Never a heading. */
+    display: COUNT_FONT,
   },
   fontSize: {
     /** 12px - subtext, helper text */
@@ -92,8 +106,8 @@ export const TYPOGRAPHY = {
     stat: 20,
     /** 24px - screen title */
     screenTitle: 24,
-    /** 40px - Today fill-tile count */
-    tileValue: 40,
+    /** 44px - Today fill-tile count */
+    tileValue: 44,
   },
   /** Slate Sage roles: size, line height, letter spacing. */
   type: {
@@ -102,13 +116,13 @@ export const TYPOGRAPHY = {
     body: { fontSize: 14, lineHeight: 19.6, letterSpacing: 0 },
     label: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
     overline: { fontSize: 10, lineHeight: 13, letterSpacing: 1.2 },
-    nav: { fontSize: 10, lineHeight: 13, letterSpacing: 0 },
-    date: { fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
-    weather: { fontSize: 11, lineHeight: 14, letterSpacing: 0 },
-    denom: { fontSize: 17, lineHeight: 20, letterSpacing: 0 },
-    caption: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
-    meta: { fontSize: 13, lineHeight: 16, letterSpacing: 0 },
-    time: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
+    nav: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
+    date: { fontSize: 14, lineHeight: 20, letterSpacing: 0 },
+    weather: { fontSize: 13, lineHeight: 18, letterSpacing: 0 },
+    denom: { fontSize: 18, lineHeight: 22, letterSpacing: 0 },
+    caption: { fontSize: 13, lineHeight: 18, letterSpacing: 0 },
+    meta: { fontSize: 14, lineHeight: 20, letterSpacing: 0 },
+    time: { fontSize: 14, lineHeight: 20, letterSpacing: 0 },
   },
   fontWeight: {
     regular: '400' as const,
@@ -134,18 +148,19 @@ export const DIMENSIONS = {
   buttonHeight: 56,
   /** Mood face size (52x52px) */
   moodFace: 52,
-  /** Today fill tile height */
-  statTileHeight: 146,
+  /** Today fill tile height. Measured from butter-home-dark.png. */
+  statTileHeight: 156,
   /** Gap between the two Today fill tiles */
-  statTileGap: 12,
+  statTileGap: 16,
   /** Fixed wave height inside a Today fill tile */
   statWaveHeight: 64,
   /** Gap from the greeting card to the fill tiles */
-  todayMetricsGap: 21,
-  /** Gap from the fill tiles to Still to do */
-  todayStillGap: 21,
-  /** Still to do progress track */
+  todayMetricsGap: 24,
+  /** Gap from the fill tiles to Still to do. The heading then sits 12 above the bar. */
+  todayStillGap: 24,
+  /** Still to do track. 8dp, radius 4. */
   stillProgressHeight: 8,
+  stillProgressRadius: 4,
 } as const;
 
 /** Shadows - currently minimal/none in Midnight Lagoon design */

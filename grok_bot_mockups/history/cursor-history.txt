@@ -1,0 +1,58 @@
+Restyle ONLY the History screen (route History, opened from the History link on Track) in apps/mobile. Find the screen file for route History and, if needed, a History-only row/chart component. Do NOT touch any other screen, any shared component used by other screens, or the bottom nav code. Do NOT change the content, order, data, filters, navigation targets or add features. Only colours, type and spacing change. Reference: grok_bot_mockups/history/history-v2-dark.png and grok_bot_mockups/history/history-v2-light.png (1080x2400, 1dp = 2.625px).
+
+KEEP EXACTLY AS IS (content and order)
+- Top bar: back arrow left, centred title "History".
+- Card 1, three rows, each tappable with a chevron: Symptoms (count), Medications (count), Wellbeing (count). Counts come from data as now ("5 entries", "No entries").
+- Section "Your activity" with the help (?) button on the right, same action as now.
+- Card 2: big entry count, caption "entries · <period>", the Show filter (All) and Period filter (2 weeks) with the same pickers as now, then "Entries per day" with the per-day bar chart.
+- Bottom nav with Track active (nav code unchanged).
+
+COLOURS (use the existing colour/tokens file, e.g. flarecare-tokens.ts or theme.tsx; add any token below that is missing, with these exact hex values. Never hard-code a hex in the screen.)
+Token               Dark      Light     Used for
+screen/page         #0B0F12   #F3F5F4   screen background
+card                #242C2F   #FFFFFF   both cards
+raised              #313A3E   #EDF0EF   Show / Period filter rows
+track               #1C2427   #E2E7E6   empty chart column behind each bar
+text (t1)           #EEF2F4   #1A2226   title, back arrow, section heading, row names, big count, "Entries per day", filter labels
+textSecondary (t2)  #A9B4BA   #56636A   entry counts, filter values, caption, chart date labels, help icon
+textTertiary (t3)   #8E9AA1   #606D74   "No entries", chevron-right, chevron-down
+chipIcon            #ECDFD0   #60503E   row icons (Symptoms, Medications, Wellbeing)
+stripe (oat bar)    #CBBBA8   #847461   chart bars for past days
+ember               #C25921   #B5521B   chart bar for TODAY only
+No blue, teal or green. No borders/outlines, no divider lines, no separators, no shadows/elevation on any card, row or bar. Remove the current grey card fill, shadow and the thin line between the filter rows.
+
+TYPE (shared file apps/mobile/theme/typography.ts; use roles by name, never set fontSize/fontFamily/fontWeight directly in the screen)
+- "History" title: screenTitle (Outfit_600SemiBold 24/30), color text, centred.
+- "Your activity": sectionHeading (Outfit_600SemiBold 18/24), SENTENCE CASE (not "YOUR ACTIVITY", no letterSpacing, no textTransform).
+- Row names (Symptoms, Medications, Wellbeing), filter labels (Show, Period), "Entries per day": row (UbuntuSans_500Medium 16/22).
+- Entry counts ("5 entries", "No entries") and filter values ("All", "2 weeks"): meta (UbuntuSans_500Medium 14/20).
+- Caption "entries · 2 weeks" and the two chart date labels: caption (UbuntuSans_400Regular 13/18).
+- Big count "2": UbuntuSans_700Bold, fontSize 44, lineHeight 48, color text. If typography.ts has no role for it, add it as role "statNumber" (UbuntuSans_700Bold 44/48) - that is the only new role allowed.
+- All numbers use fontVariant ['tabular-nums']. Numbers never use Outfit.
+
+ICONS (lucide-react-native, strokeWidth 2, no circle behind any icon)
+- Back: ArrowLeft 24, color text.
+- Rows: Symptoms Thermometer, Medications Pill, Wellbeing HeartPulse - size 22, color chipIcon.
+- Row chevron: ChevronRight 18, color textTertiary.
+- Filter chevron: ChevronDown 18, color textTertiary.
+- Help: CircleHelp 20, color textSecondary, accessibilityLabel "About your activity".
+
+LAYOUT (dp)
+- Screen gutter 16 left and right. Content scrolls; bottom padding clears the floating nav (nav height 80 + its bottom offset + 16).
+- Top bar: height 56, vertically centred on the same line as the kebab on Track. Back arrow touch target 44x44 with the icon's left edge on the 16 gutter. Title centred on the screen width (not between the arrow and the edge). No kebab on History unless one already exists - keep whatever is there now.
+- Card 1: 16 below the top bar. borderRadius 20, backgroundColor card, paddingVertical 8, paddingHorizontal 16. Three rows, each height 56, flexDirection row, alignItems center, NO dividers. Row: icon 22, 12 gap, name (flex 1), count right-aligned, 8 gap, chevron 18. Whole row is the pressable (accessibilityRole "button", label e.g. "Symptoms, 5 entries").
+- Section heading row: 24 above, 24 line box, heading left, help icon right (centre of icon 10 in from the right gutter, 44x44 touch target). 12 from heading to card 2.
+- Card 2: borderRadius 20, backgroundColor card, padding 20.
+  - Big count (48 line box), then 4 gap, caption (18).
+  - 16 gap, then the two filter rows: each height 48, borderRadius 16, backgroundColor raised, paddingLeft 16, paddingRight 12, label left, value + 6 gap + ChevronDown right. 8 gap between the two rows. No line between them.
+  - 20 gap, "Entries per day" (22 line box), 12 gap, chart.
+  - Chart: height 112. One column per day in the period (14 for 2 weeks), gap 6 between columns, column width = (card inner width - 6*(n-1)) / n (about 18.7dp on a 411dp-wide screen). Each column: a full-height background bar in track, borderRadius 6. The value bar sits at the bottom of that column, same width, borderRadius 6, height = 112 * value / yMax, where yMax = max(4, highest day value rounded up to an even number) so one entry is a short bar, not a full-height blob. Past days use stripe; today's bar uses ember. Days with 0 entries show only the track. NO numbers or value labels on or above any bar.
+  - Date labels 8 below the chart (18 line box), textSecondary caption, tabular-nums. Exactly TWO dates in DD/MM/YY: the first day of the period left-aligned under the first column (e.g. "05/11/26") and today's date right-aligned under the last column (e.g. "18/11/26"). NO middle date and no "Today" word.
+  - Chart accessibility: accessibilityLabel summarising it, e.g. "Entries per day, 2 weeks: 1 on 5 Nov, 1 today".
+- Light and dark come from the same tokens; no separate layout.
+
+CHECK BEFORE SAYING DONE
+1. Run the app, go Track > History, screenshot History in dark mode and in light mode.
+2. Put each screenshot next to grok_bot_mockups/history/history-v2-dark.png and grok_bot_mockups/history/history-v2-light.png and list every difference in colour, font, size, spacing, radius, icon or chart bar height. Fix them and screenshot again until they match.
+3. Confirm there are no shadows, borders or divider lines left on History, and that "Your activity" is sentence case.
+4. Confirm Today, Track, Care, Profile and the bottom nav look exactly as before (no diffs). Only then say done and list the files changed.

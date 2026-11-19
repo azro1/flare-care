@@ -85,21 +85,24 @@ export const TIME_PICKER_MINUTE_INTERVAL = 5;
  */
 export const TAB_BAR = {
   /** Outer bar height (icon + label column). */
-  height: 56,
-  /** Outer corner radius. Slate Sage is 16, not a pill. */
-  borderRadius: RADIUS.button,
+  height: 80,
+  /** Outer corner radius. */
+  borderRadius: RADIUS.nav,
   /** Inset from left/right screen edges. */
   insetHorizontal: 16,
   /** Gap between the bar and the safe-area bottom inset. */
   insetBottom: 28,
   /** Lucide icon size inside each tab. */
-  iconSize: 20,
+  iconSize: 22,
+  /** Active Today pill. */
+  activePillWidth: 64,
+  activePillHeight: 32,
   /** Tab label font size. */
   labelFontSize: TYPOGRAPHY.type.nav.fontSize,
   /** Gap between icon and label. */
   labelGap: 3,
-  /** 1px border around the floating bar. */
-  borderWidth: 1,
+  /** 1px was the old outline. The bar is fill only. */
+  borderWidth: 0,
   padTop: 8,
   padHorizontal: 4,
   padBottom: 7,
@@ -296,12 +299,21 @@ export const APPOINTMENT_SHEET = {
   footerBottom: 26,
 } as const;
 
-/** Track hub tiles. Values with no shared token. */
+/** Track hub tiles. */
 export const TRACK_TILES = {
-  gap: 10,
-  height: 52,
-  iconBox: 34,
-  dot: 7,
+  gap: 12,
+  height: 56,
+  radius: 28,
+  iconSize: 18,
+  disc: 36,
+  discInset: 10,
+  iconGap: 12,
+  dot: 8,
+  dotInset: 16,
+  sectionGap: 24,
+  titleGap: 16,
+  historyGap: 24,
+  historyMinHeight: 44,
 } as const;
 
 /** Next visit card on Care. Values with no shared token. */
@@ -423,6 +435,25 @@ export const TRENDS_HERO_VALUE = {
 } as const;
 export const TRENDS_HERO_MIN_HEIGHT = 72;
 export const TRENDS_BLOCK_GAP = 18;
+
+/** History activity card only. Trends keeps the constants above. */
+export const HISTORY_ACTIVITY_CARD_PAD = 20;
+export const HISTORY_FILTER_ROW_HEIGHT = 48;
+export const HISTORY_FILTER_RADIUS = 16;
+export const HISTORY_FILTER_GAP = 8;
+export const HISTORY_FILTER_PAD_LEFT = 16;
+export const HISTORY_FILTER_PAD_RIGHT = 12;
+export const HISTORY_FILTER_VALUE_GAP = 6;
+export const HISTORY_FILTER_CHEVRON = 18;
+export const HISTORY_HERO_CAPTION_GAP = 4;
+export const HISTORY_FILTERS_GAP = 16;
+export const HISTORY_CHART_TITLE_GAP = 20;
+export const HISTORY_CHART_PLOT_GAP = 12;
+export const HISTORY_CHART_HEIGHT = 112;
+export const HISTORY_COLUMN_GAP = 6;
+export const HISTORY_COLUMN_RADIUS = 6;
+export const HISTORY_BAR_LABEL_GAP = 4;
+export const HISTORY_AXIS_GAP = 8;
 export const TRENDS_CHART_HEIGHT = 168;
 /** Headroom above max bars inside the SVG — keep small; Y max rarely fills full height. */
 export const TRENDS_CHART_PAD_TOP = 4;
@@ -1229,9 +1260,9 @@ export function greetingPeriodForHour(hour: number): GreetingScenePeriod {
 export const PLAIN_GREETING_CARD = {
   borderRadius: RADIUS.greeting,
   borderWidth: 0,
-  paddingTop: 24,
-  paddingHorizontal: 16,
-  paddingBottom: 32,
+  paddingTop: 20,
+  paddingHorizontal: 20,
+  paddingBottom: 20,
   marginBottom: 0,
   dateFontSize: 12,
   dateLetterSpacingRatio: 0.06,
@@ -1242,15 +1273,15 @@ export const PLAIN_GREETING_CARD = {
   greetingMarginBottom: 10,
   lineFontSize: 14,
   lineLineHeight: 20,
-  weatherIconSize: 12,
+  weatherIconSize: 16,
   weatherTempFontSize: 11,
   /** Original top inset, before the date moved down. */
-  weatherTop: 14,
+  weatherTop: 16,
   /** Right of the greeting. The card clips the base. No glow. */
-  mascotSize: 64,
-  mascotHeight: 73,
-  mascotRight: 28,
-  mascotBottom: -11,
+  mascotSize: 45,
+  mascotHeight: 52,
+  mascotRight: 18,
+  mascotBottom: 4,
   mascotOpacity: 0.95,
   wrapPaddingTop: 0,
 } as const;

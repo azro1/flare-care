@@ -9,6 +9,7 @@ import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../
 import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
 import { SegmentedTabs } from "../components/MidnightLagoonSegmentedTabs";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
+import { InfoHintButton } from "../components/InfoHintButton";
 import { OptionPickerModal } from "../components/OptionPickerModal";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
@@ -319,6 +320,30 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
     openQuestionAddRef.current = fn;
   }, []);
 
+  const renderAppointmentsHint = useCallback(
+    () => (
+      <InfoHintButton
+        title="Appointments"
+        message={APPOINTMENTS_HUB_HINT}
+        accessibilityLabel="About Appointments"
+      />
+    ),
+    [],
+  );
+
+  useLayoutEffect(() => {
+    if (activeTab !== "summary" || anySelectionMode) return;
+    navigation.setOptions({
+      headerRight: () => (
+        <InfoHintButton
+          title="Summary"
+          message={APPOINTMENT_SUMMARY_HINT}
+          accessibilityLabel="About Summary"
+        />
+      ),
+    });
+  }, [activeTab, anySelectionMode, navigation]);
+
   const handleSave = async (values: AppointmentFormState) => {
     setSaveError("");
     setSaving(true);
@@ -361,7 +386,7 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Past Appointments"
-                hitSlop={10}
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                 onPress={() => navigation.navigate("AppointmentsPast")}
               >
                 <Text style={[styles.navLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Past</Text>
@@ -391,6 +416,7 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
               embedded
               onSelectionModeChange={setListSelectionMode}
               ownsHeader={true}
+              renderIdleHeaderRight={renderAppointmentsHint}
             />
           )}
 

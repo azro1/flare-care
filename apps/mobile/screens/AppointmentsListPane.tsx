@@ -29,7 +29,7 @@ import {
   type AppointmentsTab,
 } from "../lib/appointmentShared";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { NAV_ROW_CHEVRON_SIZE } from "../lib/layoutConstants";
+import { NAV_ROW_CHEVRON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
@@ -140,7 +140,7 @@ export function AppointmentsListPane({
   const listBody = (
     <>
       {visibleRows.length === 0 ? (
-        <Card>
+        <Card style={!c.isDark ? { backgroundColor: c.card } : undefined}>
           <View style={styles.emptyWrap}>
             {showListLoading ? (
               <ActivityIndicator size="small" color={c.primary} />
@@ -154,7 +154,7 @@ export function AppointmentsListPane({
         </Card>
       ) : (
         <>
-          <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+          <Card noPadding style={[styles.groupCard, !c.isDark && { backgroundColor: c.card }]}>
             {aptListItems.map((row) => {
               const dateLine = [formatUkDateShort(row.date), row.time?.trim()].filter(Boolean).join(" · ");
               const hasReminder = appointmentHasReminder(row);
@@ -164,6 +164,7 @@ export function AppointmentsListPane({
                 <TrayRow
                   key={row.id}
                   icon={FLARE_FEATURE_LUCIDE.appointments}
+                  iconDisc
                   label={row.type?.trim() || "Appointment"}
                   sublabel={sublabel}
                   labelTrailing={hasReminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
@@ -175,6 +176,7 @@ export function AppointmentsListPane({
                     else navigation.navigate("AppointmentDetail", { id: String(row.id) });
                   }}
                   onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
+                  style={styles.listRow}
                 />
               );
             })}
@@ -215,6 +217,18 @@ export function AppointmentsListPane({
 }
 
 const styles = StyleSheet.create({
+  groupCard: {
+    marginTop: SPACING.xxs,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+  },
+  listRow: {
+    backgroundColor: "transparent",
+    paddingLeft: TRACK_TILES.discInset,
+    paddingVertical: SPACING.card,
+    marginVertical: 0,
+    minHeight: 64,
+  },
   emptyWrap: {
     alignItems: "center",
     justifyContent: "center",

@@ -21,6 +21,7 @@ import {
 } from "../lib/appointmentShared";
 import { formatUkDate } from "../lib/formatUkDate";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { TRACK_TILES } from "../lib/layoutConstants";
 import {
   APPOINTMENT_QUESTIONS_HINT,
   appointmentQuestionFormFromRow,
@@ -335,17 +336,19 @@ export function AppointmentQuestionsPane({
   );
   const questionGroups = useMemo(
     () =>
-      upcomingAppointments.map((row) => ({
-        id: row.id,
-        title: visitChoiceLabel(row),
-        questions: rows.filter(
-          (question) => question.appointment_id != null && Number(question.appointment_id) === row.id,
-        ),
-      })),
+      upcomingAppointments
+        .map((row) => ({
+          id: row.id,
+          title: visitChoiceLabel(row),
+          questions: rows.filter(
+            (question) => question.appointment_id != null && Number(question.appointment_id) === row.id,
+          ),
+        }))
+        .filter((group) => group.questions.length > 0),
     [upcomingAppointments, rows],
   );
   const looseQuestions = rows.filter((row) => row.appointment_id == null);
-  const listEmpty = !loading && upcomingAppointments.length === 0 && looseQuestions.length === 0;
+  const listEmpty = !loading && questionGroups.length === 0 && looseQuestions.length === 0;
 
   return (
     <>
@@ -354,52 +357,27 @@ export function AppointmentQuestionsPane({
           <ActivityIndicator size="small" color={c.primary} />
         </View>
       ) : listEmpty ? (
-        <Card>
+        <Card style={!c.isDark ? { backgroundColor: c.card } : undefined}>
           <View style={styles.emptyWrap}>
             <FlareLucideIcon icon={QUESTIONS_EMPTY_ICON} size={40} color={c.textSecondary} />
             <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              Add an appointment first. Questions are saved on that visit.
+              {upcomingAppointments.length === 0
+                ? "Add an appointment first. Questions are saved on that visit."
+                : "No questions yet."}
             </Text>
           </View>
         </Card>
       ) : (
         <>
-          {questionGroups.map((group) => (
+          {questionGroups.map((group, index) => (
             <View key={group.id}>
-              <SectionLabel>{group.title}</SectionLabel>
-              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-                {group.questions.length === 0 ? (
-                  <Text style={[styles.groupEmpty, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                    No questions yet.
-                  </Text>
-                ) : (
-                  group.questions.map((row) => (
-                    <TrayRow
-                      key={row.id}
-                      icon={FLARE_CHROME_LUCIDE.help}
-                      label={row.body}
-                      showChevron
-                      selectionMode={selectionMode}
-                      selected={selectedIds.has(String(row.id))}
-                      onPress={() => {
-                        if (selectionMode) toggleSelect(String(row.id));
-                        else openEdit(row);
-                      }}
-                      onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
-                    />
-                  ))
-                )}
-              </Card>
-            </View>
-          ))}
-          {looseQuestions.length > 0 ? (
-            <View>
-              <SectionLabel>Not on a visit</SectionLabel>
-              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-                {looseQuestions.map((row) => (
+              <SectionLabel style={index === 0 ? styles.firstOverline : undefined}>{group.title}</SectionLabel>
+              <Card noPadding style={[styles.groupCard, !c.isDark && { backgroundColor: c.card }]}>
+                {group.questions.map((row) => (
                   <TrayRow
                     key={row.id}
                     icon={FLARE_CHROME_LUCIDE.help}
+                    iconDisc
                     label={row.body}
                     showChevron
                     selectionMode={selectionMode}
@@ -409,6 +387,31 @@ export function AppointmentQuestionsPane({
                       else openEdit(row);
                     }}
                     onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
+                    style={styles.listRow}
+                  />
+                ))}
+              </Card>
+            </View>
+          ))}
+          {looseQuestions.length > 0 ? (
+            <View>
+              <SectionLabel style={questionGroups.length === 0 ? styles.firstOverline : undefined}>Not on a visit</SectionLabel>
+              <Card noPadding style={[styles.groupCard, !c.isDark && { backgroundColor: c.card }]}>
+                {looseQuestions.map((row) => (
+                  <TrayRow
+                    key={row.id}
+                    icon={FLARE_CHROME_LUCIDE.help}
+                    iconDisc
+                    label={row.body}
+                    showChevron
+                    selectionMode={selectionMode}
+                    selected={selectedIds.has(String(row.id))}
+                    onPress={() => {
+                      if (selectionMode) toggleSelect(String(row.id));
+                      else openEdit(row);
+                    }}
+                    onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
+                    style={styles.listRow}
                   />
                 ))}
               </Card>
@@ -446,6 +449,20 @@ export function AppointmentQuestionsPane({
 }
 
 const styles = StyleSheet.create({
+  firstOverline: {
+    marginTop: SPACING.xxs,
+  },
+  groupCard: {
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+  },
+  listRow: {
+    backgroundColor: "transparent",
+    paddingLeft: TRACK_TILES.discInset,
+    paddingVertical: SPACING.card,
+    marginVertical: 0,
+    minHeight: 64,
+  },
   loadingWrap: {
     paddingVertical: 24,
     alignItems: "center",
@@ -458,10 +475,5 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: TYPOGRAPHY.fontSize.md,
     textAlign: "center",
-  },
-  groupEmpty: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.sm,
   },
 });

@@ -1,0 +1,55 @@
+Restyle ONLY the Track screen (apps/mobile/screens/TrackScreen.tsx and, if needed, a Track-only tile component). Do NOT touch any other screen, component or the bottom nav code. Do NOT change the layout, the order, the items, the navigation targets or add any features. Only colours and type change. Reference: grok_bot_mockups/track-dark.png and grok_bot_mockups/track-light.png (1080x2400, 1dp = 2.625px).
+
+KEEP EXACTLY AS IS
+- Same two sections, same pill tiles in two columns, same order, History link centred below, kebab top right, nav with Track active.
+- Check-ins: Symptoms, Wellbeing, Medications.
+- Daily logs: Hydration (keeps its unread dot), Food & drink, Weight, Fluid out, Bowel.
+
+COLOURS (use the existing colour/tokens file, e.g. flarecare-tokens.ts or theme.tsx; add any token below that is missing, with these exact hex values. Never hard-code a hex in the screen.)
+Token            Dark      Light     Used for
+screen/page      #0B0F12   #F3F5F4   screen background
+card             #242C2F   #FFFFFF   tile fill, nav bar
+text (t1)        #EEF2F4   #1A2226   section titles, tile labels, kebab
+textSecondary    #A9B4BA   #56636A   inactive nav icon + label
+accentText (oat) #E7D8C7   #60503E   History link, active nav label
+chipIcon         #ECDFD0   #60503E   tile icons, active nav icon
+chip / navPill   #453F37   #F6EDE2   pill behind the active Track nav item
+ember            #C25921   #B5521B   Hydration unread dot ONLY
+No blue, teal or green. No borders/outlines on any tile, no separators, no shadows.
+
+TYPE (Outfit for titles only; Ubuntu Sans for everything else)
+- Section titles "Check-ins" and "Daily logs": sentence case (NOT all caps, no letterSpacing), Outfit_600SemiBold, fontSize 18, lineHeight 24, color text (identical to "Still to do" on Today).
+- Tile labels: UbuntuSans_500Medium, fontSize 16, lineHeight 22, color text.
+- "History": UbuntuSans_600SemiBold, fontSize 15, color accentText, centred.
+- Nav labels: UbuntuSans_500Medium 12, active (Track) UbuntuSans_700Bold 12.
+
+SHARED TYPOGRAPHY FILE (create apps/mobile/theme/typography.ts if it does not exist; if it exists, make it match this exactly). Every screen must use these roles by name. Never set a fontSize, fontFamily or fontWeight directly in a screen.
+Role            Font                    Size  LineHeight  Used for
+screenTitle     Outfit_600SemiBold      24    30          screen titles
+greeting        Outfit_600SemiBold      26    32          Today greeting
+sectionHeading  Outfit_600SemiBold      18    24          "Still to do", "Check-ins", "Daily logs"
+body            UbuntuSans_400Regular   16    24          body text, support lines
+row             UbuntuSans_500Medium    16    22          list rows, Track tile labels
+button          UbuntuSans_600SemiBold  15    20          buttons and links (History)
+meta            UbuntuSans_500Medium    14    20          date, times, small accents ("2 left today", Overdue)
+caption         UbuntuSans_400Regular   13    18          captions ("taken today")
+navLabel        UbuntuSans_500Medium    12    16          nav labels
+navLabelActive  UbuntuSans_700Bold      12    16          active nav label
+Numbers, doses and times never use Outfit; counts and times use fontVariant ['tabular-nums'].
+Only add or move Track to these roles in this task. Do not restyle other screens yet.
+
+LAYOUT (dp) - same structure as now, these exact values
+- Screen gutter 16 left and right. Column gap 12, row gap 12; tile width = (screen width - 32 - 12) / 2.
+- 24 above each section title (first one: 24 below the kebab row). 12 from section title to its first tile row.
+- Tile: height 56, borderRadius 28 (full pill), backgroundColor card, paddingHorizontal 16, row direction, alignItems center.
+- Tile icon: lucide-react-native, size 22, strokeWidth 2, color chipIcon, no circle behind it. 12 gap from icon to label.
+- Icons: Symptoms Thermometer, Wellbeing HeartPulse, Medications Pill, Hydration CupSoda, Food & drink Utensils, Weight Scale, Fluid out Droplet, Bowel Toilet.
+- Hydration unread dot: 8x8 circle, borderRadius 4, color ember, 16 in from the tile's right edge, vertically centred. Add accessibilityLabel "Hydration, new" so it is not colour-only.
+- History: 24 below the last Daily logs row, centred, min touch target 44 tall.
+- Nav (existing, unchanged except colours): 80 tall, radius 20, Track pill 64x32 radius 16 in chip/navPill, icons 22.
+- Light and dark come from the same tokens; no separate layout.
+
+CHECK BEFORE SAYING DONE
+1. Run the app, open Track in dark mode and light mode, screenshot both.
+2. Put each screenshot next to grok_bot_mockups/track-dark.png / grok_bot_mockups/track-light.png and list every difference in colour, font, size, spacing, radius or icon. Fix them and screenshot again.
+3. Confirm Today, Care and Profile look exactly as before (no diffs). Only then say done and list the files changed.

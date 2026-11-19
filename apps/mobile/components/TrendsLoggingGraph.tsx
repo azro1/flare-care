@@ -2,11 +2,13 @@
  * Logging-over-time chart for Trends — entry counts, not a health score.
  * Spacing / type from `layoutConstants` — no one-off hardcodes in this file.
  */
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 import { formatUkDateShort } from "../lib/formatUkDate";
+import { SLATE_SAGE_LIGHT, SLATE_SAGE_STRIPE, SLATE_SAGE_STRIPE_LIGHT, SLATE_SAGE_WEATHER } from "../lib/slateSage";
+import { type } from "../theme/typography";
 import {
   CARD_INNER_PADDING,
   CARD_SECTION_INNER_GAP,
@@ -27,6 +29,21 @@ import {
   TRENDS_BAR_MIN_WIDTH,
   TRENDS_BAR_RADIUS_MAX,
   TRENDS_BAR_TIGHT_DAY_COUNT,
+  HISTORY_AXIS_GAP,
+  HISTORY_CHART_HEIGHT,
+  HISTORY_CHART_PLOT_GAP,
+  HISTORY_CHART_TITLE_GAP,
+  HISTORY_COLUMN_GAP,
+  HISTORY_COLUMN_RADIUS,
+  HISTORY_FILTER_CHEVRON,
+  HISTORY_FILTER_GAP,
+  HISTORY_FILTER_PAD_LEFT,
+  HISTORY_FILTER_PAD_RIGHT,
+  HISTORY_FILTER_RADIUS,
+  HISTORY_FILTER_ROW_HEIGHT,
+  HISTORY_FILTER_VALUE_GAP,
+  HISTORY_FILTERS_GAP,
+  HISTORY_HERO_CAPTION_GAP,
   TRENDS_BLOCK_GAP,
   TRENDS_CHART_BLOCK_GAP,
   TRENDS_CHART_HEIGHT,
@@ -64,6 +81,46 @@ import {
 import { useFlareColors } from "../theme";
 import { OptionPickerModal } from "./OptionPickerModal";
 
+function localTodayYmd(): string {
+  const d = new Date();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+function historyChartSummary(points: TrendsDayPoint[], periodLabel: string): string {
+  const today = localTodayYmd();
+  const bits = points
+    .filter((p) => p.count > 0)
+    .map((p) => (p.date === today ? `${p.count} today` : `${p.count} on ${formatUkDateShort(p.date)}`));
+  const detail = bits.length ? `: ${bits.join(", ")}` : "";
+  return `Entries per day, ${periodLabel.toLowerCase()}${detail}`;
+}
+
+function historyBars(points: TrendsDayPoint[], chartW: number, yMax: number) {
+  const n = points.length;
+  const pad = HISTORY_COLUMN_GAP;
+  const inner = Math.max(0, chartW - pad * 2);
+  const gap =
+    n <= 1 ? 0 : Math.max(0, Math.min(HISTORY_COLUMN_GAP, (inner - n) / (n - 1)));
+  const colW = n > 0 ? (inner - gap * (n - 1)) / n : 0;
+  return points.map((p, i) => {
+    const valueH = p.count <= 0 ? 0 : (p.count / yMax) * HISTORY_CHART_HEIGHT;
+    const empty = valueH <= 0;
+    const height = empty ? TRENDS_BAR_EMPTY_HEIGHT : valueH;
+    return {
+      key: p.date,
+      date: p.date,
+      x: pad + i * (colW + gap),
+      y: HISTORY_CHART_HEIGHT - height,
+      width: colW,
+      height,
+      rx: Math.min(empty ? TRENDS_BAR_EMPTY_HEIGHT / 2 : HISTORY_COLUMN_RADIUS, colW / 2),
+      empty,
+    };
+  });
+}
+
 function trendsBarGap(dayCount: number): number {
   if (dayCount > TRENDS_BAR_DENSE_DAY_COUNT) return TRENDS_BAR_GAP_DENSE;
   if (dayCount > TRENDS_BAR_TIGHT_DAY_COUNT) return TRENDS_BAR_GAP_TIGHT;
@@ -74,13 +131,17 @@ export function TrendsLoggingGraph({
   userId,
   active = true,
   insetColor,
+  variant = "trends",
 }: {
   userId: string;
   active?: boolean;
   /** Dark History activity card. Fills the black trays with the list card behind the rows above. */
   insetColor?: string;
+  /** History restyle. Trends keeps the default look. */
+  variant?: "trends" | "history";
 }) {
   const c = useFlareColors();
+  const history = variant === "history";
   const [period, setPeriod] = useState<TrendsPeriod>(DEFAULT_TRENDS_PERIOD);
   const [filter, setFilter] = useState<TrendsFilterId>(DEFAULT_TRENDS_FILTER);
   const [periodPickerOpen, setPeriodPickerOpen] = useState(false);
@@ -98,6 +159,10 @@ export function TrendsLoggingGraph({
   const periodLabel = trendsPeriodLabel(period);
   const filterLabel = trendsFilterLabel(filter);
   const yMax = useMemo(() => trendsChartYMax(points), [points]);
+  const historyYMax = useMemo(() => {
+    const peak = points.reduce((m, p) => Math.max(m, p.count), 0);
+    return Math.max(4, Math.ceil(peak / 2) * 2);
+  }, [points]);
   const total = useMemo(() => totalTrendsEntries(points), [points]);
   const empty = !loading && !error && total === 0;
   const startLabel = points[0] ? formatUkDateShort(points[0].date) : "";
@@ -161,113 +226,218 @@ export function TrendsLoggingGraph({
     if (w > 0 && w !== chartW) setChartW(w);
   };
 
+  const caption =
+    empty
+      ? "No entries in this period"
+      : total === 1
+        ? `entry · ${periodLabel.toLowerCase()}`
+        : `entries · ${periodLabel.toLowerCase()}`;
+  const raised = c.isDark ? SLATE_SAGE_WEATHER : SLATE_SAGE_LIGHT.weatherChip;
+  const stripe = c.isDark ? SLATE_SAGE_STRIPE : SLATE_SAGE_STRIPE_LIGHT;
+  const todayYmd = localTodayYmd();
+
   return (
     <>
-      <View style={styles.root}>
-        <View style={styles.hero}>
+      <View style={history ? styles.historyRoot : styles.root}>
+        <View style={history ? styles.historyHero : styles.hero}>
           {loading && points.length === 0 ? (
             <ActivityIndicator color={c.primary} style={styles.heroSpinner} />
           ) : error ? (
             <Text style={[styles.heroError, { color: c.textSecondary }]}>{error}</Text>
+          ) : history ? (
+            <>
+              <Text style={[type.statNumber, styles.tabular, { color: c.text }]}>{total}</Text>
+              <Text style={[type.caption, styles.historyCaption, { color: c.textSecondary }]}>{caption}</Text>
+            </>
           ) : (
             <>
               <Text style={[styles.heroValue, { color: c.text }]}>{total}</Text>
-              <Text style={[styles.heroLabel, { color: c.textSecondary }]}>
-                {empty
-                  ? "No entries in this period"
-                  : total === 1
-                    ? `entry · ${periodLabel.toLowerCase()}`
-                    : `entries · ${periodLabel.toLowerCase()}`}
-              </Text>
+              <Text style={[styles.heroLabel, { color: c.textSecondary }]}>{caption}</Text>
             </>
           )}
         </View>
 
-        <View style={[styles.controlsTray, { backgroundColor: insetColor ?? c.surfaceSubtle }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Show, ${filterLabel}`}
-            onPress={() => setFilterPickerOpen(true)}
-            style={({ pressed }) => [styles.controlRow, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={[styles.controlKey, { color: c.textMuted }]}>Show</Text>
-            <View style={styles.controlValueWrap}>
-              <Text style={[styles.controlValue, { color: c.text }]} numberOfLines={1}>
-                {filterLabel}
-              </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={NAV_ROW_CHEVRON_SIZE} color={c.textMuted} />
-            </View>
-          </Pressable>
-          <View style={[styles.controlRule, { backgroundColor: c.cardBorder }]} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Time period, ${periodLabel}`}
-            onPress={() => setPeriodPickerOpen(true)}
-            style={({ pressed }) => [styles.controlRow, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={[styles.controlKey, { color: c.textMuted }]}>Period</Text>
-            <View style={styles.controlValueWrap}>
-              <Text style={[styles.controlValue, { color: c.text }]} numberOfLines={1}>
-                {periodLabel}
-              </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={NAV_ROW_CHEVRON_SIZE} color={c.textMuted} />
-            </View>
-          </Pressable>
-        </View>
+        {history ? (
+          <View style={styles.historyFilters}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Show, ${filterLabel}`}
+              onPress={() => setFilterPickerOpen(true)}
+              style={({ pressed }) => [
+                styles.historyFilterRow,
+                { backgroundColor: raised },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={[type.row, { color: c.text }]}>Show</Text>
+              <View style={styles.historyFilterValue}>
+                <Text style={[type.meta, { color: c.textSecondary }]} numberOfLines={1}>
+                  {filterLabel}
+                </Text>
+                <FlareLucideIcon
+                  icon={FLARE_CHROME_LUCIDE.down}
+                  size={HISTORY_FILTER_CHEVRON}
+                  color={c.textMuted}
+                  strokeWidth={FLARE_LUCIDE_STROKE}
+                />
+              </View>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Time period, ${periodLabel}`}
+              onPress={() => setPeriodPickerOpen(true)}
+              style={({ pressed }) => [
+                styles.historyFilterRow,
+                { backgroundColor: raised },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={[type.row, { color: c.text }]}>Period</Text>
+              <View style={styles.historyFilterValue}>
+                <Text style={[type.meta, { color: c.textSecondary }]} numberOfLines={1}>
+                  {periodLabel}
+                </Text>
+                <FlareLucideIcon
+                  icon={FLARE_CHROME_LUCIDE.down}
+                  size={HISTORY_FILTER_CHEVRON}
+                  color={c.textMuted}
+                  strokeWidth={FLARE_LUCIDE_STROKE}
+                />
+              </View>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={[styles.controlsTray, { backgroundColor: insetColor ?? c.surfaceSubtle }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Show, ${filterLabel}`}
+              onPress={() => setFilterPickerOpen(true)}
+              style={({ pressed }) => [styles.controlRow, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={[styles.controlKey, { color: c.textMuted }]}>Show</Text>
+              <View style={styles.controlValueWrap}>
+                <Text style={[styles.controlValue, { color: c.text }]} numberOfLines={1}>
+                  {filterLabel}
+                </Text>
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={NAV_ROW_CHEVRON_SIZE} color={c.textMuted} />
+              </View>
+            </Pressable>
+            <View style={[styles.controlRule, { backgroundColor: c.cardBorder }]} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Time period, ${periodLabel}`}
+              onPress={() => setPeriodPickerOpen(true)}
+              style={({ pressed }) => [styles.controlRow, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={[styles.controlKey, { color: c.textMuted }]}>Period</Text>
+              <View style={styles.controlValueWrap}>
+                <Text style={[styles.controlValue, { color: c.text }]} numberOfLines={1}>
+                  {periodLabel}
+                </Text>
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={NAV_ROW_CHEVRON_SIZE} color={c.textMuted} />
+              </View>
+            </Pressable>
+          </View>
+        )}
 
-        <View style={styles.chartBlock}>
-          <Text style={[styles.chartTitle, { color: c.textMuted }]}>Entries per day</Text>
-          <View style={[styles.chartTray, { backgroundColor: insetColor ?? c.surfaceSubtle }]}>
-            {loading && points.length === 0 ? (
-              <View style={styles.chartPlaceholder}>
+        <View style={history ? styles.historyChartBlock : styles.chartBlock}>
+          <Text style={history ? [type.row, { color: c.text }] : [styles.chartTitle, { color: c.textMuted }]}>
+            Entries per day
+          </Text>
+          {history ? (
+            loading && points.length === 0 ? (
+              <View style={styles.historyPlot}>
                 <ActivityIndicator color={c.primary} />
               </View>
             ) : empty ? (
-              <View style={styles.chartPlaceholder}>
+              <View style={styles.historyPlot}>
                 <Text style={[styles.emptyChartCopy, { color: c.textMuted }]}>
                   Log something and your days will show up here.
                 </Text>
               </View>
             ) : (
-              <View style={styles.chartPlot} onLayout={onChartLayout}>
-                {chartW > 0 ? (
-                  <Svg width={chartW} height={TRENDS_CHART_HEIGHT}>
-                    {bars.map((b) =>
-                      b.height > 0 ? (
+              <View accessibilityLabel={historyChartSummary(points, periodLabel)}>
+                <View
+                  style={[styles.historyColumns, { backgroundColor: c.progressTrack }]}
+                  onLayout={onChartLayout}
+                >
+                  {chartW > 0 ? (
+                    <Svg width={chartW} height={HISTORY_CHART_HEIGHT}>
+                      {historyBars(points, chartW, historyYMax).map((bar) => (
                         <Rect
-                          key={b.key}
-                          x={b.x}
-                          y={b.y}
-                          width={b.width}
-                          height={b.height}
-                          rx={Math.min(TRENDS_BAR_RADIUS_MAX, b.width / 2)}
-                          fill={c.primary}
-                          opacity={TRENDS_BAR_FILL_OPACITY}
+                          key={bar.key}
+                          x={bar.x}
+                          y={bar.y}
+                          width={bar.width}
+                          height={bar.height}
+                          rx={bar.rx}
+                          fill={bar.empty ? c.textMuted : bar.date === todayYmd ? c.progressFill : stripe}
                         />
-                      ) : (
-                        <Rect
-                          key={b.key}
-                          x={b.x}
-                          y={TRENDS_CHART_HEIGHT - TRENDS_CHART_PAD_BOTTOM - TRENDS_BAR_EMPTY_HEIGHT}
-                          width={b.width}
-                          height={TRENDS_BAR_EMPTY_HEIGHT}
-                          rx={TRENDS_BAR_EMPTY_HEIGHT / 2}
-                          fill={c.cardBorder}
-                          opacity={TRENDS_BAR_EMPTY_OPACITY}
-                        />
-                      ),
-                    )}
-                  </Svg>
+                      ))}
+                    </Svg>
+                  ) : null}
+                </View>
+                <View style={styles.historyAxis}>
+                  <Text style={[type.caption, styles.historyAxisLabel, { color: c.textSecondary }]}>{startLabel}</Text>
+                  <Text style={[type.caption, styles.historyAxisLabel, { color: c.textSecondary }]}>{endLabel}</Text>
+                </View>
+              </View>
+            )
+          ) : (
+            <>
+              <View style={[styles.chartTray, { backgroundColor: insetColor ?? c.surfaceSubtle }]}>
+                {loading && points.length === 0 ? (
+                  <View style={styles.chartPlaceholder}>
+                    <ActivityIndicator color={c.primary} />
+                  </View>
+                ) : empty ? (
+                  <View style={styles.chartPlaceholder}>
+                    <Text style={[styles.emptyChartCopy, { color: c.textMuted }]}>
+                      Log something and your days will show up here.
+                    </Text>
+                  </View>
                 ) : (
-                  <View style={styles.chartPlaceholder} />
+                  <View style={styles.chartPlot} onLayout={onChartLayout}>
+                    {chartW > 0 ? (
+                      <Svg width={chartW} height={TRENDS_CHART_HEIGHT}>
+                        {bars.map((b) =>
+                          b.height > 0 ? (
+                            <Rect
+                              key={b.key}
+                              x={b.x}
+                              y={b.y}
+                              width={b.width}
+                              height={b.height}
+                              rx={Math.min(TRENDS_BAR_RADIUS_MAX, b.width / 2)}
+                              fill={c.primary}
+                              opacity={TRENDS_BAR_FILL_OPACITY}
+                            />
+                          ) : (
+                            <Rect
+                              key={b.key}
+                              x={b.x}
+                              y={TRENDS_CHART_HEIGHT - TRENDS_CHART_PAD_BOTTOM - TRENDS_BAR_EMPTY_HEIGHT}
+                              width={b.width}
+                              height={TRENDS_BAR_EMPTY_HEIGHT}
+                              rx={TRENDS_BAR_EMPTY_HEIGHT / 2}
+                              fill={c.cardBorder}
+                              opacity={TRENDS_BAR_EMPTY_OPACITY}
+                            />
+                          ),
+                        )}
+                      </Svg>
+                    ) : (
+                      <View style={styles.chartPlaceholder} />
+                    )}
+                  </View>
                 )}
               </View>
-            )}
-          </View>
-          <View style={styles.xLabels}>
-            <Text style={[styles.axisLabel, { color: c.textMuted }]}>{!empty ? startLabel : ""}</Text>
-            <Text style={[styles.axisLabel, { color: c.textMuted }]}>{!empty ? endLabel : ""}</Text>
-          </View>
+              <View style={styles.xLabels}>
+                <Text style={[styles.axisLabel, { color: c.textMuted }]}>{!empty ? startLabel : ""}</Text>
+                <Text style={[styles.axisLabel, { color: c.textMuted }]}>{!empty ? endLabel : ""}</Text>
+              </View>
+            </>
+          )}
         </View>
       </View>
 
@@ -299,6 +469,62 @@ const styles = StyleSheet.create({
   root: {
     alignSelf: "stretch",
     gap: TRENDS_BLOCK_GAP,
+  },
+  historyRoot: {
+    alignSelf: "stretch",
+  },
+  tabular: {
+    fontVariant: ["tabular-nums"],
+  },
+  historyHero: {
+    alignItems: "center",
+    marginBottom: HISTORY_FILTERS_GAP,
+  },
+  historyCaption: {
+    marginTop: HISTORY_HERO_CAPTION_GAP,
+    textAlign: "center",
+  },
+  historyFilters: {
+    gap: HISTORY_FILTER_GAP,
+    marginBottom: HISTORY_CHART_TITLE_GAP,
+  },
+  historyFilterRow: {
+    height: HISTORY_FILTER_ROW_HEIGHT,
+    borderRadius: HISTORY_FILTER_RADIUS,
+    paddingLeft: HISTORY_FILTER_PAD_LEFT,
+    paddingRight: HISTORY_FILTER_PAD_RIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  historyFilterValue: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: HISTORY_FILTER_VALUE_GAP,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  historyChartBlock: {
+    gap: HISTORY_CHART_PLOT_GAP,
+  },
+  historyPlot: {
+    height: HISTORY_CHART_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  historyColumns: {
+    height: HISTORY_CHART_HEIGHT,
+    borderRadius: TRENDS_INSET_TRAY_RADIUS,
+    overflow: "hidden",
+  },
+  historyAxis: {
+    marginTop: HISTORY_AXIS_GAP,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  historyAxisLabel: {
+    fontVariant: ["tabular-nums"],
   },
   hero: {
     alignItems: "center",

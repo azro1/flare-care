@@ -2,10 +2,11 @@
 import { Pressable, View, Text, StyleSheet } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation } from "@react-navigation/native";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { FLARE_FONT_SIZE } from "../lib/layoutConstants";
+import { type } from "../theme/typography";
+import { bottomTabBarScrollInset, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
@@ -37,25 +38,53 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 },
+          { paddingTop: insets.top + 6, paddingBottom: bottomTabBarScrollInset(insets.bottom) },
         ]}
       >
         <View style={styles.menuRow}>
           <HeaderOverflowMenu navigation={navigation} routeName="Me" edgePadding={0} compact />
         </View>
+        <Text
+          style={[
+            styles.pageTitle,
+            {
+              color: colors.text,
+              fontFamily: TYPOGRAPHY.fontFamily.display,
+              fontSize: type.screenTitle.fontSize,
+              lineHeight: type.screenTitle.lineHeight,
+            },
+          ]}
+        >
+          Profile
+        </Text>
         <Card
           noPadding
           style={[
             styles.accountCard,
+            styles.flatCard,
             {
               marginBottom: SPACING.xl,
               paddingVertical: colors.isDark ? SPACING.card : SPACING.lg,
+              backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card,
             },
           ]}
         >
           <View style={styles.profileRow}>
-            <View style={[styles.profileAvatar, { backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.tray }]}>
-              <Text style={[styles.profileInitial, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+            <View
+              style={[
+                styles.profileAvatar,
+                { backgroundColor: (colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light).circle },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.profileInitial,
+                  {
+                    color: (colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light).icon,
+                    fontFamily: TYPOGRAPHY.fontFamily.bold,
+                  },
+                ]}
+              >
                 {userName.charAt(0).toUpperCase()}
               </Text>
             </View>
@@ -72,35 +101,57 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
           </View>
         </Card>
 
-        <Card noPadding style={styles.accountCard}>
+        <Card
+          noPadding
+          style={[
+            styles.groupCard,
+            styles.flatCard,
+            { backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
+          ]}
+        >
           <TrayRow
+            iconDisc
+            plain
             icon={FLARE_CHROME_LUCIDE.person}
             label="Personal details"
             showChevron
+            style={styles.accountRow}
             onPress={() => navigation.navigate("AccountPersonalDetails")}
           />
           <TrayRow
-            icon={FLARE_CHROME_LUCIDE.info}
+            iconDisc
+            plain
+            icon={FLARE_CHROME_LUCIDE.infoCircle}
             label="Information"
             showChevron
+            style={styles.accountRow}
             onPress={() => navigation.navigate("AccountInfo")}
           />
           <TrayRow
+            iconDisc
+            plain
             icon={FLARE_CHROME_LUCIDE.shield}
             label="Security"
             showChevron
+            style={styles.accountRow}
             onPress={() => navigation.navigate("AccountSecurity")}
           />
           <TrayRow
+            iconDisc
+            plain
             icon={FLARE_CHROME_LUCIDE.card}
             label="Legal"
             showChevron
+            style={styles.accountRow}
             onPress={() => navigation.navigate("AccountLegal")}
           />
           <TrayRow
+            iconDisc
+            plain
             icon={FLARE_CHROME_LUCIDE.help}
             label="Help"
             showChevron
+            style={styles.accountRow}
             onPress={() => navigation.navigate("AccountHelp")}
           />
         </Card>
@@ -136,9 +187,24 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     marginBottom: SPACING.sm,
   },
+  pageTitle: {
+    marginBottom: SPACING.lg,
+  },
+  flatCard: {
+    shadowOpacity: 0,
+    elevation: 0,
+  },
   accountCard: {
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
+  },
+  groupCard: {
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.xxs,
+  },
+  accountRow: {
+    paddingVertical: 11,
+    marginVertical: 0,
   },
   profileRow: {
     flexDirection: "row",

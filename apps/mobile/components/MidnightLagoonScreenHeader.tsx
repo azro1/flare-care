@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: SPACING.md,
     marginBottom: SPACING.lg,
   },

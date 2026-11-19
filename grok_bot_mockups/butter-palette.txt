@@ -1,0 +1,30 @@
+FlareCare palette: BUTTER (source of truth, 18 Nov 2026)
+Pixel reference: butter-home-dark.png and butter-home-light.png in this folder.
+
+STANDING RULE: Use only the icons, colors, and layout shown in the mockup. Do not substitute, redraw, or restyle anything. The mockup is the source of truth.
+
+Role                                   Dark      Light
+Page background                        #0B0F12   #F3F5F4
+Cards and tiles                        #242C2F   #FFFFFF
+Group cards                            #1A2024   #E9EDEC
+Weather chip (raised)                  #313A3E   #EDF0EF
+Progress track                         #1C2427   #E2E7E6
+Text primary                           #EEF2F4   #1A2226
+Text secondary                         #A9B4BA   #56636A
+Text faintest                          #8E9AA1   #606D74
+Progress bar and task stripe           #D1BD7D   #A57710
+Accent text ("2 left today") and
+  nav active label                     #E6D39C   #825C05
+Chips and Today pill                   #E5D090   #F6E7BB
+Chip icons and Today icon              #242C2F   #714F00
+Overdue text                           #DF968A   #A94743
+Overdue stripe                         #B46154   #D66F69
+Inactive nav icons and labels          #A9B4BA   #56636A
+Flame mascot                           #B5521B   #B5521B
+Small flame icon on dark               #C25921   (only if the flame is used as a small icon)
+
+RULES
+- Text at least 4.5:1, bars and icons at least 3:1.
+- Colour is only used for progress, the task stripe, chips, the Today pill and the active tab. No large filled colour areas.
+- No outlines on solid fills. No separator lines. Every list row 56dp.
+- No teal, green, blue, pink, violet or neon.

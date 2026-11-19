@@ -27,14 +27,22 @@ export function TrackerThumbFab({
   accessibilityLabel,
   onPress,
   tabBarClearance = 0,
+  bottom,
+  right,
 }: {
   accessibilityLabel: string;
   onPress: () => void;
   tabBarClearance?: number;
+  /** Screen-bottom offset. Omit to keep the shared thumb position. */
+  bottom?: number;
+  /** Screen-right offset. Omit to keep the shared thumb position. */
+  right?: number;
 }) {
   const c = useFlareColors();
   const navigation = useNavigation();
-  const { fabBottom, fabInsetRight } = useTrackerThumbFabLayout(tabBarClearance);
+  const layout = useTrackerThumbFabLayout(tabBarClearance);
+  const fabBottom = bottom ?? layout.fabBottom;
+  const fabInsetRight = right ?? layout.fabInsetRight;
   const opacity = useRef(new Animated.Value(0)).current;
   const [ready, setReady] = useState(false);
   const revealedRef = useRef(false);

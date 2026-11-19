@@ -1,6 +1,6 @@
 ﻿import React from "react";
 import { View, ViewStyle, StyleSheet } from "react-native";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SPACING, RADIUS } from "../designTokens";
 
@@ -20,7 +20,7 @@ export function Card({ children, style, noPadding }: CardProps) {
       style={[
         styles.card,
         {
-          backgroundColor: colors.isDark ? SLATE_SAGE.trayCard : colors.card,
+          backgroundColor: colors.isDark ? SLATE_SAGE.trayCard : SLATE_SAGE_LIGHT.group,
           borderColor: colors.cardBorder,
           padding: noPadding ? 0 : SPACING.lg,
           shadowColor: colors.cardShadow.shadowColor,

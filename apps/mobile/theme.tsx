@@ -5,7 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AuroraBackground } from "./components/AuroraBackground";
-import { SLATE_SAGE, SLATE_SAGE_LIGHT, SLATE_SAGE_ROW_ICON } from "./lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_ACCENT_TEXT, SLATE_SAGE_LIGHT, SLATE_SAGE_ON_CHIP, SLATE_SAGE_ON_CHIP_LIGHT, SLATE_SAGE_OVERDUE, SLATE_SAGE_OVERDUE_LIGHT, SLATE_SAGE_PROGRESS, SLATE_SAGE_PROGRESS_LIGHT } from "./lib/slateSage";
 
 const APPEARANCE_STORAGE_KEY = "flarecare.appearance.preference";
 
@@ -189,7 +189,7 @@ export const INK_LEMON_THEME = {
     accentTodo: SLATE_SAGE.accent,
     accentKit: SLATE_SAGE.success,
     progressTrack: SLATE_SAGE.progressTrack,
-    progressFill: SLATE_SAGE.accent,
+    progressFill: SLATE_SAGE_PROGRESS,
     success: SLATE_SAGE.success,
     warning: SLATE_SAGE.warning,
     error: SLATE_SAGE.error,
@@ -204,7 +204,7 @@ export const INK_LEMON_THEME = {
     /** Glyph on a filled accent control. */
     tabOnAccent: SLATE_SAGE.onAccent,
     /** Still-to-do overdue meta. */
-    overdue: SLATE_SAGE.error,
+    overdue: SLATE_SAGE_OVERDUE,
     /** Idle tab icon + label. Lighter than the bar grey so it reads on trayRow. */
     iconIdle: SLATE_SAGE.textSecondary,
     /** Near-white plate behind Meds/Hydration icons. Dark only. */
@@ -237,14 +237,14 @@ export const INK_LEMON_THEME = {
     accentTodo: SLATE_SAGE_LIGHT.accent,
     accentKit: SLATE_SAGE_LIGHT.accent,
     progressTrack: SLATE_SAGE_LIGHT.progressTrack,
-    progressFill: SLATE_SAGE_LIGHT.accent,
+    progressFill: SLATE_SAGE_PROGRESS_LIGHT,
     medsCrest: SLATE_SAGE_LIGHT.medsFillTop,
     hydrationCrest: SLATE_SAGE_LIGHT.hydrationFillTop,
     tileLabel: SLATE_SAGE_LIGHT.textSecondary,
     denom: SLATE_SAGE_LIGHT.muted,
     tabOnAccent: SLATE_SAGE_LIGHT.onCta,
-    overdue: SLATE_SAGE_LIGHT.error,
-    iconIdle: SLATE_SAGE_LIGHT.muted,
+    overdue: SLATE_SAGE_OVERDUE_LIGHT,
+    iconIdle: SLATE_SAGE_LIGHT.textSecondary,
   },
 } as const;
 
@@ -1415,13 +1415,13 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
     modalBackdrop: isDark ? "rgba(0,0,0,0.78)" : "rgba(15,23,42,0.48)",
     instructionScrim: isDark ? "rgba(0,0,0,1)" : "rgba(15,23,42,0.30)",
     listIconTile: inkLemonOn ? (isDark ? SLATE_SAGE.surfaceRaised : SLATE_SAGE_LIGHT.screenMid) : bg.tray,
-    listIconGlyph: inkLemonOn && isDark ? SLATE_SAGE_ROW_ICON : colors.primary,
+    listIconGlyph: inkLemonOn ? text.secondary : colors.primary,
     progressTrack: gumTone?.progressTrack ?? bg.border,
     progressFill: gumTone?.progressFill ?? colors.primary,
     accentTodo: gumTone?.accentTodo ?? colors.accent,
     accentKit: gumTone?.accentKit ?? colors.primary,
-    navActive: inkLemonOn ? colors.accent : colors.primary,
-    navActiveIcon: inkLemonOn ? colors.accent : colors.primary,
+    navActive: inkLemonOn ? (isDark ? SLATE_SAGE_ACCENT_TEXT : colors.accent) : colors.primary,
+    navActiveIcon: inkLemonOn ? (isDark ? SLATE_SAGE_ON_CHIP : SLATE_SAGE_ON_CHIP_LIGHT) : colors.primary,
     navInactive: inkLemonOn
       ? ((gumTone as { iconIdle?: string } | null)?.iconIdle ?? "#8A8A8A")
       : text.secondary,
