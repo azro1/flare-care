@@ -5,11 +5,11 @@ import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import { AuroraBackground } from "../components/AuroraBackground";
-import { SLATE_SAGE } from "../lib/slateSage";
-import { SPACING, DIMENSIONS, TYPOGRAPHY, RADIUS } from "../designTokens";
+import { SLATE_SAGE, SLATE_SAGE_ACCENT_TEXT, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
+import { SPACING, DIMENSIONS, TYPOGRAPHY, RADIUS, smallTextTracking } from "../designTokens";
+import { type } from "../theme/typography";
 import { FillStatTile, MEDS_CREST_STROKE } from "../components/MidnightLagoonWeekHeatTile";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import {
@@ -53,7 +53,7 @@ const MASCOT_BY_TONE: Record<GreetingTone, number> = {
   new: require("../assets/mascot/flame-thin-new-blink.webp"),
 };
 import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
-import { FlareLucideIcon, FLARE_FEATURE_LUCIDE, owmIconIdToLucide } from "../lib/flareLucideIcons";
+import { FlareLucideIcon, FLARE_WEATHER_LUCIDE } from "../lib/flareLucideIcons";
 import {
   FLARE_FONT_FAMILY,
   GREETING_SCENE,
@@ -275,6 +275,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const stillSupply = still?.supply ?? null;
   const stillVisit = still?.visit ?? null;
   const medsRatio = medsTotal > 0 ? medsTaken / medsTotal : 0;
+  const chip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const stillRowStyle = {
     backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
     borderColor: colors.cardBorder,
@@ -282,14 +283,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
     overflow: "hidden",
     borderWidth: 0,
     marginVertical: 0,
-    minHeight: 44,
-    paddingVertical: 12,
-    paddingHorizontal: PLAIN_GREETING_CARD.paddingHorizontal,
-    shadowColor: colors.cardShadow.shadowColor,
-    shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
-    shadowRadius: colors.cardShadow.shadowRadius,
-    shadowOffset: colors.cardShadow.shadowOffset,
-    elevation: colors.cardShadow.elevation,
+    minHeight: 56,
+    height: 56,
+    paddingVertical: 0,
+    paddingLeft: SPACING.lg,
+    paddingRight: SPACING.lg,
   } as const;
   const hydrationRatio = hydrationTarget > 0 ? hydration / hydrationTarget : 0;
 
@@ -339,11 +337,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 paddingTop: PLAIN_GREETING_CARD.paddingTop,
                 paddingHorizontal: PLAIN_GREETING_CARD.paddingHorizontal,
                 paddingBottom: PLAIN_GREETING_CARD.paddingBottom,
-                shadowColor: colors.cardShadow.shadowColor,
-                shadowOpacity: colors.cardShadow.shadowOpacity,
-                shadowRadius: colors.cardShadow.shadowRadius,
-                shadowOffset: colors.cardShadow.shadowOffset,
-                elevation: colors.cardShadow.elevation,
               },
             ]}
           >
@@ -358,10 +351,10 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   styles.greetingDate,
                   {
                     color: colors.textSecondary,
-                    fontFamily: TYPOGRAPHY.fontFamily.medium,
+                    fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
                     fontSize: TYPOGRAPHY.type.date.fontSize,
                     lineHeight: TYPOGRAPHY.type.date.lineHeight,
-                    letterSpacing: TYPOGRAPHY.type.date.letterSpacing,
+                    letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.date.fontSize),
                   },
                 ]}
                 numberOfLines={1}
@@ -372,12 +365,9 @@ export function TodayScreen({ user }: TodayScreenProps) {
             <Text
               style={[
                 styles.greetingTitle,
+                type.greeting,
                 {
                   color: colors.text,
-                  fontFamily: TYPOGRAPHY.fontFamily.display,
-                  fontSize: TYPOGRAPHY.type.h1.fontSize,
-                  lineHeight: TYPOGRAPHY.type.h1.lineHeight,
-                  letterSpacing: TYPOGRAPHY.type.h1.letterSpacing,
                   marginBottom: PLAIN_GREETING_CARD.greetingMarginBottom,
                   maxWidth: "82%",
                 },
@@ -394,14 +384,12 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 {
                   color: colors.textSecondary,
                   fontFamily: TYPOGRAPHY.fontFamily.regular,
-                  fontSize: TYPOGRAPHY.type.body.fontSize,
-                  lineHeight: TYPOGRAPHY.type.body.lineHeight,
-                  letterSpacing: TYPOGRAPHY.type.body.letterSpacing,
-                  maxWidth: "72%",
-                  minHeight: TYPOGRAPHY.type.body.lineHeight * 2,
+                  fontSize: type.body.fontSize,
+                  lineHeight: type.body.lineHeight,
+                  maxWidth: "80%",
+                  minHeight: type.body.lineHeight,
                 },
               ]}
-              numberOfLines={2}
             >
               {encourageLine}
             </Text>
@@ -432,24 +420,29 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   top: PLAIN_GREETING_CARD.weatherTop,
                   right: PLAIN_GREETING_CARD.paddingHorizontal,
                   zIndex: 2,
+                  backgroundColor: chip.circle,
+                  borderRadius: RADIUS.pill,
+                  height: 32,
+                  paddingHorizontal: 12,
+                  alignItems: "center",
                 },
               ]}
             >
               <FlareLucideIcon
-                icon={owmIconIdToLucide(weather.icon)}
+                icon={FLARE_WEATHER_LUCIDE.cloudy}
                 size={PLAIN_GREETING_CARD.weatherIconSize}
-                color={colors.isDark ? SLATE_SAGE.onAccent : colors.accent}
-                strokeWidth={1.8}
+                color={chip.icon}
+                strokeWidth={2}
               />
               <Text
                 style={[
                   styles.greetingTemp,
                   {
-                    color: colors.isDark ? SLATE_SAGE.onAccent : colors.accent,
-                    fontFamily: TYPOGRAPHY.fontFamily.medium,
+                    color: chip.icon,
+                    fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
                     fontSize: TYPOGRAPHY.type.weather.fontSize,
                     lineHeight: TYPOGRAPHY.type.weather.lineHeight,
-                    letterSpacing: TYPOGRAPHY.type.weather.letterSpacing,
+                    letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.weather.fontSize),
                   },
                 ]}
               >
@@ -474,7 +467,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
             onPress={() => navigation.navigate("Meds")}
           />
           <FillStatTile
-            label="Hydration"
+            label="Water"
             value={String(hydration)}
             total={String(hydrationTarget)}
             caption="cups today"
@@ -499,14 +492,24 @@ export function TodayScreen({ user }: TodayScreenProps) {
               return (
                 <>
                   <View style={styles.stillHeaderRow}>
-                    <SectionLabel style={{ marginTop: 0, marginBottom: 0, flex: 1 }}>Still to do</SectionLabel>
                     <Text
                       style={{
-                        color: colors.accent,
+                        flex: 1,
+                        color: colors.text,
+                        fontFamily: TYPOGRAPHY.fontFamily.bold,
+                        fontSize: 18,
+                        lineHeight: 24,
+                      }}
+                    >
+                      Still to do
+                    </Text>
+                    <Text
+                      style={{
+                        color: colors.isDark ? SLATE_SAGE_ACCENT_TEXT : colors.accent,
                         fontFamily: TYPOGRAPHY.fontFamily.medium,
                         fontSize: TYPOGRAPHY.type.meta.fontSize,
                         lineHeight: TYPOGRAPHY.type.meta.lineHeight,
-                        letterSpacing: TYPOGRAPHY.type.meta.letterSpacing,
+                        letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.meta.fontSize),
                       }}
                     >
                       {stillLeft} left today
@@ -516,7 +519,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                     <View
                       style={[
                         styles.stillProgressTrack,
-                        { backgroundColor: colors.progressTrack },
+                        { backgroundColor: colors.isDark ? colors.progressTrack : SLATE_SAGE_LIGHT.stillTrack },
                       ]}
                     >
                       <View
@@ -524,7 +527,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                           height: "100%",
                           width: `${Math.min(100, Math.max(0, stillProgressRatio * 100))}%`,
                           backgroundColor: colors.progressFill,
-                          borderRadius: RADIUS.pill,
+                          borderRadius: DIMENSIONS.stillProgressRadius,
                         }}
                       />
                     </View>
@@ -537,13 +540,12 @@ export function TodayScreen({ user }: TodayScreenProps) {
               {stillMed?.kind === "medicine" ? (
                 <TrayRow
                   plain
-                  railColor={colors.accent}
-                  labelFontFamily={TYPOGRAPHY.fontFamily.regular}
-                  valueFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  valueFontFamily={colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular}
                   valueFontSize={TYPOGRAPHY.type.time.fontSize}
                   label={`Take ${stillMed.name}`}
                   value={medicationClockLabel(stillMed.timeOfDay) ?? undefined}
-                  valueColor={colors.textMuted}
+                  valueColor={colors.textSecondary}
                   onPress={() => navigation.navigate("MedicationDetail", { medicationId: stillMed.id })}
                   style={stillRowStyle}
                 />
@@ -551,9 +553,8 @@ export function TodayScreen({ user }: TodayScreenProps) {
               {stillMed?.kind === "count" ? (
                 <TrayRow
                   plain
-                  railColor={colors.accent}
-                  labelFontFamily={TYPOGRAPHY.fontFamily.regular}
-                  valueFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  valueFontFamily={colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular}
                   valueFontSize={TYPOGRAPHY.type.time.fontSize}
                   label={stillMed.count === 1 ? "1 med not taken" : `${stillMed.count} meds not taken`}
                   onPress={() => navigation.navigate("Meds")}
@@ -563,13 +564,16 @@ export function TodayScreen({ user }: TodayScreenProps) {
               {stillSupply ? (
                 <TrayRow
                   plain
-                  railColor={colors.accent}
-                  labelFontFamily={TYPOGRAPHY.fontFamily.regular}
-                  valueFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  valueFontFamily={
+                    stillSupply.status === "overdue" || colors.isDark
+                      ? TYPOGRAPHY.fontFamily.medium
+                      : TYPOGRAPHY.fontFamily.regular
+                  }
                   valueFontSize={TYPOGRAPHY.type.time.fontSize}
                   label={stillSupply.name}
                   value={stillSupply.label}
-                  valueColor={stillSupply.status === "overdue" ? colors.overdue : colors.textMuted}
+                  valueColor={stillSupply.status === "overdue" ? colors.overdue : colors.textSecondary}
                   onPress={() =>
                     navigation.navigate("MedicalSupplyOrder", {
                       kitId: stillSupply.kitId,
@@ -582,20 +586,34 @@ export function TodayScreen({ user }: TodayScreenProps) {
               {stillVisit ? (
                 <TrayRow
                   plain
-                  railColor={colors.accent}
-                  labelFontFamily={TYPOGRAPHY.fontFamily.regular}
-                  valueFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.medium}
+                  valueFontFamily={colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular}
                   valueFontSize={TYPOGRAPHY.type.time.fontSize}
                   label={stillVisit.type?.trim() || "Appointment"}
                   value={visitValue(stillVisit)}
-                  valueColor={colors.textMuted}
+                  valueColor={colors.textSecondary}
                   onPress={() => navigation.navigate("AppointmentDetail", { id: String(stillVisit.id) })}
                   style={stillRowStyle}
                 />
               ) : null}
             </View>
           </>
-        ) : null}
+        ) : (
+          <View style={styles.caughtUp}>
+            <Image
+              pointerEvents="none"
+              source={MASCOT_BY_TONE.good}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              contentFit="contain"
+              autoplay
+              style={styles.caughtUpMascot}
+            />
+            <Text style={[type.body, styles.caughtUpLine, { color: colors.textSecondary }]}>
+              All caught up.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -656,19 +674,33 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.md,
     gap: SPACING.sm,
-    paddingHorizontal: 2,
+    paddingHorizontal: 0,
   },
   stillProgressTrack: {
     height: DIMENSIONS.stillProgressHeight,
-    borderRadius: RADIUS.pill,
+    width: "100%",
+    alignSelf: "stretch",
+    borderRadius: DIMENSIONS.stillProgressRadius,
     overflow: "hidden",
-    marginBottom: 10,
+    marginBottom: SPACING.lg,
   },
   stillList: {
     gap: SPACING.sm,
     marginBottom: SPACING.card,
+  },
+  caughtUp: {
+    alignItems: "center",
+    paddingTop: SPACING.sm,
+    gap: SPACING.md,
+  },
+  caughtUpMascot: {
+    width: PLAIN_GREETING_CARD.mascotSize * 2,
+    height: PLAIN_GREETING_CARD.mascotHeight * 2,
+  },
+  caughtUpLine: {
+    textAlign: "center",
   },
   screen: {
     flex: 1,

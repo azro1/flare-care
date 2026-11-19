@@ -1,0 +1,156 @@
+FlareCare My Meds — Impeccable notes + mockup spec
+==================================================
+Operate mode, native Android. Design only — do not edit app code from this file.
+
+Source: Simon's current My Meds screenshot (dark, unstyled). Mockups keep that
+structure: uppercase grey section labels, darker rounded group cards with
+spaced inner rows, the same six medicines, chevrons, back arrow, "My Meds"
+title, oat plus FAB, and the bottom nav with Today active.
+
+Q1 and Q2 are recommendations only. They are not drawn in the mockups.
+
+
+Q1. Should the uppercase grey section titles stay as they are?
+--------------------------------------------------------------
+No. Keep the words and their place above each group, but restyle them to the
+shared sectionHeading role: Outfit SemiBold 18/24, title case ("Still to
+take", "Taken today"), in t1.
+
+They are the section headings, not kickers. craft-floor.md bans a kicker or
+eyebrow above a heading; that ban does not mean delete these labels — it means
+let the heading speak, in the heading role. Today they use typography.overline
+from designTokens.ts (Ubuntu Sans Medium 10/13, letterSpacing 1.2, uppercase,
+textMuted). That is a leftover Midnight Lagoon role, not a FlareCare one.
+
+typeset.md and polish.md ask for the same type role to be used the same way
+on every screen. android.md says map text to roles, never hand-pick a size
+per screen. Track and Home already use sectionHeading (Outfit 18/24) for
+"Check-ins", "Daily logs" and the like. operate.md treats a different
+vocabulary on a neighbouring screen as a defect. 10sp all-caps with wide
+tracking is also harder to scan — a poor fit for unwell 15–35 year olds,
+and quieter.md (Operate) asks this kind of shouty leftover to recede.
+
+Once restyled, give them Track's heading rhythm (craft-floor.md): 24dp above
+the heading, 12dp below it to the group card.
+
+The mockups still show the current overline (uppercase, 10/13, +1.2 tracking,
+t3) so Simon can compare the recommendation against what is there now.
+
+
+Q2. Group card, or plain tiles like Track?
+------------------------------------------
+Keep the darker rounded group card with spaced inner rows and no dividers —
+the same list pattern Simon already preferred on Profile and Care. Do not
+switch Meds to Track's loose 56dp tiles.
+
+layout.md: group by meaning, and use depth only when it clarifies state or
+hierarchy. Meds is a vertical list split by status ("still to take" / "taken
+today"). The group card makes those two states scan as two lists. Track is
+a different component: a 2-column destination grid of equal-weight launch
+tiles. They are not equivalent, so they should not share a container
+(layout.md: are repeated cards genuinely equivalent, or a framework default?).
+
+operate.md: consistency over surprise. List screens (Profile, Care, Meds)
+should share the group-card vocabulary; Track keeps its grid.
+
+craft-floor.md calls nested cards "always wrong". That is a category default,
+not a ban, and a pinned brief overrides it. The committed pattern is one group
+container (group #1A2024 / #E9EDEC) holding raised rows (card #242C2F /
+#FFFFFF) with no outlines, no shadows and no second chrome layer. The rows are
+the interactive tiles; the group is the tray. The 12dp inner gap and 24dp
+between groups already give the tight/generous rhythm layout.md and
+craft-floor.md ask for — the container is there for state, not to prop up
+weak proximity.
+
+The mockups keep this group-card structure.
+
+
+Fixes drawn in the mockups (exact dp)
+-------------------------------------
+1080×2400, 1dp = 2.625px (DP = 1080/411.43). Dark and light.
+
+Type (typography.ts):
+  screenTitle   Outfit SemiBold 24/30     "My Meds"
+  row           Ubuntu Sans 500 16/22     medicine name + dose
+  meta          Ubuntu Sans 500 14/20     reminder time, tabular-nums
+  overline      Ubuntu Sans 500 10/13     section labels, letterSpacing 1.2,
+                                          uppercase, t3 (current role, see Q1)
+  navLabel      Ubuntu Sans 500 12/16
+  navLabelActive Ubuntu Sans 700 12/16
+
+Colour (Ember & Oat):
+  page #0B0F12 / #F3F5F4
+  card #242C2F / #FFFFFF     (rows)
+  group #1A2024 / #E9EDEC    (group tray)
+  t1 #EEF2F4 / #1A2226
+  t2 #A9B4BA / #56636A
+  t3 #8E9AA1 / #606D74
+  oat text / nav active #E7D8C7 / #60503E
+  stripe (FAB fill) #CBBBA8 / #847461
+  ember #C25921 / #B5521B
+  chip (disc) #453F37 / #F6EDE2
+  chip icon #ECDFD0 / #60503E
+  FAB plus: page #0B0F12 on dark, #F3F5F4 on light
+  No outlines on fills, no separators, no shadows.
+
+Structure and spacing:
+  Side margins                  16
+  Top bar                       56 tall, back 24dp Lucide arrow-left +
+                                centred title, same y as History (66dp)
+  Top bar → first label         16
+  Label line box                13 (overline), then 12 to the group card
+  Group card radius             20, padding 12
+  Row height                    56 (single- and two-line)
+  Row radius                    12
+  Gap between rows in a group   12
+  Gap between groups
+    (card bottom → next label)  24
+  Disc                          36, chip fill, 10 from the row's left edge,
+                                vertically centred
+  Lucide pill                   18, chip_icon, centred on the disc
+  Name starts                   12 after the disc
+  Chevron                       Lucide chevron-right 18, t3, 12 from the
+                                row's right edge, vertically centred
+  Two-line row                  name + 2 + (14dp bell + 4 + "5:00 pm");
+                                the 22+2+20 stack is vertically centred;
+                                no reminder → single line, vertically centred
+  Dose is not repeated          on the second line. Only Riveroxiban shows
+                                a time. "Codine" is spelled "Codeine".
+                                "Riveroxiban" is left as in the screenshot.
+  FAB                           56, stripe fill, Lucide plus 24, no shadow,
+                                16 above the nav, 16 from the screen right
+                                (right edge lines up with the nav)
+  Nav                           80 tall, 20 radius, card fill, Today active
+                                in a 64×32 chip pill. Same geometry as
+                                Track/History (top at 804.6dp / y=2112).
+  Content paddingBottom         insets.bottom + 124
+                                (bottomTabBarScrollInset). With this
+                                inventory the list ends at 616dp, so the
+                                last row already clears the FAB (732–789dp)
+                                and the nav.
+
+Inventory (unchanged, no new elements):
+  Still to take: Paracetamol 50mg, Calciferol 2000mg, Loperamide 10mg,
+  Codeine 60mg, Riveroxiban 10mg (bell + 5:00 pm).
+  Taken today: Omeprazole 40mg.
+
+Code read (read-only, for current values only):
+  apps/mobile/screens/MedicationsScreen.tsx
+  apps/mobile/components/MidnightLagoonSectionLabel.tsx
+  apps/mobile/components/MidnightLagoonTray.tsx
+  apps/mobile/components/TrackerThumbFab.tsx
+  apps/mobile/lib/layoutConstants.ts (TRACKER_THUMB_FAB_SIZE 56;
+    current FAB sits at tabBarClearance + 5% window height, and
+    insetRight = 16 + 48, which is why it floated in dead space)
+  apps/mobile/theme/typography.ts
+  apps/mobile/designTokens.ts (overline 10/13 +1.2; SPACING; RADIUS)
+
+Files:
+  /workspace/flarecare-theme/meds/meds-dark.png
+  /workspace/flarecare-theme/meds/meds-light.png
+  /workspace/flarecare-theme/meds/meds-notes.txt
+  /workspace/flarecare-theme/meds/render_meds.py
+  PC: C:\Users\Simon\Projects\flare-care\grok_bot_mockups\meds\
+
+
+DECISION (Simon, 18 Nov 2026): KEEP the section titles small - current 10pt uppercase grey overline style (Ubuntu Sans 10/13, letterSpacing 1.2, uppercase). Do NOT switch to Outfit 18 title case. This overrides the Q1 recommendation above. Mockups already show this.

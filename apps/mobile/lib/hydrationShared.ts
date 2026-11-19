@@ -49,7 +49,6 @@ export async function saveHydrationTarget(userId: string, cups: number): Promise
 export const HYDRATION_ICON = FLARE_FEATURE_LUCIDE.hydration;
 export const HYDRATION_EMPTY_ICON = FLARE_FEATURE_LUCIDE.hydration;
 
-export const HYDRATION_GOAL_ACTIVITY_TITLE = 'Completed Today\'s goal "Stay Hydrated"';
 export const HYDRATION_RESET_ACTIVITY_TITLE = "Reset hydration progress";
 
 export function hydrationResetStorageKey(userId: string, dateIso: string) {

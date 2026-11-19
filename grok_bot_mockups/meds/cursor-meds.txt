@@ -1,0 +1,24 @@
+FlareCare My Meds screen - styling brief
+Mockups to match: grok_bot_mockups/meds/meds-dark.png and grok_bot_mockups/meds/meds-light.png
+Notes: grok_bot_mockups/meds/meds-notes.txt
+If anything below disagrees with the images, the images win.
+
+DO NOT add any element that is not already on the screen (no new buttons, icons, labels, text or sections).
+
+CHANGES:
+1. Pill icon disc: put each Lucide pill icon in a 36dp circle using TILE_CHIP colours
+   (dark circle #453F37, icon #ECDFD0; light circle #F6EDE2, icon #60503E), same as Track (TRACK_TILES.disc 36).
+   Icon 18dp. Disc 10dp from the row's left edge. Medicine name starts 12dp after the disc.
+2. Drop the duplicate dose line. The name already includes the dose. The second line shows only timing
+   (bell icon + time, e.g. "5:00 pm") when a reminder exists, otherwise nothing; single-line rows are vertically centred.
+3. Spacing (Track standard): 12dp gap between rows inside a group, 24dp between groups, 16dp side margins.
+4. Plus button: pinned 16dp above the bottom nav bar and 16dp from the right edge.
+5. Scroll content paddingBottom: bottomTabBarScrollInset(insets.bottom) (= insets.bottom + 124).
+6. Data typo: "Codine" should be "Codeine" (fix in seed/sample data if it is there).
+
+KEEP AS IS:
+- The darker rounded group card with spaced inner rows, no dividers, no outlines, no shadows.
+- Section titles "STILL TO TAKE" / "TAKEN TODAY" stay small 10pt uppercase grey (current overline style). Do NOT restyle to Outfit 18. (Simon's decision.)
+- Back arrow, title, chevrons, nav bar, colours.
+
+Change nothing else.

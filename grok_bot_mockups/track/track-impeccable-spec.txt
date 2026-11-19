@@ -1,0 +1,185 @@
+FlareCare Track — Impeccable spacing spec
+========================================
+Operate mode, native Android. Spacing only. Do not edit app code or mockups
+from this file. Colours, type, icon style and layout structure are out of
+scope and already settled: same tile colours as now, brown 36dp TILE_CHIP
+discs kept (TRACK_TILES.disc / discInset / iconSize).
+
+Code read (read-only): apps/mobile/screens/TrackScreen.tsx,
+apps/mobile/lib/layoutConstants.ts (TRACK_TILES, TAB_BAR),
+apps/mobile/designTokens.ts (SPACING), HeaderOverflowMenu.tsx (compact kebab).
+Mockups: grok_bot_mockups/track/disc/track-disc-dark.png and
+track-disc-light.png (1080x2400, 1dp = 2.625px). Those confirm the values
+below. cursor-track.txt and track-disc-notes.txt are the briefs. Where a
+brief or mockup conflicts with Impeccable, the brief/mockup wins; the
+conflict is noted, not overridden.
+
+Impeccable references used: reference/layout.md, reference/craft-floor.md,
+reference/android.md, reference/polish.md, reference/operate.md,
+reference/quieter.md. No other Impeccable rules are invented here.
+
+
+1. Spacing scale
+----------------
+Impeccable (layout.md): use a documented spacing scale, not one-off values.
+A 4-unit base is preferred, because it gives the middle steps an 8-only
+scale misses. polish.md: align to the project's grid and spacing scale.
+
+Track already does this well. The live values sit on a 4dp base:
+
+  8   unread dot (TRACK_TILES.dot)
+  12  tile row/column gap, title-to-tiles, disc-to-label
+  16  screen gutter (SPACING.screen), tile paddingRight (SPACING.lg),
+      unread-dot right inset
+  24  section gap, kebab-to-first-title, tiles-to-History
+  56  tile height (also 48+8, so a comfortable 48dp target)
+
+Keep these. Do not switch Track to SPACING.section (26) from the older
+designTokens scale; 26 is off the 4dp base and is not used on this screen.
+
+One-offs in the current code:
+
+  6   paddingTop = safe-area top + 6. Off the 4dp base. Looks right under
+      the status icons in the mockup. layout.md allows optical corrections
+      after inspecting the render, so keep 6 unless a later pass needs to
+      sit on-scale, in which case try 8 and check the kebab against the
+      mockup.
+  10  discInset. Off the 4dp base, but it is not arbitrary: (56 - 36) / 2
+      = 10, so the 36dp disc is vertically and horizontally centred in the
+      56dp tile. Matches track-disc-notes.txt and the mockup (10dp). Keep.
+  44  History minHeight. On the 4dp base, but see section 5.
+  100 paddingBottom = safe-area bottom + 100. Off-scale and short of the
+      nav. Change this; see section 6.
+
+
+2. Rhythm and grouping
+----------------------
+Impeccable (craft-floor.md): tight groups, generous separation, more space
+above a heading than below it. layout.md: group by meaning; use proximity
+before adding containers; create rhythm through contrast between tight and
+generous intervals; use gap for sibling rhythm. quieter.md (Operate): even
+out spacing into a consistent rhythm; the tool should recede into the task.
+
+Track's cadence is already that pattern. Keep it:
+
+  Tight (12)     inside a section: heading to first tile row; tile to tile
+                 (row and column, via gap); disc to label.
+  Generous (24)  between groups: kebab row to "Check-ins"; last Check-ins
+                 tile to "Daily logs"; last Daily logs tile to History.
+
+Both headings have 24 above and 12 below, which is exactly the
+craft-floor.md heading rule. The two sections are separated by proximity
+only — no extra wrapper or divider — which is what layout.md asks for.
+The grid and row already use gap rather than per-tile margins; keep that.
+
+Measured on the disc mockup, row gaps read as ~11.4–12dp and the section
+breaks as ~24 plus the 24dp heading line. No change.
+
+
+3. Screen insets, gutters, tile padding
+---------------------------------------
+Impeccable (android.md): edge-to-edge with window insets, so content never
+sits under the status bar. layout.md: keep related content tight; name
+reusable spacing roles.
+
+Current, and correct:
+
+  Horizontal gutter     16  (ScrollView paddingHorizontal = SPACING.screen)
+  Tile width            (window width - 16 - 16 - 12) / 2
+  Column gap            12  (TRACK_TILES.gap on the row)
+  Row gap               12  (TRACK_TILES.gap on the grid)
+  Tile height           56
+  Tile corner radius    28  (full pill; not a spacing token, left as-is)
+  Tile paddingLeft      10  (TRACK_TILES.discInset; centres the disc)
+  Tile paddingRight     16  (SPACING.lg)
+  Disc                  36, 10 from the tile's left, top and bottom
+  Disc-to-label gap     12  (TRACK_TILES.iconGap)
+  Unread dot            8 x 8, vertically centred in the 56 tile
+  Dot from tile right   16  (style right: TRACK_TILES.dotInset, so the
+                            dot's right edge sits 16 in; its centre is 20
+                            in). Matches the mockup.
+
+Kebab row: paddingTop is safe-area top + 6, then the compact kebab (height
+40), then marginBottom 24 to "Check-ins". The 24 is right. The +6 is the
+one-off in section 1; keep unless aligning to 8.
+
+The compact kebab uses edgePadding 0 inside a ScrollView that is already
+inset by 16, so it lines up with the tile column. Keep that.
+
+
+4. Touch-target spacing
+-----------------------
+Impeccable (android.md): every touch target is at least 48 x 48dp, with at
+least 8dp between them. layout.md: keep touch targets usable even when the
+visible mark is small.
+
+  Tiles     height 56, width ~184 on a 411dp-wide frame, gap 12.
+            All over the 48 / 8 floor. Keep.
+  History   minHeight 44 (TRACK_TILES.historyMinHeight), centred text.
+            Below the 48dp Android floor. cursor-track.txt explicitly
+            asks for 44. Brief wins; do not change it unless Simon asks.
+            If he does, raise minHeight to 48 and keep the 24 gap above.
+  Kebab     compact trigger height 40, icon 22, hitSlop 10, no minWidth.
+            Height with hitSlop clears 48; width is about 22 + 10 + 10 =
+            42, just under 48. Out of this screen's constants, so only
+            note it. A later chrome pass can set minWidth 48 on the
+            compact trigger. Do not change HeaderOverflowMenu from a
+            Track-only spacing task.
+
+
+5. History link
+---------------
+Current: marginTop 24, minHeight 44, centred in the column. The 24 gap is
+the right generous step after Daily logs (craft-floor.md, layout.md). The
+44 vs 48 conflict is in section 4. No other History spacing change.
+
+
+6. Scroll clearance above the nav
+---------------------------------
+This is the one real spacing defect.
+
+The floating tab bar is 80 tall with a 28 gap above the safe-area bottom
+(TAB_BAR.height + TAB_BAR.insetBottom = 108). The shared helper
+bottomTabBarScrollInset(bottomInset) adds a further 16 gutter
+(SCREEN_EDGE_PADDING), so the scroll content should clear with
+safe-area bottom + 124.
+
+Track instead uses paddingBottom: insets.bottom + 100. That is 8 short of
+the bar itself and 24 short of the shared helper. On the tall mockup the
+page has spare room, so it does not show; on a short device History can
+sit under the bar.
+
+Change: use bottomTabBarScrollInset(insets.bottom) for the Track
+ScrollView content paddingBottom. That is the documented clearance other
+screens already use (App.tsx). Do not invent a new number.
+
+android.md (window insets; content must not hide behind system or app
+bars). polish.md (align to the project's spacing, not a one-off).
+layout.md (documented scale rather than one-off values).
+
+
+7. Keep / change
+----------------
+KEEP
+  Gutter 16, tile gap 12, tile 56 / radius 28.
+  Disc 36 at inset 10, icon-to-label 12, paddingRight 16.
+  Unread dot 8, right inset 16, vertically centred.
+  24 / 12 heading rhythm; 24 kebab-to-title; 24 tiles-to-History.
+  gap on the grid and row, no extra section wrappers.
+  4dp-base Track tokens in TRACK_TILES. Do not restyle other screens.
+
+CHANGE
+  Track ScrollView paddingBottom: replace insets.bottom + 100 with
+  bottomTabBarScrollInset(insets.bottom)  // safe-area bottom + 124
+
+NOTE, DO NOT CHANGE unless Simon asks
+  History minHeight 44 vs Android 48 (brief wins).
+  paddingTop extra 6 vs on-scale 8 (optical, matches the mockup).
+  Compact kebab width slightly under 48 (shared chrome, not Track-only).
+
+
+Conflicts (brief / mockup beat Impeccable)
+------------------------------------------
+  History hit area 44 (cursor-track.txt) vs android.md 48 x 48 minimum.
+  discInset 10, and the +6 under the status bar, sit off the 4dp scale
+  in layout.md. Both are optical and match the mockup; they stay.

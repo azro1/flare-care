@@ -1,0 +1,14 @@
+Build ONE component from Figma. Do not touch any other screen or component.
+
+Figma file: https://www.figma.com/design/W8dvXbIsxCsya6hq02vEaw
+Component: <PASTE ONE NODE LINK, e.g. GreetingCard https://www.figma.com/design/W8dvXbIsxCsya6hq02vEaw?node-id=2-88>
+
+1. Call the Figma MCP get_design_context on that node only. Also call get_variable_defs on it.
+2. Tokens: map every Figma variable into ONE theme tokens file in apps/mobile (use the existing theme file if there is one, otherwise create src/theme/tokens.ts).
+   - "Color Dark" collection -> colors.dark, "Color Light" collection -> colors.light (same names, e.g. color/card -> card).
+   - "Spacing" collection -> space and radius.
+   - Text styles -> typography (Figtree / Public Sans via @expo-google-fonts, exact size + lineHeight; counts and times use fontVariant ['tabular-nums']).
+   If tokens.ts already exists, add only what is missing. Never hard-code a hex value or a dp number that has a token.
+3. Build this component only, in React Native, using exact dp values from Figma (1 Figma px = 1 dp). Use lucide-react-native icons with the same names and sizes as the Figma icon instances (strokeWidth 2). Light and dark both come from the tokens.
+4. Check: run the app, screenshot the component in dark and light, and compare it side by side with get_screenshot of the same Figma node. List every difference in size, spacing, colour, font or icon, fix them, and screenshot again.
+5. Only say done when the screenshots match. Then stop and wait for the next component.

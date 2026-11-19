@@ -23,7 +23,6 @@ import {
   CloudMoon,
   CloudRain,
   CloudSun,
-  CupSoda,
   DoorOpen,
   Droplet,
   EllipsisVertical,
@@ -75,8 +74,16 @@ import {
   Shield,
   CreditCard,
   Settings,
+  createLucideIcon,
   type LucideIcon,
 } from "lucide-react-native";
+
+/** Lucide CupSoda 1.33.0 without the straw. Points are already 1.25× and 1 unit lower in the 24 box. */
+const CupSodaPlain = createLucideIcon("CupSoda", [
+  ["path", { d: "M4.5 4.5l2.1875 15.35a2.5 2.5 0 0 0 2.5 2.15h5.675a2.5 2.5 0 0 0 2.5-2.15L19.5 4.5", key: "8166m8" }],
+  ["path", { d: "M3.25 4.5h17.5", key: "pcz4l3" }],
+  ["path", { d: "M5.75 13.25a8.0875 8.0875 0 0 1 6.25 0 8.0875 8.0875 0 0 0 6.25 0", key: "yjz344" }],
+]);
 
 export type { LucideIcon };
 
@@ -95,7 +102,7 @@ export const FLARE_FEATURE_LUCIDE = {
   trackMeds: ChartLine,
   wellbeing: HeartPulse,
   meds: Pill,
-  hydration: CupSoda,
+  hydration: CupSodaPlain,
   bowel: Toilet,
   weight: Scale,
   supplies: Package,

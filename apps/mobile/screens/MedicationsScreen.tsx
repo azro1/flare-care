@@ -21,12 +21,13 @@ import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { OptionPickerModal } from "../components/OptionPickerModal";
 import { ConfirmModal } from "../components/ConfirmModal";
-import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
+import { TrackerThumbFab } from "../components/TrackerThumbFab";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { useDeferredListLoading } from "../lib/useDeferredListLoading";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import { MY_MEDS_ICON } from "../lib/medicationFeatureIcons";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { rescheduleLocalRemindersIfGranted } from "../lib/medicationNotifications";
 import { WriggleReminderBell } from "../components/WriggleReminderBell";
 import {
@@ -36,7 +37,6 @@ import {
   medicationHasReminder,
   fetchTakenMedicationIdsForToday,
   getMedsListExpandedCount,
-  medicationListSubtitle,
   medicationPayloadFromForm,
   medicationUpdatePayloadFromForm,
   deleteMedicationsForUser,
@@ -46,7 +46,7 @@ import {
 } from "../lib/medicationShared";
 import { useMedicationsList } from "../lib/useMedicationsList";
 import { snapTimeHmFromDate } from "../lib/bowelMovementShared";
-import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, bottomTabBarHeight } from "../lib/layoutConstants";
+import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, TRACK_TILES, bottomTabBarHeight, bottomTabBarScrollInset } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
@@ -298,7 +298,6 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const tabBarClearance = bottomTabBarHeight(insets.bottom);
-  const { scrollBottomPad } = useTrackerThumbFabLayout(tabBarClearance);
 
   const { meds: medications, loading: dataLoading, load } = useMedicationsList(user.id);
   const listLoading = useDeferredListLoading(dataLoading);
@@ -451,9 +450,29 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
     });
   }, [selection, user.id, load]);
 
+  const groupCard = {
+    backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card,
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.xxs,
+    gap: 0,
+    marginBottom: 0,
+    shadowOpacity: 0,
+    elevation: 0,
+  };
+  const medRow = {
+    paddingLeft: TRACK_TILES.discInset,
+    paddingVertical: 0,
+    height: TRACK_TILES.height,
+    marginVertical: 0,
+    backgroundColor: "transparent",
+  };
+
   return (
     <View style={[styles.screen, { backgroundColor: c.screen }]}>
-      <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomTabBarScrollInset(insets.bottom) }]}
+      >
         {listLoading ? (
           <View style={styles.loadingWrap}>
             <ActivityIndicator size="small" color={c.primary} />
@@ -475,16 +494,18 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
             {stillVisible.length > 0 ? (
               <>
                 <SectionLabel style={{ marginTop: 0 }}>Still to take</SectionLabel>
-                <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+                <Card noPadding style={groupCard}>
                   {stillVisible.map((med) => {
                     const id = String(med.id);
+                    const reminder = medicationHasReminder(med) ? formatMedicationReminderTime(med.time_of_day) : "";
                     return (
                       <TrayRow
                         key={med.id}
                         icon={FLARE_FEATURE_LUCIDE.meds}
-                        label={`${med.name}${med.dosage ? ` ${med.dosage}` : ""}`}
-                        sublabel={medicationListSubtitle(med)}
-                        sublabelLeading={medicationHasReminder(med) ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
+                        iconDisc
+                        label={med.name}
+                        sublabel={reminder || undefined}
+                        sublabelLeading={reminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
                         showChevron
                         selectionMode={selection.selectionMode}
                         selected={selection.selectedIds.has(id)}
@@ -493,6 +514,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
                           else navigation.navigate("MedicationDetail", { medicationId: med.id });
                         }}
                         onLongPress={selection.selectionMode ? undefined : () => selection.enterSelectionWith(id)}
+                        style={medRow}
                       />
                     );
                   })}
@@ -501,17 +523,21 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
             ) : null}
             {takenVisible.length > 0 ? (
               <>
-                <SectionLabel style={stillVisible.length === 0 ? { marginTop: 0 } : undefined}>Taken today</SectionLabel>
-                <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+                <SectionLabel style={stillVisible.length === 0 ? { marginTop: 0 } : { marginTop: TRACK_TILES.sectionGap }}>
+                  Taken today
+                </SectionLabel>
+                <Card noPadding style={groupCard}>
                   {takenVisible.map((med) => {
                     const id = String(med.id);
+                    const reminder = medicationHasReminder(med) ? formatMedicationReminderTime(med.time_of_day) : "";
                     return (
                       <TrayRow
                         key={med.id}
                         icon={FLARE_FEATURE_LUCIDE.meds}
-                        label={`${med.name}${med.dosage ? ` ${med.dosage}` : ""}`}
-                        sublabel={medicationListSubtitle(med)}
-                        sublabelLeading={medicationHasReminder(med) ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
+                        iconDisc
+                        label={med.name}
+                        sublabel={reminder || undefined}
+                        sublabelLeading={reminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
                         showChevron
                         selectionMode={selection.selectionMode}
                         selected={selection.selectedIds.has(id)}
@@ -520,6 +546,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
                           else navigation.navigate("MedicationDetail", { medicationId: med.id });
                         }}
                         onLongPress={selection.selectionMode ? undefined : () => selection.enterSelectionWith(id)}
+                        style={medRow}
                       />
                     );
                   })}

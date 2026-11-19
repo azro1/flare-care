@@ -1,0 +1,16 @@
+FlareCare Track screen - spacing fix (from Impeccable spacing check)
+Full spec: grok_bot_mockups/track/track-impeccable-spec.txt
+
+KEEP AS IS (already matches Impeccable and the mockup):
+- 12dp inside a section (title to tiles, tile gaps, disc to label)
+- 24dp between groups
+- 16dp side margins
+- 56dp tile height
+- 36dp brown icon disc (TILE_CHIP), 10dp inset
+
+THE ONE CHANGE:
+- Track screen ScrollView contentContainer paddingBottom is currently insets.bottom + 100.
+  Replace it with bottomTabBarScrollInset(insets.bottom) (= insets.bottom + 124), the same helper the other screens use,
+  so History never sits under the bottom nav bar on short phones.
+
+Do not change anything else: no colours, type, icons, layout or other spacing.

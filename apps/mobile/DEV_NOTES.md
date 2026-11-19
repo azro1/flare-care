@@ -77,15 +77,15 @@ Also see `docs/play-store-requirements.md`, `docs/legal-checklist.md`, `docs/leg
 
 ---
 
-## HARD RULE — Slate Sage is the palette
+## HARD RULE — Ember & Oat is the palette
 
-Simon locked this on 2 Nov 2026. **Slate Sage is FlareCare’s palette** for light and dark. Do not swap it for another theme.
+Simon locked this on 18 Nov 2026. **Ember & Oat is FlareCare’s palette** for light and dark. Do not swap it for another theme.
 
-- Dark tokens: `SLATE_SAGE` in `lib/slateSage.ts`
-- Light tokens: `SLATE_SAGE_LIGHT` in the same file
+- Tokens: `SLATE_SAGE`, `SLATE_SAGE_LIGHT`, and `TILE_CHIP` in `lib/slateSage.ts`
 - Applied through `INK_LEMON_THEME` in `theme.tsx`. Leave `USE_INK_LEMON` **true**.
+- Headings and the greeting are Outfit 600. Everything else is Ubuntu Sans.
 
-Do not set `USE_INK_LEMON` to `false`, and do not replace these colours with Indigo, Gumlemon, Lime, Cyan, Hot Pink, Neon Violet, or a new experiment. A small tweak Simon asks for is fine. A new palette is not, unless he explicitly says to change it.
+Do not set `USE_INK_LEMON` to `false`, and do not replace these colours with Slate Sage accents, Butter, Cobalt, Harbour Teal, Pewter, Indigo, Gumlemon, Lime, Cyan, Hot Pink, Neon Violet, or a new experiment. A small tweak Simon asks for is fine. A new palette is not, unless he explicitly says to change it.
 
 ---
 

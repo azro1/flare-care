@@ -1,11 +1,11 @@
 ﻿import React from "react";
 import { View, Text, Pressable, StyleSheet, ViewStyle, TextStyle } from "react-native";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SlateCardGradient } from "./SlateCardGradient";
-import { SPACING, RADIUS, TYPOGRAPHY, DIMENSIONS, OPACITY } from "../designTokens";
+import { SPACING, RADIUS, TYPOGRAPHY, DIMENSIONS, OPACITY, smallTextTracking } from "../designTokens";
 import { FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
-import { NAV_ROW_CHEVRON_SIZE } from "../lib/layoutConstants";
+import { NAV_ROW_CHEVRON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
 import type { LucideIcon } from "../lib/flareLucideIcons";
 
 type TrayProps = {
@@ -54,6 +54,8 @@ type TrayRowProps = {
   plain?: boolean;
   /** No coloured square behind the icon. Lists use this. Pass false for a square, as on Security. */
   bareIcon?: boolean;
+  /** 36dp TILE_CHIP circle, as on Track. Other lists stay bare. */
+  iconDisc?: boolean;
   /** Glyph colour. Defaults to listIconGlyph (lemon). Custom iconColor also tints the tile wash. */
   iconColor?: string;
   /** Drop the icon slot so the label sits next to the glyph. */
@@ -62,6 +64,7 @@ type TrayRowProps = {
   railColor?: string;
   /** Title face. Still-to-do uses DM Sans. */
   labelFontFamily?: string;
+  labelFontWeight?: "400" | "500" | "600";
   /** Trailing value face. Still-to-do time uses the text font. */
   valueFontFamily?: string;
   valueFontSize?: number;
@@ -86,10 +89,12 @@ export function TrayRow({
   slate,
   slateRadius,
   bareIcon = true,
+  iconDisc = false,
   iconColor,
   hugIcon,
   railColor,
   labelFontFamily,
+  labelFontWeight,
   valueFontFamily,
   valueFontSize,
   style,
@@ -111,23 +116,37 @@ export function TrayRow({
         <View style={[styles.taskRail, { backgroundColor: railColor }]} />
       ) : null}
       <View style={[styles.trayRowLeft, hugIcon && styles.trayRowLeftHug]}>
-        {icon && (
-          <View
-            style={[
-              styles.iconTile,
-              hugIcon && styles.iconHug,
-              bareIcon
-                ? null
-                : {
-                    backgroundColor: iconColor
-                      ? iconColor + Math.round(OPACITY.iconTile * 255).toString(16).padStart(2, "0")
-                      : colors.listIconTile,
-                  },
-            ]}
-          >
-            <FlareLucideIcon icon={icon} size={18} color={iconColor ?? colors.listIconGlyph} />
-          </View>
-        )}
+        {icon &&
+          (iconDisc ? (
+            <View
+              style={[
+                styles.iconDisc,
+                { backgroundColor: (colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light).circle },
+              ]}
+            >
+              <FlareLucideIcon
+                icon={icon}
+                size={TRACK_TILES.iconSize}
+                color={(colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light).icon}
+              />
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.iconTile,
+                hugIcon && styles.iconHug,
+                bareIcon
+                  ? null
+                  : {
+                      backgroundColor: iconColor
+                        ? iconColor + Math.round(OPACITY.iconTile * 255).toString(16).padStart(2, "0")
+                        : colors.listIconTile,
+                    },
+              ]}
+            >
+              <FlareLucideIcon icon={icon} size={18} color={iconColor ?? colors.listIconGlyph} />
+            </View>
+          ))}
         <View style={styles.trayRowLabels}>
           <View style={styles.trayRowTitleRow}>
             <Text
@@ -136,7 +155,7 @@ export function TrayRow({
                 {
                   color: colors.text,
                   fontFamily: labelFontFamily ?? TYPOGRAPHY.fontFamily.medium,
-                  fontWeight: labelFontFamily ? TYPOGRAPHY.fontWeight.regular : TYPOGRAPHY.fontWeight.medium,
+                  fontWeight: labelFontWeight ?? (labelFontFamily ? TYPOGRAPHY.fontWeight.regular : TYPOGRAPHY.fontWeight.medium),
                 },
               ]}
               numberOfLines={1}
@@ -172,6 +191,8 @@ export function TrayRow({
                 {
                   color: valueColor || colors.textSecondary,
                   fontFamily: valueFontFamily ?? TYPOGRAPHY.fontFamily.regular,
+                  fontVariant: ["tabular-nums"],
+                  letterSpacing: smallTextTracking(colors.isDark, valueFontSize ?? TYPOGRAPHY.type.time.fontSize),
                   ...(valueFontSize != null ? { fontSize: valueFontSize } : null),
                 },
               ]}
@@ -219,12 +240,11 @@ const styles = StyleSheet.create({
   },
   taskRail: {
     position: "absolute",
-    left: 0,
-    top: SPACING.sm,
-    bottom: SPACING.sm,
-    width: 3,
-    borderTopRightRadius: 2,
-    borderBottomRightRadius: 2,
+    left: 12,
+    top: 16,
+    width: 4,
+    height: 24,
+    borderRadius: 2,
   },
   trayRow: {
     borderRadius: RADIUS.tray,
@@ -250,6 +270,13 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
   },
+  iconDisc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   iconTile: {
     width: DIMENSIONS.iconTile,
     height: DIMENSIONS.iconTile,
@@ -267,7 +294,8 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   trayRowLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: TYPOGRAPHY.fontWeight.medium,
     flexShrink: 1,
   },

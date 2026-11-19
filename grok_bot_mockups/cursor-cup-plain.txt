@@ -1,0 +1,1 @@
+Copy Lucide's CupSoda icon exactly as-is, remove only the straw, keep everything else identical.

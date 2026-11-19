@@ -22,8 +22,10 @@ import {
   type AppointmentFormState,
   type AppointmentRow,
 } from "../lib/appointmentShared";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
-import { APPOINTMENT_DETAIL, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
+import { type } from "../theme/typography";
+import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 import { AppointmentSheet } from "./AppointmentsScreen";
@@ -84,20 +86,21 @@ function DetailFact({
   icon,
   label,
   value,
-  divided,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
-  divided?: boolean;
 }) {
   const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   return (
-    <View style={[styles.fact, divided ? styles.factDivided : null, divided ? { borderTopColor: c.cardBorder } : null]}>
-      <FlareLucideIcon icon={icon} size={APPOINTMENT_DETAIL.iconSize} color={c.primary} />
+    <View style={styles.fact}>
+      <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+        <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+      </View>
       <View style={styles.factText}>
         <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
-        <Text style={[styles.factValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{value}</Text>
+        <Text style={[type.row, { color: c.text }]}>{value}</Text>
       </View>
     </View>
   );
@@ -265,14 +268,15 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
   const dayChip = appointmentDayChip(visitDate);
   const whenLine = appointmentWhenLine(visitDate, row.time);
   const notes = row.notes?.trim() ?? "";
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
 
   return (
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]} showsVerticalScrollIndicator={false}>
           <HeroCard
-            fillStart={c.mossCardStart}
-            fillEnd={c.mossCardEnd}
+            fillStart={c.isDark ? SLATE_SAGE.trayRow : c.mossCardStart}
+            fillEnd={c.isDark ? SLATE_SAGE.trayRow : c.mossCardEnd}
             style={[
               styles.hero,
               {
@@ -289,15 +293,17 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
               <View
                 style={[
                   styles.dayPill,
-                  c.raised.shadow,
-                  {
-                    backgroundColor: c.raised.onHero.bg,
-                    borderColor: c.raised.onHero.border,
-                    borderWidth: 1,
-                  },
+                  { backgroundColor: chip.circle },
                 ]}
               >
-                <Text style={[styles.dayPillText, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{dayChip}</Text>
+                <Text
+                  style={[
+                    styles.dayPillText,
+                    { color: chip.icon, fontFamily: TYPOGRAPHY.fontFamily.semibold },
+                  ]}
+                >
+                  {dayChip}
+                </Text>
               </View>
             ) : null}
             <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
@@ -308,21 +314,43 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
             ) : null}
           </HeroCard>
 
-          <Card noPadding style={[styles.detailsCard, notes ? null : styles.cardAboveAdded]}>
+          <Card
+            noPadding
+            style={[
+              styles.detailsCard,
+              styles.flatCard,
+              notes ? null : styles.cardAboveAdded,
+              { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
+            ]}
+          >
             <DetailFact icon={FLARE_CHROME_LUCIDE.person} label="Clinician" value={row.clinician_name?.trim() || "Not set"} />
-            <DetailFact icon={FLARE_CHROME_LUCIDE.mapPin} label="Location" value={row.location?.trim() || "Not set"} divided />
-            <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label="Reminder" value={reminderLabelFromMinutes(row.reminder_minutes_before)} divided />
+            <DetailFact icon={FLARE_CHROME_LUCIDE.mapPin} label="Location" value={row.location?.trim() || "Not set"} />
+            <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label="Reminder" value={reminderLabelFromMinutes(row.reminder_minutes_before)} />
           </Card>
 
           {notes ? (
-            <Card style={[styles.notesCard, styles.cardAboveAdded]}>
+            <Card
+              style={[
+                styles.notesCard,
+                styles.flatCard,
+                styles.cardAboveAdded,
+                { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
+              ]}
+            >
               <Text style={[styles.notesLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Notes</Text>
-              <Text style={[styles.notesValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>{notes}</Text>
+              <Text style={[type.row, { color: c.text }]}>{notes}</Text>
             </Card>
           ) : null}
 
           <SectionLabel>Questions</SectionLabel>
-          <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+          <Card
+            noPadding
+            style={[
+              styles.questionsCard,
+              styles.flatCard,
+              { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
+            ]}
+          >
             {questions.length === 0 ? (
               <Text style={[styles.questionsEmpty, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                 No questions yet.
@@ -352,7 +380,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
                 setQuestionSaveError("");
                 setQuestionSheetOpen(true);
               }}
-              style={styles.addQuestion}
+              style={questions.length === 0 ? styles.addQuestionAfterEmpty : undefined}
             >
               <Text style={[styles.addQuestionText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
                 Add question
@@ -443,19 +471,28 @@ const styles = StyleSheet.create({
   heroWhen: {
     fontSize: TYPOGRAPHY.fontSize.button,
   },
+  flatCard: {
+    shadowOpacity: 0,
+    elevation: 0,
+  },
   detailsCard: {
-    padding: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.xxs,
   },
   fact: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.md,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: APPOINTMENT_DETAIL.rowPadX,
-    borderTopWidth: 0,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.card,
+    marginVertical: 0,
   },
-  factDivided: {
-    borderTopWidth: 1,
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   factText: {
     flex: 1,
@@ -464,11 +501,13 @@ const styles = StyleSheet.create({
   factLabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,
   },
-  factValue: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-  },
   notesCard: {
-    padding: SPACING.card,
+    paddingVertical: SPACING.screen,
+    paddingHorizontal: SPACING.card,
+  },
+  questionsCard: {
+    paddingVertical: SPACING.screen,
+    paddingHorizontal: SPACING.card,
   },
   cardAboveAdded: {
     marginBottom: 0,
@@ -477,10 +516,6 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.xs,
     marginBottom: APPOINTMENT_DETAIL.notesLabelGap,
   },
-  notesValue: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-    lineHeight: APPOINTMENT_DETAIL.notesLineHeight,
-  },
   added: {
     fontSize: TYPOGRAPHY.fontSize.xs,
     textAlign: "center",
@@ -488,12 +523,9 @@ const styles = StyleSheet.create({
   },
   questionsEmpty: {
     fontSize: TYPOGRAPHY.fontSize.md,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.sm,
   },
-  addQuestion: {
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.sm,
+  addQuestionAfterEmpty: {
+    marginTop: TRACK_TILES.sectionGap,
   },
   addQuestionText: {
     fontSize: TYPOGRAPHY.fontSize.md,
@@ -518,6 +550,8 @@ const styles = StyleSheet.create({
     gap: SPACING.screen,
   },
   headerIconBtn: {
+    width: HEADER_ACTION_BTN_WIDTH,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },

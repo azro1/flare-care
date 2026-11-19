@@ -1,0 +1,28 @@
+FlareCare Home — tinted chip tiles (Cursor brief)
+
+STANDING RULE: Use only the icons, colors, and layout shown in the mockup. Do not substitute, redraw, or restyle anything. The mockup is the source of truth.
+
+
+Change ONLY the Meds and Hydration tiles. Keep every other element, style, copy and layout exactly as it is.
+
+What to change
+- Remove the current colourful illustrated icons (pill bottle and water bottle images) from both tiles. Don't add any progress bar.
+- Add an icon inside a tinted circle chip, top-right of each tile and level with the tile name.
+- Keep the big number, the small "/goal" and the caption ("taken today" / "cups today").
+
+ICONS — use EXACTLY the icons shown in the mockups. No substitutes, no other icon sets, no redrawn shapes.
+- Meds: Lucide "Pill" icon (lucide-react-native `Pill`, already mapped as FLARE_FEATURE_LUCIDE.meds).
+- Hydration: Lucide "CupSoda" icon (lucide-react-native `CupSoda`, already mapped as FLARE_FEATURE_LUCIDE.hydration).
+- Line style, strokeWidth 2 (FLARE_LUCIDE_STROKE), about 20 dp icon in a 40 dp chip, centred.
+- The result must match the mockup images exactly: same icon shapes, same style, same size and position.
+
+CHIP COLOUR — COBALT (#1E4D8C), the FlareCare theme cobalt. NEVER green or teal.
+                 Dark      Light
+Chip circle      #1E4D8C   #DCE6F5
+Chip icon        #DCE7F8   #1E4D8C
+No outline on the chip. The icon must be at least 3:1 against its chip.
+
+Other tile colours (unchanged from the current app theme): card, number, "/goal" and caption stay as they are now.
+
+Target screen: Poco M3 Pro 5G (1080x2400 px, about 393 dp wide).
+Target mocks (in this folder): cobalt-chips-dark.png and cobalt-chips-light.png.
