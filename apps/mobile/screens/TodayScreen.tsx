@@ -1,15 +1,21 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { View, StyleSheet, Text } from "react-native";
+import { View, StyleSheet, Text, Pressable } from "react-native";
 import { Image } from "expo-image";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import { AuroraBackground } from "../components/AuroraBackground";
-import { SLATE_SAGE, SLATE_SAGE_ACCENT_TEXT, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
-import { SPACING, DIMENSIONS, TYPOGRAPHY, RADIUS, smallTextTracking } from "../designTokens";
+import {
+  SLATE_SAGE_ACCENT_TEXT,
+  SLATE_SAGE_LIGHT,
+  SLATE_SAGE_OVERDUE_STRIPE,
+  SLATE_SAGE_OVERDUE_STRIPE_LIGHT,
+  SLATE_SAGE_STRIPE,
+  SLATE_SAGE_STRIPE_LIGHT,
+} from "../lib/slateSage";
+import { SPACING, DIMENSIONS, TYPOGRAPHY, smallTextTracking } from "../designTokens";
 import { type } from "../theme/typography";
 import { FillStatTile, MEDS_CREST_STROKE } from "../components/MidnightLagoonWeekHeatTile";
-import { TrayRow } from "../components/MidnightLagoonTray";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import {
@@ -52,8 +58,6 @@ const MASCOT_BY_TONE: Record<GreetingTone, number> = {
   good: require("../assets/mascot/flame-thin-good-blink.webp"),
   new: require("../assets/mascot/flame-thin-new-blink.webp"),
 };
-import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
-import { FlareLucideIcon, FLARE_WEATHER_LUCIDE } from "../lib/flareLucideIcons";
 import {
   FLARE_FONT_FAMILY,
   GREETING_SCENE,
@@ -61,8 +65,6 @@ import {
   greetingPeriodForHour,
   type GreetingScenePeriod,
 } from "../lib/layoutConstants";
-
-const SHOW_GREETING_TEMP = true;
 
 type TodayScreenProps = {
   user: SessionUser;
@@ -90,18 +92,18 @@ function visitFromRow(row: AppointmentRow | null): TodayStillVisit | null {
   return { id: row.id, type: row.type, date: row.date, time: row.time };
 }
 
-function visitValue(row: TodayStillVisit): string {
-  const when = nearTermAppointmentWhen({ date: row.date, time: row.time } as AppointmentRow);
-  const hm = row.time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
-  const time = hm ? formatMedicationReminderTime(hm) : "";
-  return time && time !== "Not set" ? `${when} · ${time}` : when;
-}
-
 function greetingPeriodTitle(period: GreetingScenePeriod): string {
   if (period === "morning") return "Good morning";
   if (period === "afternoon") return "Good afternoon";
   if (period === "evening") return "Good evening";
   return "Good night";
+}
+
+function visitValue(row: TodayStillVisit): string {
+  const when = nearTermAppointmentWhen({ date: row.date, time: row.time } as AppointmentRow);
+  const hm = row.time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
+  const time = hm ? formatMedicationReminderTime(hm) : "";
+  return time && time !== "Not set" ? `${when} · ${time}` : when;
 }
 
 type TodayCounts = { day: string; medsTaken: number; medsTotal: number; hydration: number };
@@ -138,7 +140,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const colors = useFlareColors();
   const insets = useSafeAreaInsets();
 
-  const userName = (user.displayName ?? "").trim().split(/\s+/)[0] || "there";
   const greetingName = (user.displayName ?? "").trim().split(/\s+/)[0] ?? "";
   const cachedCounts = peekTodayCounts(user.id);
   const [medsTaken, setMedsTaken] = useState(cachedCounts?.medsTaken ?? 0);
@@ -150,21 +151,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
     greetingPeriodForHour(new Date().getHours()),
   );
   const [encourageLine, setEncourageLine] = useState(() => peekGreetingLine(user.id) ?? "");
-  const [weather, setWeather] = useState<WeatherMeta | null>(() => getCachedWeather(user.id));
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      void fetchWeatherMeta().then((meta) => {
-        if (cancelled || !meta) return;
-        setWeather(meta);
-        storeWeatherOnSnapshot(user.id, meta);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [user.id]),
-  );
 
   useEffect(() => {
     const refreshPeriod = () => {
@@ -275,20 +261,64 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const stillSupply = still?.supply ?? null;
   const stillVisit = still?.visit ?? null;
   const medsRatio = medsTotal > 0 ? medsTaken / medsTotal : 0;
-  const chip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
-  const stillRowStyle = {
-    backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
-    borderColor: colors.cardBorder,
-    borderRadius: RADIUS.taskRow,
-    overflow: "hidden",
-    borderWidth: 0,
-    marginVertical: 0,
-    minHeight: 56,
-    height: 56,
-    paddingVertical: 0,
-    paddingLeft: SPACING.lg,
-    paddingRight: SPACING.lg,
-  } as const;
+  const timelineLine = colors.isDark ? SLATE_SAGE_STRIPE : SLATE_SAGE_STRIPE_LIGHT;
+  const overdueMark = colors.isDark ? SLATE_SAGE_OVERDUE_STRIPE : SLATE_SAGE_OVERDUE_STRIPE_LIGHT;
+  const stillItems: {
+    key: string;
+    label: string;
+    value?: string;
+    valueColor: string;
+    valueFontFamily: string;
+    marker: string;
+    onPress: () => void;
+  }[] = [];
+  if (stillMed?.kind === "medicine") {
+    stillItems.push({
+      key: `med-${stillMed.id}`,
+      label: `Take ${stillMed.name}`,
+      value: medicationClockLabel(stillMed.timeOfDay) ?? undefined,
+      valueColor: colors.textSecondary,
+      valueFontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
+      marker: timelineLine,
+      onPress: () => navigation.navigate("MedicationDetail", { medicationId: stillMed.id }),
+    });
+  } else if (stillMed?.kind === "count") {
+    stillItems.push({
+      key: "med-count",
+      label: stillMed.count === 1 ? "1 med not taken" : `${stillMed.count} meds not taken`,
+      valueColor: colors.textSecondary,
+      valueFontFamily: TYPOGRAPHY.fontFamily.regular,
+      marker: timelineLine,
+      onPress: () => navigation.navigate("Meds"),
+    });
+  }
+  if (stillSupply) {
+    const overdue = stillSupply.status === "overdue";
+    stillItems.push({
+      key: `supply-${stillSupply.kitId}`,
+      label: stillSupply.name,
+      value: stillSupply.label,
+      valueColor: overdue ? colors.overdue : colors.textSecondary,
+      valueFontFamily: overdue || colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
+      marker: overdue ? overdueMark : timelineLine,
+      onPress: () =>
+        navigation.navigate("MedicalSupplyOrder", {
+          kitId: stillSupply.kitId,
+          orderName: stillSupply.name,
+        }),
+    });
+  }
+  if (stillVisit) {
+    stillItems.push({
+      key: `visit-${stillVisit.id}`,
+      label: stillVisit.type?.trim() || "Appointment",
+      value: visitValue(stillVisit),
+      valueColor: colors.textSecondary,
+      valueFontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
+      marker: timelineLine,
+      onPress: () => navigation.navigate("AppointmentDetail", { id: String(stillVisit.id) }),
+    });
+  }
   const hydrationRatio = hydrationTarget > 0 ? hydration / hydrationTarget : 0;
 
   return (
@@ -330,13 +360,13 @@ export function TodayScreen({ user }: TodayScreenProps) {
             style={[
               styles.greetingCard,
               {
-                borderRadius: PLAIN_GREETING_CARD.borderRadius,
+                borderRadius: 0,
                 borderWidth: PLAIN_GREETING_CARD.borderWidth,
                 borderColor: colors.cardBorder,
-                backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
+                backgroundColor: "transparent",
                 paddingTop: PLAIN_GREETING_CARD.paddingTop,
-                paddingHorizontal: PLAIN_GREETING_CARD.paddingHorizontal,
-                paddingBottom: PLAIN_GREETING_CARD.paddingBottom,
+                paddingHorizontal: 0,
+                paddingBottom: 0,
               },
             ]}
           >
@@ -411,45 +441,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
               }}
             />
           </View>
-          {SHOW_GREETING_TEMP && weather?.temp != null ? (
-            <View
-              style={[
-                styles.greetingWeather,
-                {
-                  position: "absolute",
-                  top: PLAIN_GREETING_CARD.weatherTop,
-                  right: PLAIN_GREETING_CARD.paddingHorizontal,
-                  zIndex: 2,
-                  backgroundColor: chip.circle,
-                  borderRadius: RADIUS.pill,
-                  height: 32,
-                  paddingHorizontal: 12,
-                  alignItems: "center",
-                },
-              ]}
-            >
-              <FlareLucideIcon
-                icon={FLARE_WEATHER_LUCIDE.cloudy}
-                size={PLAIN_GREETING_CARD.weatherIconSize}
-                color={chip.icon}
-                strokeWidth={2}
-              />
-              <Text
-                style={[
-                  styles.greetingTemp,
-                  {
-                    color: chip.icon,
-                    fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
-                    fontSize: TYPOGRAPHY.type.weather.fontSize,
-                    lineHeight: TYPOGRAPHY.type.weather.lineHeight,
-                    letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.weather.fontSize),
-                  },
-                ]}
-              >
-                {`${Math.round(weather.temp)}\u00B0`}
-              </Text>
-            </View>
-          ) : null}
         </View>
 
         <View style={styles.statRings}>
@@ -537,65 +528,49 @@ export function TodayScreen({ user }: TodayScreenProps) {
             })()}
 
             <View style={styles.stillList}>
-              {stillMed?.kind === "medicine" ? (
-                <TrayRow
-                  plain
-                  labelFontFamily={TYPOGRAPHY.fontFamily.medium}
-                  valueFontFamily={colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular}
-                  valueFontSize={TYPOGRAPHY.type.time.fontSize}
-                  label={`Take ${stillMed.name}`}
-                  value={medicationClockLabel(stillMed.timeOfDay) ?? undefined}
-                  valueColor={colors.textSecondary}
-                  onPress={() => navigation.navigate("MedicationDetail", { medicationId: stillMed.id })}
-                  style={stillRowStyle}
-                />
-              ) : null}
-              {stillMed?.kind === "count" ? (
-                <TrayRow
-                  plain
-                  labelFontFamily={TYPOGRAPHY.fontFamily.medium}
-                  valueFontFamily={colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular}
-                  valueFontSize={TYPOGRAPHY.type.time.fontSize}
-                  label={stillMed.count === 1 ? "1 med not taken" : `${stillMed.count} meds not taken`}
-                  onPress={() => navigation.navigate("Meds")}
-                  style={stillRowStyle}
-                />
-              ) : null}
-              {stillSupply ? (
-                <TrayRow
-                  plain
-                  labelFontFamily={TYPOGRAPHY.fontFamily.medium}
-                  valueFontFamily={
-                    stillSupply.status === "overdue" || colors.isDark
-                      ? TYPOGRAPHY.fontFamily.medium
-                      : TYPOGRAPHY.fontFamily.regular
-                  }
-                  valueFontSize={TYPOGRAPHY.type.time.fontSize}
-                  label={stillSupply.name}
-                  value={stillSupply.label}
-                  valueColor={stillSupply.status === "overdue" ? colors.overdue : colors.textSecondary}
-                  onPress={() =>
-                    navigation.navigate("MedicalSupplyOrder", {
-                      kitId: stillSupply.kitId,
-                      orderName: stillSupply.name,
-                    })
-                  }
-                  style={stillRowStyle}
-                />
-              ) : null}
-              {stillVisit ? (
-                <TrayRow
-                  plain
-                  labelFontFamily={TYPOGRAPHY.fontFamily.medium}
-                  valueFontFamily={colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular}
-                  valueFontSize={TYPOGRAPHY.type.time.fontSize}
-                  label={stillVisit.type?.trim() || "Appointment"}
-                  value={visitValue(stillVisit)}
-                  valueColor={colors.textSecondary}
-                  onPress={() => navigation.navigate("AppointmentDetail", { id: String(stillVisit.id) })}
-                  style={stillRowStyle}
-                />
-              ) : null}
+              {stillItems.map((item, index) => (
+                <Pressable
+                  key={item.key}
+                  onPress={item.onPress}
+                  style={({ pressed }) => [styles.timelineRow, { opacity: pressed ? 0.7 : 1 }]}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.timelineRail}>
+                    {index > 0 ? (
+                      <View style={[styles.timelineLineTop, { backgroundColor: timelineLine }]} />
+                    ) : null}
+                    {index < stillItems.length - 1 ? (
+                      <View style={[styles.timelineLineBottom, { backgroundColor: timelineLine }]} />
+                    ) : null}
+                    <View
+                      style={[
+                        styles.timelineDot,
+                        { borderColor: item.marker, backgroundColor: colors.screenSolid },
+                      ]}
+                    />
+                  </View>
+                  <Text style={[type.row, styles.timelineLabel, { color: colors.text }]} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                  {item.value ? (
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.timelineValue,
+                        {
+                          color: item.valueColor,
+                          fontFamily: item.valueFontFamily,
+                          fontSize: TYPOGRAPHY.type.time.fontSize,
+                          lineHeight: TYPOGRAPHY.type.time.lineHeight,
+                          letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.time.fontSize),
+                        },
+                      ]}
+                    >
+                      {item.value}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              ))}
             </View>
           </>
         ) : (
@@ -642,7 +617,7 @@ const styles = StyleSheet.create({
   },
   greetingCard: {
     justifyContent: "flex-start",
-    overflow: "hidden",
+    overflow: "visible",
     zIndex: 1,
   },
   greetingTopRow: {
@@ -655,12 +630,6 @@ const styles = StyleSheet.create({
   greetingDate: {
     flexShrink: 1,
   },
-  greetingWeather: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.xs,
-  },
-  greetingTemp: {},
   greetingTitle: {},
   greetingEncourage: {},
   statRings: {
@@ -687,8 +656,51 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   stillList: {
-    gap: SPACING.sm,
     marginBottom: SPACING.card,
+  },
+  timelineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 52,
+  },
+  timelineRail: {
+    width: 16,
+    alignSelf: "stretch",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: SPACING.md,
+  },
+  timelineLineTop: {
+    position: "absolute",
+    width: 2,
+    left: "50%",
+    marginLeft: -1,
+    top: 0,
+    height: "50%",
+  },
+  timelineLineBottom: {
+    position: "absolute",
+    width: 2,
+    left: "50%",
+    marginLeft: -1,
+    bottom: 0,
+    height: "50%",
+  },
+  timelineDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 2,
+    zIndex: 1,
+  },
+  timelineLabel: {
+    flex: 1,
+    minWidth: 0,
+  },
+  timelineValue: {
+    marginLeft: SPACING.md,
+    flexShrink: 1,
+    fontVariant: ["tabular-nums"],
   },
   caughtUp: {
     alignItems: "center",
