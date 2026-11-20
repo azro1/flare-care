@@ -21,7 +21,7 @@ export const RECENT_ACTIVITY_TITLE = {
   weightUpdated: "Updated weight",
   weightDeleted: "Deleted weight log",
   medsGoal: 'Completed Today\'s goal "Take Medications"',
-  hydrationReset: "Reset hydration progress",
+  hydrationReset: "Reset fluid input progress",
   wellbeingLogged: "Logged daily wellbeing",
   wellbeingUpdated: "Updated daily wellbeing",
   wellbeingDeleted: "Deleted wellbeing log",

@@ -6,6 +6,7 @@ import { FLARE_CHROME_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../li
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
+import { SPACING } from "../designTokens";
 import { formatUkDateShort } from "../lib/formatUkDate";
 import { SLATE_SAGE_LIGHT, SLATE_SAGE_STRIPE, SLATE_SAGE_STRIPE_LIGHT, SLATE_SAGE_WEATHER } from "../lib/slateSage";
 import { type } from "../theme/typography";
@@ -74,8 +75,11 @@ import {
   trendsFilterLabel,
   trendsPeriodFromLabel,
   trendsPeriodLabel,
+  TRENDS_LOG_TYPES,
+  type TrendsDayCounts,
   type TrendsDayPoint,
   type TrendsFilterId,
+  type TrendsLogType,
   type TrendsPeriod,
 } from "../lib/trendsLoggingShared";
 import { useFlareColors } from "../theme";
@@ -121,10 +125,49 @@ function historyBars(points: TrendsDayPoint[], chartW: number, yMax: number) {
   });
 }
 
+export type ActivityLogSummary = {
+  counts: TrendsDayCounts;
+  types: TrendsLogType[];
+};
+
+function emptyLogCounts(): TrendsDayCounts {
+  return {
+    symptoms: 0,
+    wellbeing: 0,
+    trackMeds: 0,
+    hydration: 0,
+    intake: 0,
+    weight: 0,
+    output: 0,
+    bowel: 0,
+  };
+}
+
 function trendsBarGap(dayCount: number): number {
   if (dayCount > TRENDS_BAR_DENSE_DAY_COUNT) return TRENDS_BAR_GAP_DENSE;
   if (dayCount > TRENDS_BAR_TIGHT_DAY_COUNT) return TRENDS_BAR_GAP_TIGHT;
   return TRENDS_BAR_GAP_COMFORT;
+}
+
+export function ActivityLogLegend({ summary }: { summary: ActivityLogSummary }) {
+  const c = useFlareColors();
+  return (
+    <View style={styles.legend}>
+      <View style={styles.todayKey}>
+        <View style={[styles.todaySwatch, { backgroundColor: c.progressFill }]} />
+        <Text style={[type.caption, { color: c.text }]}>Today</Text>
+      </View>
+      {summary.types.map((id) => {
+        const count = summary.counts[id] ?? 0;
+        return (
+          <View key={id} style={styles.legendItem}>
+            <Text style={[styles.legendCount, styles.tabular, { color: c.text }]}>{count}</Text>
+            <Text style={[type.caption, { color: c.textSecondary }]}>{trendsFilterLabel(id)}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
 }
 
 export function TrendsLoggingGraph({
@@ -132,6 +175,7 @@ export function TrendsLoggingGraph({
   active = true,
   insetColor,
   variant = "trends",
+  onSummary,
 }: {
   userId: string;
   active?: boolean;
@@ -139,6 +183,8 @@ export function TrendsLoggingGraph({
   insetColor?: string;
   /** History restyle. Trends keeps the default look. */
   variant?: "trends" | "history";
+  /** Period totals for the log list under the Activity chart. */
+  onSummary?: (summary: ActivityLogSummary) => void;
 }) {
   const c = useFlareColors();
   const history = variant === "history";
@@ -201,6 +247,16 @@ export function TrendsLoggingGraph({
       cancelled = true;
     };
   }, [active, filter, period, userId]);
+
+  useEffect(() => {
+    if (!onSummary) return;
+    const counts = emptyLogCounts();
+    for (const point of points) {
+      if (!point.byType) continue;
+      for (const id of TRENDS_LOG_TYPES) counts[id] += point.byType[id] ?? 0;
+    }
+    onSummary({ counts, types: filter === "all" ? TRENDS_LOG_TYPES : [filter] });
+  }, [filter, onSummary, points]);
 
   const bars = useMemo(() => {
     if (chartW <= 0 || points.length === 0) return [];
@@ -269,7 +325,7 @@ export function TrendsLoggingGraph({
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[type.row, { color: c.text }]}>Show</Text>
+              <Text style={[type.meta, { color: c.text }]}>Show</Text>
               <View style={styles.historyFilterValue}>
                 <Text style={[type.meta, { color: c.textSecondary }]} numberOfLines={1}>
                   {filterLabel}
@@ -292,7 +348,7 @@ export function TrendsLoggingGraph({
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[type.row, { color: c.text }]}>Period</Text>
+              <Text style={[type.meta, { color: c.text }]}>Period</Text>
               <View style={styles.historyFilterValue}>
                 <Text style={[type.meta, { color: c.textSecondary }]} numberOfLines={1}>
                   {periodLabel}
@@ -357,10 +413,11 @@ export function TrendsLoggingGraph({
               </View>
             ) : (
               <View accessibilityLabel={historyChartSummary(points, periodLabel)}>
-                <View
-                  style={[styles.historyColumns, { backgroundColor: c.progressTrack }]}
-                  onLayout={onChartLayout}
-                >
+                <View style={styles.historyColumns} onLayout={onChartLayout}>
+                  <View
+                    pointerEvents="none"
+                    style={[styles.historyWell, { backgroundColor: c.progressTrack }]}
+                  />
                   {chartW > 0 ? (
                     <Svg width={chartW} height={HISTORY_CHART_HEIGHT}>
                       {historyBars(points, chartW, historyYMax).map((bar) => (
@@ -514,8 +571,10 @@ const styles = StyleSheet.create({
   },
   historyColumns: {
     height: HISTORY_CHART_HEIGHT,
+  },
+  historyWell: {
+    ...StyleSheet.absoluteFillObject,
     borderRadius: TRENDS_INSET_TRAY_RADIUS,
-    overflow: "hidden",
   },
   historyAxis: {
     marginTop: HISTORY_AXIS_GAP,
@@ -525,6 +584,26 @@ const styles = StyleSheet.create({
   },
   historyAxisLabel: {
     fontVariant: ["tabular-nums"],
+  },
+  legend: {
+    gap: SPACING.lg,
+  },
+  todayKey: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  todaySwatch: {
+    width: SPACING.md,
+    height: SPACING.md,
+  },
+  legendItem: {
+    gap: STACKED_LINE_GAP,
+  },
+  legendCount: {
+    fontFamily: FLARE_FONT_FAMILY.bold,
+    fontSize: FLARE_FONT_SIZE.pageTitle,
+    lineHeight: FLARE_LINE_HEIGHT.pageTitle,
   },
   hero: {
     alignItems: "center",

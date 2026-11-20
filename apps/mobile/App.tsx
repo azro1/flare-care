@@ -46,14 +46,13 @@ import {
   Pressable,
   StyleProp,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   useWindowDimensions,
   View,
   ViewStyle,
 } from "react-native";
-import { SLATE_SAGE, TILE_CHIP } from "./lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "./lib/slateSage";
 import { ScrollView } from "./lib/scrollViews";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -88,6 +87,7 @@ import {
   peekBioLockSnapshot,
   readLockEnabled,
   setLockEnabled,
+  bindBiometricPromptScrim,
 } from "./lib/biometricLock";
 import { clearRememberedSession, readRememberedSession, rememberSession } from "./lib/rememberedSession";
 import { readAuthLegalAccepted, setAuthLegalAccepted } from "./lib/authLegalAcceptance";
@@ -137,9 +137,12 @@ import {
 import {
   HYDRATION_TARGET,
   fetchHydrationTarget,
+  getHydrationGlassesSnapshot,
   getHydrationTargetSnapshot,
+  hasHydrationTargetSnapshot,
   saveHydrationReset,
   saveHydrationTarget,
+  setHydrationGlassesSnapshot,
 } from "./lib/hydrationShared";
 import { EMPTY_ACTIVITY_INSIGHT } from "./lib/activityInsights";
 import {
@@ -2371,26 +2374,37 @@ function HydrationScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const navigation = useNavigation<any>();
   const bottomScrollInset = useBottomTabScrollInset();
-  const [glasses, setGlasses] = useState(() => dashboardSnapshotByUserId[user.id]?.todaySummary.hydration ?? 0);
+  const today = todayYmd();
+  const [glasses, setGlasses] = useState(() => {
+    const day = todayYmd();
+    const cached = getHydrationGlassesSnapshot(user.id, day);
+    if (cached !== undefined) return cached;
+    return dashboardSnapshotByUserId[user.id]?.todaySummary.hydration ?? 0;
+  });
+  const [glassesReady, setGlassesReady] = useState(
+    () =>
+      getHydrationGlassesSnapshot(user.id, todayYmd()) !== undefined ||
+      dashboardSnapshotByUserId[user.id] !== undefined,
+  );
   const [target, setTarget] = useState(() => getHydrationTargetSnapshot(user.id));
+  const [targetReady, setTargetReady] = useState(() => hasHydrationTargetSnapshot(user.id));
   const [targetOpen, setTargetOpen] = useState(false);
   const [savingTarget, setSavingTarget] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const glassesRef = useRef(glasses);
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const today = todayYmd();
   const atGoal = glasses >= target;
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerTitleAlign: "center",
       headerTitleContainerStyle: undefined,
-      headerTitle: "My Hydration",
+      headerTitle: "Fluid input",
       headerRight: () => (
         <InfoHintButton
-          title="My Hydration"
+          title="Fluid input"
           message="Track how much you drink throughout the day. Keep an eye on your progress to see how you're doing."
-          accessibilityLabel="About My Hydration"
+          accessibilityLabel="About Fluid input"
         />
       ),
     });
@@ -2414,20 +2428,38 @@ function HydrationScreen({ user }: { user: SessionUser }) {
       .eq("date", today)
       .maybeSingle();
     if (error) {
-      setGlasses(0);
+      setHydrationGlassesSnapshot(user.id, today, 0);
+      setGlassesReady(true);
+      setGlasses((prev) => (prev === 0 ? prev : 0));
     } else {
-      setGlasses(data?.glasses ?? 0);
+      const next = data?.glasses ?? 0;
+      setHydrationGlassesSnapshot(user.id, today, next);
+      setGlassesReady(true);
+      setGlasses((prev) => (prev === next ? prev : next));
     }
   }, [today, user.id]);
 
   useFocusEffect(
     useCallback(() => {
-      const cached = dashboardSnapshotByUserId[user.id]?.todaySummary.hydration;
-      if (cached !== undefined) setGlasses(cached);
-      setTarget(getHydrationTargetSnapshot(user.id));
+      const cachedGlasses = getHydrationGlassesSnapshot(user.id, today);
+      if (cachedGlasses !== undefined) {
+        setGlassesReady(true);
+        setGlasses((prev) => (prev === cachedGlasses ? prev : cachedGlasses));
+      } else if (dashboardSnapshotByUserId[user.id] !== undefined) {
+        const snap = dashboardSnapshotByUserId[user.id].todaySummary.hydration;
+        setGlassesReady(true);
+        setGlasses((prev) => (prev === snap ? prev : snap));
+      }
+      if (hasHydrationTargetSnapshot(user.id)) {
+        const snapTarget = getHydrationTargetSnapshot(user.id);
+        setTargetReady(true);
+        setTarget((prev) => (prev === snapTarget ? prev : snapTarget));
+      }
       let cancelled = false;
       void fetchHydrationTarget(user.id).then((next) => {
-        if (!cancelled) setTarget(next);
+        if (cancelled) return;
+        setTargetReady(true);
+        setTarget((prev) => (prev === next ? prev : next));
       });
       const task = InteractionManager.runAfterInteractions(() => {
         void load();
@@ -2443,6 +2475,7 @@ function HydrationScreen({ user }: { user: SessionUser }) {
     (next: number) => {
       const clamped = Math.max(0, Math.min(target, next));
       glassesRef.current = clamped;
+      setHydrationGlassesSnapshot(user.id, today, clamped);
       setGlasses(clamped);
       if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
       persistTimerRef.current = setTimeout(() => {
@@ -2453,7 +2486,7 @@ function HydrationScreen({ user }: { user: SessionUser }) {
             { onConflict: "user_id,date" },
           );
           if (error) {
-            showFlareAlert("Could not update hydration", error.message);
+            showFlareAlert("Could not update fluid input", error.message);
             void load();
             return;
           }
@@ -2497,7 +2530,7 @@ function HydrationScreen({ user }: { user: SessionUser }) {
           <ConfirmModal
             visible={resetConfirmOpen}
             title="Reset progress"
-            message="This will reset your hydration progress for today and cannot be undone."
+            message="This will reset your fluid input progress for today and cannot be undone."
             confirmLabel="Reset"
             cancelLabel="Cancel"
             onCancel={() => setResetConfirmOpen(false)}
@@ -2526,7 +2559,12 @@ function HydrationScreen({ user }: { user: SessionUser }) {
     >
       <LogHistoryCard style={styles.hydrationCard}>
         <View style={styles.hydrationTrackerBody}>
-          <HydrationProgressRing glasses={glasses} target={target} atGoal={atGoal} />
+          <HydrationProgressRing
+            glasses={glasses}
+            target={target}
+            atGoal={atGoal}
+            settled={glassesReady && targetReady}
+          />
 
           <Pressable
             accessibilityRole="button"
@@ -2583,7 +2621,7 @@ function ReportsScreen({ user }: { user: SessionUser }) {
     const text = [
       `Symptoms: ${symptoms.data?.length ?? 0}`,
       `Medication tracking logs: ${meds.data?.length ?? 0}`,
-      hydrationLines.length ? `Hydration logs:\n${hydrationLines.join("\n")}` : "Hydration logs: none",
+      hydrationLines.length ? `Fluid input logs:\n${hydrationLines.join("\n")}` : "Fluid input logs: none",
       `Bowel logs: ${bowel.data?.length ?? 0}`,
       `Weight logs: ${weight.data?.length ?? 0}`,
       `Appointments: ${appts.data?.length ?? 0}`,
@@ -3283,7 +3321,7 @@ function AboutScreen() {
 
       <Text style={[styles.dashboardSectionTitleLeft, { color: c.text }]}>What is Flarecare?</Text>
       <Text style={[styles.text, styles.aboutBody, { color: c.textMuted }]}>
-        Flarecare is a mobile app for IBD self-management. You can record symptoms, medications, hydration, bowel
+        Flarecare is a mobile app for IBD self-management. You can record symptoms, medications, fluid input, bowel
         movements, weight, and appointments; receive medication reminders; review summaries on your dashboard; prepare
         appointment briefs; and export reports to share with your clinician—all in one place on your device.
       </Text>
@@ -3747,27 +3785,56 @@ function AccountSecurityScreen({
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
-        <Card>
+        <Card style={{ backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card }}>
           {bioReady ? (
             <View style={styles.settingRow}>
               <View style={styles.settingTextCol}>
-                <View style={styles.settingTitleRow}>
-                  <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.fingerprint} size={18} color={c.primary} />
-                  <Text style={[styles.settingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                    {unlockTitle}
-                  </Text>
-                </View>
-                <Text style={[styles.settingHint, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                <Text
+                  style={[
+                    styles.settingTitle,
+                    styles.settingCardTitle,
+                    {
+                      color: c.text,
+                      fontFamily: TYPOGRAPHY.fontFamily.medium,
+                      fontWeight: TYPOGRAPHY.fontWeight.medium,
+                    },
+                  ]}
+                >
+                  {unlockTitle}
+                </Text>
+                <Text
+                  style={[
+                    styles.settingHint,
+                    styles.settingCardHint,
+                    { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                  ]}
+                >
                   {unlockHint}
                 </Text>
               </View>
-              <Switch
-                value={bioOn}
-                onValueChange={toggleBio}
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: bioOn, disabled: !bioAvailable }}
+                accessibilityLabel={unlockTitle}
                 disabled={!bioAvailable}
-                trackColor={{ true: c.primary, false: c.appearanceChipInactiveBg }}
-                thumbColor={c.white}
-              />
+                android_ripple={null}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={() => void toggleBio(!bioOn)}
+                style={styles.unlockSwitch}
+              >
+                <View
+                  style={[styles.unlockSwitchTrack, { backgroundColor: c.appearanceChipInactiveBg }]}
+                />
+                <View
+                  style={[
+                    styles.unlockSwitchThumb,
+                    {
+                      backgroundColor: c.isDark ? c.progressFill : c.primary,
+                      left: bioOn ? 26 : 6,
+                    },
+                  ]}
+                />
+              </Pressable>
             </View>
           ) : (
             <View style={styles.securityTogglePlaceholder}>
@@ -3776,15 +3843,32 @@ function AccountSecurityScreen({
           )}
         </Card>
 
-        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, marginTop: SPACING.lg }}>
-          <TrayRow
-            icon={FLARE_CHROME_LUCIDE.delete}
-            iconColor={c.destructiveFill}
-            hugIcon
-            label="Delete account"
-            onPress={() => setDeleteAccountConfirmOpen(true)}
-          />
-        </Card>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete account"
+          onPress={() => setDeleteAccountConfirmOpen(true)}
+          style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Card style={{ marginTop: SPACING.lg, backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card }}>
+            <View style={styles.settingRow}>
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.delete} size={18} color={c.destructiveFill} />
+              <Text
+                style={[
+                  styles.settingTitle,
+                  styles.settingCardTitle,
+                  {
+                    color: c.text,
+                    fontFamily: TYPOGRAPHY.fontFamily.medium,
+                    fontWeight: TYPOGRAPHY.fontWeight.medium,
+                    flex: 1,
+                  },
+                ]}
+              >
+                Delete account
+              </Text>
+            </View>
+          </Card>
+        </Pressable>
 
         <ConfirmModal
           visible={deleteAccountConfirmOpen}
@@ -3946,39 +4030,52 @@ function SettingsScreen() {
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 16 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: 6, paddingBottom: bottomScrollInset + 16 },
+        ]}
       >
-        <Card style={c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}>
+        <Card style={{ backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card }}>
           <View style={styles.settingRow}>
             <View style={styles.settingTextCol}>
               <View style={styles.settingTitleRow}>
-                <FlareLucideIcon
-                  icon={darkOn ? FLARE_CHROME_LUCIDE.moon : FLARE_CHROME_LUCIDE.sun}
-                  size={18}
-                  color={c.primary}
-                />
-                <Text style={[styles.settingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold, flex: 1 }]}>
-                  {darkOn ? "Dark mode" : "Light mode"}
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.contrast} size={18} color={c.primary} />
+                <Text
+                  style={[
+                    styles.settingTitle,
+                    styles.settingCardTitle,
+                    { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium, fontWeight: TYPOGRAPHY.fontWeight.medium, flex: 1 },
+                  ]}
+                >
+                  Theme
                 </Text>
               </View>
-              <Text style={[styles.settingHint, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                {darkOn
-                  ? "A darker theme that's easier on the eyes in low light."
-                  : "A bright, clean theme that's easy to read in daylight."}
+              <Text
+                style={[
+                  styles.settingHint,
+                  styles.settingHintWithIcon,
+                  styles.settingCardHint,
+                  { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                ]}
+              >
+                Light or dark appearance
               </Text>
             </View>
             <Pressable
               accessibilityRole="switch"
               accessibilityState={{ checked: darkOn }}
-              accessibilityLabel={darkOn ? "Dark mode" : "Light mode"}
+              accessibilityLabel="Theme"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => setAppearancePreference(darkOn ? "light" : "dark")}
-              style={[styles.appearanceSwitchTrack, { backgroundColor: c.surfaceSubtle }]}
+              style={[
+                styles.appearanceSwitchTrack,
+                { backgroundColor: c.isDark ? c.surfaceSubtle : SLATE_SAGE_LIGHT.stillTrack },
+              ]}
             >
               <View
                 style={[
                   styles.appearanceSwitchIconSlot,
-                  darkOn ? styles.appearanceSwitchIconRight : styles.appearanceSwitchIconLeft,
+                  darkOn ? styles.appearanceSwitchIconLeft : styles.appearanceSwitchIconRight,
                 ]}
                 pointerEvents="none"
               >
@@ -3992,8 +4089,8 @@ function SettingsScreen() {
                 style={[
                   styles.appearanceSwitchThumb,
                   {
-                    backgroundColor: c.primary,
-                    alignSelf: darkOn ? "flex-start" : "flex-end",
+                    backgroundColor: c.isDark ? c.progressFill : c.primary,
+                    alignSelf: darkOn ? "flex-end" : "flex-start",
                   },
                 ]}
               />
@@ -4007,16 +4104,29 @@ function SettingsScreen() {
           onPress={() => navigation.navigate("Reminders")}
           style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
         >
-          <Card style={{ marginTop: SPACING.lg, ...(c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null) }}>
+          <Card style={{ marginTop: SPACING.lg, backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card }}>
             <View style={styles.settingRow}>
               <View style={styles.settingTextCol}>
                 <View style={styles.settingTitleRow}>
                   <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.notifications} size={18} color={c.primary} />
-                  <Text style={[styles.settingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold, flex: 1 }]}>
+                  <Text
+                    style={[
+                      styles.settingTitle,
+                      styles.settingCardTitle,
+                      { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium, fontWeight: TYPOGRAPHY.fontWeight.medium, flex: 1 },
+                    ]}
+                  >
                     Push Notifications and Reminders
                   </Text>
                 </View>
-                <Text style={[styles.settingHint, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                <Text
+                  style={[
+                    styles.settingHint,
+                    styles.settingHintWithIcon,
+                    styles.settingCardHint,
+                    { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                  ]}
+                >
                   Get reminders and updates.
                 </Text>
               </View>
@@ -4202,9 +4312,11 @@ let suppressNextPushAnimation = false;
 function MainBottomTabBar({
   routeName,
   navigationRef,
+  onSelect,
 }: {
   routeName: string;
   navigationRef: NavigationContainerRef<Record<string, object | undefined>> | null;
+  onSelect: (target: "Today" | "Track" | "Care" | "Me") => void;
 }) {
   const { colors } = useFlareTheme();
   const c = useFlareColors();
@@ -4217,13 +4329,13 @@ function MainBottomTabBar({
       style={[
         styles.bottomTabIconSlot,
         active ? styles.bottomTabActiveIcon : null,
-        active ? { backgroundColor: c.isDark ? TILE_CHIP.dark.circle : TILE_CHIP.light.circle } : null,
+        active ? { backgroundColor: c.progressFill } : null,
       ]}
     >
       <FlareLucideIcon
         icon={icon}
         size={TAB_BAR.iconSize}
-        color={active ? colors.navActiveIcon : colors.navInactive}
+        color={active ? (c.isDark ? TILE_CHIP.dark.icon : TILE_CHIP.light.icon) : colors.navInactive}
       />
     </View>
   );
@@ -4233,6 +4345,7 @@ function MainBottomTabBar({
   }
 
   const go = (target: "Today" | "Track" | "Care" | "Me") => {
+    onSelect(target);
     navigationRef?.navigate(target as never);
   };
 
@@ -4505,10 +4618,7 @@ function AppTabs({
     const name = navigationRef.getCurrentRoute()?.name;
     if (!name) return;
     handleListExpansionNavigationRouteChange(user.id, name);
-    /** Defer tab-bar setState until the slide settles — mid-transition re-renders hitch the animation. */
-    InteractionManager.runAfterInteractions(() => {
-      setFocusRouteName((prev) => (prev === name ? prev : name));
-    });
+    setFocusRouteName((prev) => (prev === name ? prev : name));
   }, [navigationRef, user.id]);
 
   const onNavigationReady = useCallback(() => {
@@ -4549,7 +4659,7 @@ function AppTabs({
       MedicationTrackingHistory: "Medication Logs",
       MedicationLogDetail: "Log",
       SymptomLogWizard: "Log Symptoms",
-      MedicationTrackingWizard: "Track Medications",
+      MedicationTrackingWizard: "Medications",
       WellbeingWizard: "My Wellbeing",
       AccountInfo: "Information",
       AccountPersonalDetails: "Personal Details",
@@ -4565,7 +4675,7 @@ function AppTabs({
       MyCard: "My IBD Card",
       MyTools: "My tools",
       Reminders: "Reminders",
-      Hydration: "My Hydration",
+      Hydration: "Fluid input",
       Meds: "My Meds",
       MedicationDetail: "Medication",
       Bowel: "",
@@ -4901,7 +5011,11 @@ function AppTabs({
           </AppStack.Navigator>
         </View>
         <View style={styles.bottomTabBarOverlay} pointerEvents="box-none">
-          <MainBottomTabBar routeName={focusRouteName} navigationRef={navigationRef} />
+          <MainBottomTabBar
+            routeName={focusRouteName}
+            navigationRef={navigationRef}
+            onSelect={(target) => setFocusRouteName((prev) => (prev === target ? prev : target))}
+          />
         </View>
       </View>
       </ListSelectionChromeProvider>
@@ -4919,6 +5033,7 @@ export default function App() {
           {/* Last sibling → confirm overlays (via Portal) paint above the whole app, full-screen and
               unpadded, with no native Modal window slide. */}
           <OverlayOutlet />
+          <BiometricPromptTopScrim />
         </FlareThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -5353,6 +5468,52 @@ function AppRoot() {
       {content}
       <ThemedStatusBar authScreenActive={authScreenActive} />
     </>
+  );
+}
+
+function BiometricPromptTopScrim() {
+  const insets = useSafeAreaInsets();
+  const [visible, setVisible] = useState(false);
+  const painted = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    bindBiometricPromptScrim({
+      show: () =>
+        new Promise<void>((resolve) => {
+          painted.current = resolve;
+          setVisible(true);
+        }),
+      hide: () => setVisible(false),
+    });
+    return () => bindBiometricPromptScrim(null);
+  }, []);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="none"
+      onShow={() => {
+        const resolve = painted.current;
+        painted.current = null;
+        resolve?.();
+      }}
+      onRequestClose={() => {}}
+    >
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: Math.max(insets.top, 1),
+          backgroundColor: "rgba(0,0,0,0.5)",
+        }}
+      />
+    </Modal>
   );
 }
 
@@ -6231,15 +6392,27 @@ const styles = StyleSheet.create({
   settingTitle: {
     fontSize: TYPOGRAPHY.fontSize.md,
   },
+  settingCardTitle: {
+    fontSize: textRoles.row.fontSize,
+    lineHeight: textRoles.row.lineHeight,
+  },
   settingHint: {
     fontSize: TYPOGRAPHY.fontSize.sm,
     lineHeight: 18,
   },
+  settingCardHint: {
+    fontSize: textRoles.meta.fontSize,
+    lineHeight: textRoles.meta.lineHeight,
+  },
+  /** Flush with the title: 18 icon + the title-row gap. */
+  settingHintWithIcon: {
+    marginLeft: 18 + SPACING.sm,
+  },
   appearanceSwitchTrack: {
-    width: 54,
-    height: 31,
-    borderRadius: 16,
-    paddingHorizontal: 6,
+    width: 48,
+    height: 28,
+    borderRadius: 14,
+    paddingHorizontal: 4,
     justifyContent: "center",
     position: "relative",
   },
@@ -6266,8 +6439,38 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  appearanceSwitchIconLeft: { left: 7 },
+  appearanceSwitchIconLeft: { left: 5 },
   appearanceSwitchIconRight: { right: 7 },
+  /** System switch shape for Unlock. Not the Theme control. */
+  unlockSwitch: {
+    width: 52,
+    height: 32,
+    justifyContent: "center",
+  },
+  unlockSwitchTrack: {
+    position: "absolute",
+    left: 9,
+    width: 34,
+    height: 14,
+    borderRadius: 7,
+  },
+  unlockSwitchThumb: {
+    position: "absolute",
+    top: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.2,
+        shadowRadius: 1.25,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
   cardSectionTitle: {
     fontSize: TYPOGRAPHY.fontSize.cardTitle,
     marginBottom: SPACING.md,

@@ -94,9 +94,9 @@ export const TAB_BAR = {
   insetBottom: 28,
   /** Lucide icon size inside each tab. */
   iconSize: 22,
-  /** Active Today pill. */
+  /** Active tab disc. Width stays; height is the vertical padding around the icon. */
   activePillWidth: 64,
-  activePillHeight: 32,
+  activePillHeight: 36,
   /** Tab label font size. */
   labelFontSize: TYPOGRAPHY.type.nav.fontSize,
   /** Gap between icon and label. */
@@ -316,6 +316,12 @@ export const TRACK_TILES = {
   historyMinHeight: 44,
 } as const;
 
+/** Day chip on the Care appointment card. Padding on every side. Fully rounded. */
+export const CARE_DAY_CHIP = {
+  padH: SPACING.md,
+  padV: 6,
+} as const;
+
 /** Next visit card on Care. Values with no shared token. */
 export const NEXT_VISIT = {
   labelGap: 6,
@@ -438,7 +444,7 @@ export const TRENDS_BLOCK_GAP = 18;
 
 /** History activity card only. Trends keeps the constants above. */
 export const HISTORY_ACTIVITY_CARD_PAD = 20;
-export const HISTORY_FILTER_ROW_HEIGHT = 48;
+export const HISTORY_FILTER_ROW_HEIGHT = 40;
 export const HISTORY_FILTER_RADIUS = 16;
 export const HISTORY_FILTER_GAP = 8;
 export const HISTORY_FILTER_PAD_LEFT = 16;
@@ -1284,4 +1290,11 @@ export const PLAIN_GREETING_CARD = {
   mascotBottom: 4,
   mascotOpacity: 0.95,
   wrapPaddingTop: 0,
+} as const;
+
+/** Empty Care header. 1.5× the Today greeting flame, on the right of the title. */
+export const CARE_HEADER_MASCOT = {
+  size: PLAIN_GREETING_CARD.mascotSize * 1.5,
+  height: PLAIN_GREETING_CARD.mascotHeight * 1.5,
+  opacity: PLAIN_GREETING_CARD.mascotOpacity,
 } as const;

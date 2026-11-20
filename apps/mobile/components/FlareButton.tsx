@@ -2,11 +2,14 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { APPOINTMENT_SHEET, FLARE_FONT_FAMILY, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
+import { TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
 /** Shared by primary/secondary buttons and appearance toggles on Settings. */
 export const FLARE_BUTTON_BORDER_RADIUS = RADIUS.button;
 export const FLARE_BUTTON_MIN_HEIGHT = APPOINTMENT_SHEET.saveHeight;
+/** Dialog actions. Shorter than a page CTA so the label isn't floating in a 54-tall pill. */
+export const FLARE_BUTTON_DIALOG_MIN_HEIGHT = 40;
 export const FLARE_BUTTON_PADDING_H = 12;
 /** Label size for all primary/secondary CTAs — 16 (`navTitle`), not body 14. */
 export const FLARE_BUTTON_FONT_SIZE = TYPOGRAPHY.fontSize.cardTitle;
@@ -69,6 +72,7 @@ export function PrimaryButton({
   noTopMargin,
   compact,
   roomy,
+  dialog,
 }: {
   title: string;
   onPress: () => void;
@@ -84,6 +88,8 @@ export function PrimaryButton({
   compact?: boolean;
   /** Extra horizontal padding inside the button. */
   roomy?: boolean;
+  /** Confirm and notice modals. 40 tall, not the 54 page CTA. */
+  dialog?: boolean;
 }) {
   const c = useFlareColors();
   const onPrimary = variant === "onPrimary";
@@ -96,8 +102,10 @@ export function PrimaryButton({
     <Pressable
       onPress={onPress}
       disabled={inactive}
+      hitSlop={dialog ? { top: 4, bottom: 4 } : undefined}
       style={[
         flareButtonStyles.button,
+        dialog ? { minHeight: FLARE_BUTTON_DIALOG_MIN_HEIGHT } : null,
         roomy ? { paddingHorizontal: SPACING.xl } : null,
         noTopMargin ? { marginTop: 0 } : null,
         fitContent ? { alignSelf: "flex-start" } : null,
@@ -105,9 +113,11 @@ export function PrimaryButton({
           ? { backgroundColor: inactive ? "rgba(255,255,255,0.78)" : c.white }
           : danger
             ? { backgroundColor: c.destructiveFill, opacity: inactive ? 0.5 : 1 }
-            : destructive
-              ? { backgroundColor: c.cta, opacity: inactive ? 0.5 : 1 }
-              : { backgroundColor: inactive ? c.primaryDisabledBg : c.cta },
+            : dialog
+              ? { backgroundColor: TILE_CHIP.dark.circle, opacity: inactive ? 0.5 : 1 }
+              : destructive
+                ? { backgroundColor: c.cta, opacity: inactive ? 0.5 : 1 }
+                : { backgroundColor: inactive ? c.primaryDisabledBg : c.cta },
       ]}
     >
       {loading ? (
@@ -121,7 +131,9 @@ export function PrimaryButton({
               compact ? { fontSize: FLARE_FONT_SIZE.body } : null,
               onPrimary
                 ? { color: inactive ? c.primaryHover : c.primary }
-                : { color: inactive ? c.primaryHover : labelOnFill },
+                : dialog && !danger
+                  ? { color: TILE_CHIP.dark.icon }
+                  : { color: inactive ? c.primaryHover : labelOnFill },
             ]}
           >
             {title}
@@ -269,6 +281,7 @@ export function SecondaryButton({
   borderlessFill = "card",
   noTopMargin,
   compact,
+  dialog,
 }: {
   title: string;
   onPress: () => void;
@@ -286,6 +299,8 @@ export function SecondaryButton({
   noTopMargin?: boolean;
   /** Keep label at 14 while using shared button height (e.g. auth landing). */
   compact?: boolean;
+  /** Confirm and notice modals. 40 tall, not the 54 page CTA. */
+  dialog?: boolean;
 }) {
   const c = useFlareColors();
   const onPrimary = variant === "onPrimary";
@@ -297,7 +312,9 @@ export function SecondaryButton({
       ? c.link
       : titleColor === "destructive"
         ? c.destructiveFill
-        : c.secondaryBtnText;
+        : dialog
+          ? c.primary
+          : c.secondaryBtnText;
   const outline = borderless
     ? null
     : onPrimary
@@ -311,22 +328,29 @@ export function SecondaryButton({
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      hitSlop={dialog ? { top: 4, bottom: 4 } : undefined}
       style={[
         flareButtonStyles.buttonSecondary,
+        dialog ? { minHeight: FLARE_BUTTON_DIALOG_MIN_HEIGHT } : null,
         noTopMargin ? { marginTop: 0 } : null,
         onPrimary
           ? {
               backgroundColor: disabled ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.12)",
               ...(outline ?? null),
             }
-          : {
-              backgroundColor: borderless
-                ? borderlessFill === "surfaceSubtle"
-                  ? c.surfaceSubtle
-                  : c.card
-                : c.secondaryBtnBg,
-              ...(outline ?? null),
-            },
+          : dialog
+            ? {
+                backgroundColor: "transparent",
+                borderWidth: 0,
+              }
+            : {
+                backgroundColor: borderless
+                  ? borderlessFill === "surfaceSubtle"
+                    ? c.surfaceSubtle
+                    : c.card
+                  : c.secondaryBtnBg,
+                ...(outline ?? null),
+              },
         !onPrimary && disabled ? { opacity: 0.55 } : null,
       ]}
     >

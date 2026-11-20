@@ -1,6 +1,4 @@
-import { useNavigation } from "@react-navigation/native";
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Platform, Pressable, StyleSheet } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import {
@@ -20,8 +18,7 @@ export function useTrackerThumbFabLayout(tabBarClearance = 0) {
 }
 
 /**
- * Thumb-reach + on tracker hubs. Hidden until the stack push settles so it does not
- * slide with the page while the tab bar stays fixed.
+ * Thumb-reach + on tracker hubs. Sits on the shared thumb position as soon as the screen is shown.
  */
 export function TrackerThumbFab({
   accessibilityLabel,
@@ -39,60 +36,18 @@ export function TrackerThumbFab({
   right?: number;
 }) {
   const c = useFlareColors();
-  const navigation = useNavigation();
   const layout = useTrackerThumbFabLayout(tabBarClearance);
   const fabBottom = bottom ?? layout.fabBottom;
   const fabInsetRight = right ?? layout.fabInsetRight;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const [ready, setReady] = useState(false);
-  const revealedRef = useRef(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const reveal = () => {
-      if (cancelled || revealedRef.current) return;
-      revealedRef.current = true;
-      setReady(true);
-      Animated.timing(opacity, {
-        toValue: 1,
-        duration: 140,
-        useNativeDriver: true,
-      }).start();
-    };
-
-    // Native-stack event — keep FAB off-screen motion until the push lands.
-    const unsubTransition = (
-      navigation as {
-        addListener: (
-          event: string,
-          cb: (e: { data?: { closing?: boolean } }) => void,
-        ) => () => void;
-      }
-    ).addListener("transitionEnd", (e) => {
-      if (e?.data?.closing) return;
-      reveal();
-    });
-
-    // Fallback when there is no push animation (or transitionEnd never fires).
-    const fallback = setTimeout(reveal, 450);
-
-    return () => {
-      cancelled = true;
-      unsubTransition();
-      clearTimeout(fallback);
-    };
-  }, [navigation, opacity]);
 
   return (
-    <Animated.View
-      pointerEvents={ready ? "box-none" : "none"}
+    <View
+      pointerEvents="box-none"
       style={[
         styles.fabWrap,
         {
           bottom: fabBottom,
           right: fabInsetRight,
-          opacity,
         },
       ]}
     >
@@ -119,7 +74,7 @@ export function TrackerThumbFab({
       >
         <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={30} color={c.onCta} />
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 

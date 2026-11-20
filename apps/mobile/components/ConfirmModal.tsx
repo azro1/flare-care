@@ -120,12 +120,13 @@ export function ConfirmModal({
             <View style={styles.actions}>
               {!notice ? (
                 <View style={styles.actionSlot}>
-                  <SecondaryButton noTopMargin title={cancelLabel} onPress={onCancel} />
+                  <SecondaryButton noTopMargin dialog title={cancelLabel} onPress={onCancel} />
                 </View>
               ) : null}
               <View style={styles.actionSlot}>
                 <PrimaryButton
                   noTopMargin
+                  dialog
                   title={confirmLabel}
                   onPress={onConfirm}
                   variant={confirmVariant}

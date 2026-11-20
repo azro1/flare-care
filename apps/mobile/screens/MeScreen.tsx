@@ -2,15 +2,13 @@
 import { Pressable, View, Text, StyleSheet } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation } from "@react-navigation/native";
-import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
+import { CARE_EMPHASIS, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
 import { bottomTabBarScrollInset, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
-import { Card } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type MeUser = {
@@ -30,7 +28,8 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
   const insets = useSafeAreaInsets();
 
   const userName = (user.displayName ?? "").trim().split(/\s+/)[0] || "User";
-  const userEmail = user.email || "";
+  const rowChip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const rowTitle = colors.isDark ? CARE_EMPHASIS.title : colors.text;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.screen }]}>
@@ -44,128 +43,74 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         <View style={styles.menuRow}>
           <HeaderOverflowMenu navigation={navigation} routeName="Me" edgePadding={0} compact />
         </View>
-        <Text
-          style={[
-            styles.pageTitle,
-            {
-              color: colors.text,
-              fontFamily: TYPOGRAPHY.fontFamily.display,
-              fontSize: type.screenTitle.fontSize,
-              lineHeight: type.screenTitle.lineHeight,
-            },
-          ]}
-        >
-          Profile
-        </Text>
-        <Card
-          noPadding
-          style={[
-            styles.accountCard,
-            styles.flatCard,
-            {
-              marginBottom: SPACING.xl,
-              paddingVertical: colors.isDark ? SPACING.card : SPACING.lg,
-              backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card,
-            },
-          ]}
-        >
-          <View style={styles.profileRow}>
-            <View
+        <Text style={[styles.pageTitle, type.screenTitle, { color: colors.text }]}>Profile</Text>
+        <View style={styles.profileRow}>
+          <View style={[styles.profileAvatar, { backgroundColor: rowChip.circle }]}>
+            <Text
               style={[
-                styles.profileAvatar,
-                { backgroundColor: (colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light).circle },
+                styles.profileInitial,
+                { color: rowChip.icon, fontFamily: TYPOGRAPHY.fontFamily.bold },
               ]}
             >
-              <Text
-                style={[
-                  styles.profileInitial,
-                  {
-                    color: (colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light).icon,
-                    fontFamily: TYPOGRAPHY.fontFamily.bold,
-                  },
-                ]}
-              >
-                {userName.charAt(0).toUpperCase()}
-              </Text>
-            </View>
-            <View style={styles.profileText}>
-              <Text style={[styles.profileName, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                {userName}
-              </Text>
-              {userEmail ? (
-                <Text style={[styles.profileEmail, { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {userEmail}
-                </Text>
-              ) : null}
-            </View>
+              {userName.charAt(0).toUpperCase()}
+            </Text>
           </View>
-        </Card>
-
-        <Card
-          noPadding
-          style={[
-            styles.groupCard,
-            styles.flatCard,
-            { backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
-          ]}
-        >
-          <TrayRow
-            iconDisc
-            plain
-            icon={FLARE_CHROME_LUCIDE.person}
-            label="Personal details"
-            showChevron
-            style={styles.accountRow}
-            onPress={() => navigation.navigate("AccountPersonalDetails")}
-          />
-          <TrayRow
-            iconDisc
-            plain
-            icon={FLARE_CHROME_LUCIDE.infoCircle}
-            label="Information"
-            showChevron
-            style={styles.accountRow}
-            onPress={() => navigation.navigate("AccountInfo")}
-          />
-          <TrayRow
-            iconDisc
-            plain
-            icon={FLARE_CHROME_LUCIDE.shield}
-            label="Security"
-            showChevron
-            style={styles.accountRow}
-            onPress={() => navigation.navigate("AccountSecurity")}
-          />
-          <TrayRow
-            iconDisc
-            plain
-            icon={FLARE_CHROME_LUCIDE.card}
-            label="Legal"
-            showChevron
-            style={styles.accountRow}
-            onPress={() => navigation.navigate("AccountLegal")}
-          />
-          <TrayRow
-            iconDisc
-            plain
-            icon={FLARE_CHROME_LUCIDE.help}
-            label="Help"
-            showChevron
-            style={styles.accountRow}
-            onPress={() => navigation.navigate("AccountHelp")}
-          />
-        </Card>
-
-        <View style={styles.logoutRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Log out"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            onPress={() => confirmLogOut(onLogout)}
-          >
-            <Text style={[styles.logoutLabel, { color: colors.text }]}>Log out</Text>
-          </Pressable>
+          <View style={styles.profileText}>
+            <Text style={[styles.profileName, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+              {userName}
+            </Text>
+          </View>
         </View>
+        <TrayRow
+          plain
+          labelColor={rowTitle}
+          label="Personal details"
+          showChevron
+          style={styles.accountRow}
+          onPress={() => navigation.navigate("AccountPersonalDetails")}
+        />
+        <TrayRow
+          plain
+          labelColor={rowTitle}
+          label="Information"
+          showChevron
+          style={styles.accountRow}
+          onPress={() => navigation.navigate("AccountInfo")}
+        />
+        <TrayRow
+          plain
+          labelColor={rowTitle}
+          label="Security"
+          showChevron
+          style={styles.accountRow}
+          onPress={() => navigation.navigate("AccountSecurity")}
+        />
+        <TrayRow
+          plain
+          labelColor={rowTitle}
+          label="Legal"
+          showChevron
+          style={styles.accountRow}
+          onPress={() => navigation.navigate("AccountLegal")}
+        />
+        <TrayRow
+          plain
+          labelColor={rowTitle}
+          label="Help"
+          showChevron
+          style={styles.accountRow}
+          onPress={() => navigation.navigate("AccountHelp")}
+        />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Log out"
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          onPress={() => confirmLogOut(onLogout)}
+          style={styles.logoutRow}
+        >
+          <Text style={[styles.logoutLabel, { color: colors.text }]}>Log out</Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -188,28 +133,13 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   pageTitle: {
-    marginBottom: SPACING.lg,
-  },
-  flatCard: {
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  accountCard: {
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  groupCard: {
-    paddingVertical: SPACING.xs,
-    paddingHorizontal: SPACING.xxs,
-  },
-  accountRow: {
-    paddingVertical: 11,
-    marginVertical: 0,
+    marginBottom: SPACING.xl,
   },
   profileRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.card,
+    marginBottom: SPACING.lg,
   },
   profileAvatar: {
     width: 56,
@@ -226,19 +156,22 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   profileName: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    fontSize: FLARE_FONT_SIZE.pageTitle,
+    fontWeight: TYPOGRAPHY.fontWeight.semibold,
   },
-  profileEmail: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    marginTop: SPACING.xs,
+  accountRow: {
+    paddingVertical: SPACING.lg,
+    paddingHorizontal: 0,
+    marginVertical: 0,
+    backgroundColor: "transparent",
   },
   logoutRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: SPACING.xl,
+    alignSelf: "center",
+    alignItems: "center",
+    paddingVertical: SPACING.lg,
   },
   logoutLabel: {
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontFamily: TYPOGRAPHY.fontFamily.medium,
     fontSize: FLARE_FONT_SIZE.navTitle,
   },
 });

@@ -37,6 +37,8 @@ import {
   medicationHasReminder,
   fetchTakenMedicationIdsForToday,
   getMedsListExpandedCount,
+  getTakenMedicationIdsCache,
+  setTakenMedicationIdsCache,
   medicationPayloadFromForm,
   medicationUpdatePayloadFromForm,
   deleteMedicationsForUser,
@@ -300,7 +302,11 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   const tabBarClearance = bottomTabBarHeight(insets.bottom);
 
   const { meds: medications, loading: dataLoading, load } = useMedicationsList(user.id);
-  const listLoading = useDeferredListLoading(dataLoading);
+  const [takenIds, setTakenIds] = useState<Set<string>>(
+    () => new Set(getTakenMedicationIdsCache(user.id) ?? []),
+  );
+  const [takenReady, setTakenReady] = useState(() => getTakenMedicationIdsCache(user.id) !== undefined);
+  const listLoading = useDeferredListLoading(dataLoading || !takenReady);
   const error = "";
 
   const [sheetVisible, setSheetVisible] = useState(false);
@@ -318,18 +324,30 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   });
 
   const [expandedCount, setExpandedCount] = useState(() => getMedsListExpandedCount(user.id));
-  const [takenIds, setTakenIds] = useState<Set<string>>(() => new Set());
 
   useFocusEffect(
     useCallback(() => {
       setExpandedCount(getMedsListExpandedCount(user.id));
+      const cached = getTakenMedicationIdsCache(user.id);
+      if (cached !== undefined) {
+        setTakenReady(true);
+        setTakenIds((prev) => {
+          if (prev.size === cached.length && cached.every((id) => prev.has(id))) return prev;
+          return new Set(cached);
+        });
+      }
       let cancelled = false;
       void fetchTakenMedicationIdsForToday(user.id)
         .then((ids) => {
-          if (!cancelled) setTakenIds(new Set(ids));
+          if (cancelled) return;
+          setTakenReady(true);
+          setTakenIds((prev) => {
+            if (prev.size === ids.length && ids.every((id) => prev.has(id))) return prev;
+            return new Set(ids);
+          });
         })
         .catch(() => {
-          if (!cancelled) setTakenIds(new Set());
+          if (!cancelled) setTakenReady(true);
         });
       return () => {
         cancelled = true;
@@ -433,6 +451,12 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
           .from(TABLES.MEDICATION_TAKEN)
           .insert({ user_id: user.id, medication_id: id, taken_date: today });
         if (insertError) throw insertError;
+        setTakenIds((prev) => {
+          const next = new Set(prev);
+          next.add(String(id));
+          setTakenMedicationIdsCache(user.id, [...next]);
+          return next;
+        });
         invalidateDashboardSnapshot(user.id);
         showFlareAlert("Marked as taken today");
       } catch (err: any) {
@@ -473,10 +497,12 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomTabBarScrollInset(insets.bottom) }]}
       >
-        {listLoading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="small" color={c.primary} />
-          </View>
+        {listLoading || !takenReady ? (
+          listLoading ? (
+            <View style={styles.loadingWrap}>
+              <ActivityIndicator size="small" color={c.primary} />
+            </View>
+          ) : null
         ) : error ? (
           <Card>
             <Text style={[styles.errorText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>

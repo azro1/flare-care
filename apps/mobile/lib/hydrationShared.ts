@@ -20,6 +20,11 @@ export function getHydrationTargetSnapshot(userId: string): number {
   return hydrationTargetByUserId.get(userId) ?? HYDRATION_TARGET;
 }
 
+/** True once this session has loaded their target, not the default 6. */
+export function hasHydrationTargetSnapshot(userId: string): boolean {
+  return hydrationTargetByUserId.has(userId);
+}
+
 export async function fetchHydrationTarget(userId: string): Promise<number> {
   const { data, error } = await supabase
     .from(TABLES.USER_PREFERENCES)
@@ -46,10 +51,23 @@ export async function saveHydrationTarget(userId: string, cups: number): Promise
   hydrationTargetByUserId.set(userId, target);
 }
 
+const hydrationGlassesByUserId = new Map<string, { day: string; glasses: number }>();
+
+/** Cups already loaded for this day, so the ring can paint in place. */
+export function getHydrationGlassesSnapshot(userId: string, day: string): number | undefined {
+  const hit = hydrationGlassesByUserId.get(userId);
+  if (!hit || hit.day !== day) return undefined;
+  return hit.glasses;
+}
+
+export function setHydrationGlassesSnapshot(userId: string, day: string, glasses: number) {
+  hydrationGlassesByUserId.set(userId, { day, glasses });
+}
+
 export const HYDRATION_ICON = FLARE_FEATURE_LUCIDE.hydration;
 export const HYDRATION_EMPTY_ICON = FLARE_FEATURE_LUCIDE.hydration;
 
-export const HYDRATION_RESET_ACTIVITY_TITLE = "Reset hydration progress";
+export const HYDRATION_RESET_ACTIVITY_TITLE = "Reset fluid input progress";
 
 export function hydrationResetStorageKey(userId: string, dateIso: string) {
   return `flarecare-hydration-reset-${userId}-${dateIso}`;
