@@ -1,17 +1,36 @@
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, FLARE_LINE_HEIGHT } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 
 const RING_SIZE = 196;
 const STROKE_WIDTH = 12;
 const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 /** Soft disc inset from the stroke so goal content sits in a clear center. */
 const INNER_DISC = RING_SIZE - STROKE_WIDTH * 2 - 20;
 const CHECK_BADGE = 40;
+
+function ringPoint(angle: number) {
+  const cx = RING_SIZE / 2;
+  const cy = RING_SIZE / 2;
+  return {
+    x: cx + RADIUS * Math.cos(angle),
+    y: cy + RADIUS * Math.sin(angle),
+  };
+}
+
+/** Arc from 12 o’clock, clockwise. A full turn is a circle, not this path. */
+function progressArc(progress: number): string {
+  const start = -Math.PI / 2;
+  const clamped = Math.min(Math.max(progress, 0), 0.999);
+  const end = start + clamped * Math.PI * 2;
+  const from = ringPoint(start);
+  const to = ringPoint(end);
+  const large = clamped > 0.5 ? 1 : 0;
+  return `M ${from.x} ${from.y} A ${RADIUS} ${RADIUS} 0 ${large} 1 ${to.x} ${to.y}`;
+}
 
 export const HYDRATION_RING_SIZE = RING_SIZE;
 
@@ -20,14 +39,17 @@ export function HydrationProgressRing({
   glasses,
   target,
   atGoal,
+  settled = true,
 }: {
   glasses: number;
   target: number;
   atGoal: boolean;
+  /** False until today’s cups and target are known, so the arc does not sweep in after land. */
+  settled?: boolean;
 }) {
   const c = useFlareColors();
   const progress = atGoal ? 1 : Math.min(1, target > 0 ? glasses / target : 0);
-  const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+  const showProgress = settled && progress > 0;
   const goalEnter = useRef(new Animated.Value(atGoal ? 1 : 0)).current;
 
   useEffect(() => {
@@ -65,18 +87,25 @@ export function HydrationProgressRing({
           strokeWidth={STROKE_WIDTH}
           fill="none"
         />
-        <Circle
-          cx={RING_SIZE / 2}
-          cy={RING_SIZE / 2}
-          r={RADIUS}
-          stroke={c.primary}
-          strokeWidth={STROKE_WIDTH}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-          strokeDashoffset={strokeDashoffset}
-          transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-        />
+        {showProgress && progress >= 1 ? (
+          <Circle
+            cx={RING_SIZE / 2}
+            cy={RING_SIZE / 2}
+            r={RADIUS}
+            stroke={c.primary}
+            strokeWidth={STROKE_WIDTH}
+            fill="none"
+          />
+        ) : null}
+        {showProgress && progress < 1 ? (
+          <Path
+            d={progressArc(progress)}
+            stroke={c.primary}
+            strokeWidth={STROKE_WIDTH}
+            fill="none"
+            strokeLinecap="round"
+          />
+        ) : null}
       </Svg>
 
       <View style={styles.center} pointerEvents="none">

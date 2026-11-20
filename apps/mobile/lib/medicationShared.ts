@@ -245,15 +245,34 @@ export async function fetchMedicationsForUser(userId: string): Promise<Medicatio
   return rows;
 }
 
+function takenTodayStamp(): string {
+  return new Date().toISOString().split("T")[0];
+}
+
+const takenTodayIdsByUserId: Record<string, { day: string; ids: string[] }> = {};
+
+/** Today's taken medication ids, if this session already loaded them. */
+export function getTakenMedicationIdsCache(userId: string): string[] | undefined {
+  const hit = takenTodayIdsByUserId[userId];
+  if (!hit || hit.day !== takenTodayStamp()) return undefined;
+  return hit.ids;
+}
+
+export function setTakenMedicationIdsCache(userId: string, ids: string[]) {
+  takenTodayIdsByUserId[userId] = { day: takenTodayStamp(), ids: [...ids] };
+}
+
 export async function fetchTakenMedicationIdsForToday(userId: string): Promise<string[]> {
-  const today = new Date().toISOString().split("T")[0];
+  const today = takenTodayStamp();
   const { data, error } = await supabase
     .from(TABLES.MEDICATION_TAKEN)
     .select("medication_id")
     .eq("user_id", userId)
     .eq("taken_date", today);
   if (error) throw error;
-  return (data ?? []).map((row) => String(row.medication_id));
+  const ids = (data ?? []).map((row) => String(row.medication_id));
+  setTakenMedicationIdsCache(userId, ids);
+  return ids;
 }
 
 export async function toggleMedicationTakenToday(

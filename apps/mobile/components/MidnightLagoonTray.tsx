@@ -56,6 +56,12 @@ type TrayRowProps = {
   bareIcon?: boolean;
   /** 36dp TILE_CHIP circle, as on Track. Other lists stay bare. */
   iconDisc?: boolean;
+  /** Disc fill. Defaults to the oat chip. Care passes cool slate. */
+  iconDiscFill?: string;
+  /** Glyph on the disc. Defaults to the oat chip icon. */
+  iconDiscIcon?: string;
+  /** Title colour. Defaults to the screen text colour. */
+  labelColor?: string;
   /** Glyph colour. Defaults to listIconGlyph (lemon). Custom iconColor also tints the tile wash. */
   iconColor?: string;
   /** Drop the icon slot so the label sits next to the glyph. */
@@ -90,6 +96,9 @@ export function TrayRow({
   slateRadius,
   bareIcon = true,
   iconDisc = false,
+  iconDiscFill,
+  iconDiscIcon,
+  labelColor,
   iconColor,
   hugIcon,
   railColor,
@@ -100,6 +109,7 @@ export function TrayRow({
   style,
 }: TrayRowProps) {
   const colors = useFlareColors();
+  const disc = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
 
   const content = (
     <View
@@ -121,13 +131,13 @@ export function TrayRow({
             <View
               style={[
                 styles.iconDisc,
-                { backgroundColor: (colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light).circle },
+                { backgroundColor: iconDiscFill ?? disc.circle },
               ]}
             >
               <FlareLucideIcon
                 icon={icon}
                 size={TRACK_TILES.iconSize}
-                color={(colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light).icon}
+                color={iconDiscIcon ?? disc.icon}
               />
             </View>
           ) : (
@@ -153,7 +163,7 @@ export function TrayRow({
               style={[
                 styles.trayRowLabel,
                 {
-                  color: colors.text,
+                  color: labelColor ?? colors.text,
                   fontFamily: labelFontFamily ?? TYPOGRAPHY.fontFamily.medium,
                   fontWeight: labelFontWeight ?? (labelFontFamily ? TYPOGRAPHY.fontWeight.regular : TYPOGRAPHY.fontWeight.medium),
                 },

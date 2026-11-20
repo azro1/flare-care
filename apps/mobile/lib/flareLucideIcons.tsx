@@ -17,6 +17,7 @@ import {
   Circle,
   CircleUser,
   Cloud,
+  Contrast,
   CloudDrizzle,
   CloudFog,
   CloudLightning,
@@ -141,6 +142,7 @@ export const FLARE_TAB_LUCIDE = {
 export const FLARE_CHROME_LUCIDE = {
   overflow: EllipsisVertical,
   close: X,
+  contrast: Contrast,
   removeRow: CircleMinus,
   back: ArrowLeft,
   forward: ChevronRight,

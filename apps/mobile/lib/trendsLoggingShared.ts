@@ -35,12 +35,28 @@ export type TrendsFilterId =
   | "intake"
   | "output";
 
+/** One Track log, excluding the All filter. Order matches the Track screen. */
+export type TrendsLogType = Exclude<TrendsFilterId, "all">;
+
+export const TRENDS_LOG_TYPES: TrendsLogType[] = [
+  "symptoms",
+  "wellbeing",
+  "trackMeds",
+  "hydration",
+  "intake",
+  "weight",
+  "output",
+  "bowel",
+];
+
+export type TrendsDayCounts = Record<TrendsLogType, number>;
+
 export const TRENDS_FILTERS: { id: TrendsFilterId; label: string }[] = [
   { id: "all", label: "All" },
   { id: "symptoms", label: "Symptoms" },
-  { id: "trackMeds", label: "Track Medications" },
+  { id: "trackMeds", label: "Medications" },
   { id: "wellbeing", label: "Wellbeing" },
-  { id: "hydration", label: "Hydration" },
+  { id: "hydration", label: "Fluid input" },
   { id: "bowel", label: "Bowel" },
   { id: "weight", label: "Weight" },
   { id: "intake", label: "Food & Drink" },
@@ -55,13 +71,15 @@ export type TrendsDayPoint = {
   date: string;
   /** Entries logged that day for the active filter. */
   count: number;
+  /** Same entries, split by log type, so a bar can be stacked. */
+  byType: TrendsDayCounts;
 };
 
 /** In-memory seed per user + period + filter — land Trends without a spinner flash. */
 const trendsDayPointsCacheByKey: Record<string, TrendsDayPoint[]> = {};
 
 function trendsDayPointsCacheKey(userId: string, period: TrendsPeriod, filter: TrendsFilterId): string {
-  return `${userId}::${period}::${filter}`;
+  return `${userId}::${period}::${filter}::byType`;
 }
 
 export function getTrendsDayPointsCache(
@@ -139,16 +157,41 @@ function bump(map: Map<string, number>, key: string, by = 1) {
   map.set(key, (map.get(key) ?? 0) + by);
 }
 
+function emptyCounts(): TrendsDayCounts {
+  return {
+    symptoms: 0,
+    wellbeing: 0,
+    trackMeds: 0,
+    hydration: 0,
+    intake: 0,
+    weight: 0,
+    output: 0,
+    bowel: 0,
+  };
+}
+
 function emptyDaySeries(start: Date, dayCount: number): TrendsDayPoint[] {
   const points: TrendsDayPoint[] = [];
   for (let i = 0; i < dayCount; i += 1) {
-    points.push({ date: toYmd(addDays(start, i)), count: 0 });
+    points.push({ date: toYmd(addDays(start, i)), count: 0, byType: emptyCounts() });
   }
   return points;
 }
 
-function applyCounts(points: TrendsDayPoint[], counts: Map<string, number>): TrendsDayPoint[] {
-  return points.map((p) => ({ date: p.date, count: counts.get(p.date) ?? 0 }));
+function applyTypeMaps(
+  points: TrendsDayPoint[],
+  maps: Partial<Record<TrendsLogType, Map<string, number>>>,
+): TrendsDayPoint[] {
+  return points.map((p) => {
+    const byType = emptyCounts();
+    let count = 0;
+    for (const id of TRENDS_LOG_TYPES) {
+      const n = maps[id]?.get(p.date) ?? 0;
+      byType[id] = n;
+      count += n;
+    }
+    return { date: p.date, count, byType };
+  });
 }
 
 async function fetchIsoDayCounts(
@@ -202,17 +245,10 @@ async function fetchDateOnlyCounts(
   return map;
 }
 
-function mergeCountMaps(maps: Map<string, number>[]): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const map of maps) {
-    for (const [k, v] of map) bump(out, k, v);
-  }
-  return out;
-}
-
 /**
  * Daily entry counts for the chosen period + filter (oldest → newest).
  * Empty days are 0 — gaps are intentional.
+ * `byType` keeps each log separate so a day bar can be stacked.
  */
 export async function fetchTrendsDayPoints(
   userId: string,
@@ -231,41 +267,30 @@ export async function fetchTrendsDayPoints(
   const base = emptyDaySeries(start, dayCount);
 
   const need = (id: TrendsFilterId) => filter === "all" || filter === id;
+  const jobs: Promise<[TrendsLogType, Map<string, number>]>[] = [];
+  const push = (id: TrendsLogType, job: Promise<Map<string, number>>) => {
+    if (need(id)) jobs.push(job.then((map) => [id, map]));
+  };
 
-  const jobs: Promise<Map<string, number>>[] = [];
+  push("symptoms", fetchIsoDayCounts(TABLES.LOG_SYMPTOMS, userId, "created_at", startIso, endExclusiveIso));
+  push("trackMeds", fetchIsoDayCounts(TABLES.LOG_MEDICATIONS, userId, "created_at", startIso, endExclusiveIso));
+  push("wellbeing", fetchDateOnlyCounts(TABLES.DAILY_WELLBEING, userId, startYmd, endYmd));
+  push(
+    "hydration",
+    fetchDateOnlyCounts(TABLES.DAILY_HYDRATION, userId, startYmd, endYmd, {
+      select: "date,glasses",
+      includeRow: (row) => Number(row.glasses) > 0,
+    }),
+  );
+  push("bowel", fetchIsoDayCounts(TABLES.BOWEL_MOVEMENTS, userId, "occurred_at", startIso, endExclusiveIso));
+  push("weight", fetchDateOnlyCounts(TABLES.TRACK_WEIGHT, userId, startYmd, endYmd));
+  push("intake", fetchIsoDayCounts(TABLES.TRACK_INTAKE, userId, "occurred_at", startIso, endExclusiveIso));
+  push("output", fetchIsoDayCounts(TABLES.TRACK_OUTPUT, userId, "occurred_at", startIso, endExclusiveIso));
 
-  if (need("symptoms")) {
-    jobs.push(fetchIsoDayCounts(TABLES.LOG_SYMPTOMS, userId, "created_at", startIso, endExclusiveIso));
-  }
-  if (need("trackMeds")) {
-    jobs.push(fetchIsoDayCounts(TABLES.LOG_MEDICATIONS, userId, "created_at", startIso, endExclusiveIso));
-  }
-  if (need("wellbeing")) {
-    jobs.push(fetchDateOnlyCounts(TABLES.DAILY_WELLBEING, userId, startYmd, endYmd));
-  }
-  if (need("hydration")) {
-    jobs.push(
-      fetchDateOnlyCounts(TABLES.DAILY_HYDRATION, userId, startYmd, endYmd, {
-        select: "date,glasses",
-        includeRow: (row) => Number(row.glasses) > 0,
-      }),
-    );
-  }
-  if (need("bowel")) {
-    jobs.push(fetchIsoDayCounts(TABLES.BOWEL_MOVEMENTS, userId, "occurred_at", startIso, endExclusiveIso));
-  }
-  if (need("weight")) {
-    jobs.push(fetchDateOnlyCounts(TABLES.TRACK_WEIGHT, userId, startYmd, endYmd));
-  }
-  if (need("intake")) {
-    jobs.push(fetchIsoDayCounts(TABLES.TRACK_INTAKE, userId, "occurred_at", startIso, endExclusiveIso));
-  }
-  if (need("output")) {
-    jobs.push(fetchIsoDayCounts(TABLES.TRACK_OUTPUT, userId, "occurred_at", startIso, endExclusiveIso));
-  }
-
-  const maps = await Promise.all(jobs);
-  return applyCounts(base, mergeCountMaps(maps));
+  const pairs = await Promise.all(jobs);
+  const maps: Partial<Record<TrendsLogType, Map<string, number>>> = {};
+  for (const [id, map] of pairs) maps[id] = map;
+  return applyTypeMaps(base, maps);
 }
 
 export function totalTrendsEntries(points: TrendsDayPoint[]): number {

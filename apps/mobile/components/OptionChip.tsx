@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
+import { FLARE_BUTTON_DIALOG_MIN_HEIGHT } from "./FlareButton";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { useFlareColors } from "../theme";
 
@@ -23,6 +24,7 @@ export function OptionChip({
       accessibilityState={{ selected }}
       onPress={onPress}
       disabled={disabled}
+      hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [
         styles.chip,
         {
@@ -50,13 +52,17 @@ export function OptionChip({
 
 const styles = StyleSheet.create({
   chip: {
+    minHeight: FLARE_BUTTON_DIALOG_MIN_HEIGHT,
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
+    paddingVertical: SPACING.sm,
     borderRadius: RADIUS.button,
     borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
   },
   label: {
     fontSize: TYPOGRAPHY.fontSize.md,
     textAlign: "center",
+    includeFontPadding: false,
   },
 });

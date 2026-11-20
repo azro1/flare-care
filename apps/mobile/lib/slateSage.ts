@@ -9,6 +9,8 @@ export const SLATE_SAGE_ACCENT_TEXT_LIGHT = "#60503E";
 /** Task stripe. The progress bar is ember, not this. */
 export const SLATE_SAGE_STRIPE = "#CBBBA8";
 export const SLATE_SAGE_STRIPE_LIGHT = "#847461";
+/** Pale oat for the light Care header. Discs stay the stripe light. */
+export const SLATE_SAGE_PALE_OAT = "#F6EDE2";
 export const SLATE_SAGE_PROGRESS = "#C25921";
 export const SLATE_SAGE_PROGRESS_LIGHT = "#B5521B";
 /** Icon on an espresso chip or the Today pill. */
@@ -25,10 +27,24 @@ export const SLATE_SAGE_WEATHER = "#313A3E";
 /** Small flame icon on dark. The mascot PNG stays #B5521B. */
 export const SLATE_SAGE_FLAME_ICON = "#C25921";
 
-/** Meds and Hydration chips, and the Today pill. */
+/**
+ * Care emphasis. Orange is the Tomorrow chip.
+ * Icon discs use TILE_CHIP, on a card or on the page.
+ */
+export const CARE_EMPHASIS = {
+  fill: "#DA3800",
+  onFill: "#FFFFFF",
+  title: "#EEF2F5",
+} as const;
+
+/**
+ * One oat disc for light and dark, on a card or on the page.
+ * The circle is the light oat stripe. The icon is the oat that already sits on a chip.
+ * That pair clears the card and the page, so screens do not swap discs.
+ */
 export const TILE_CHIP = {
-  dark: { circle: "#453F37", icon: "#ECDFD0" },
-  light: { circle: "#F6EDE2", icon: "#60503E" },
+  dark: { circle: SLATE_SAGE_STRIPE_LIGHT, icon: SLATE_SAGE_ON_CHIP },
+  light: { circle: SLATE_SAGE_STRIPE_LIGHT, icon: SLATE_SAGE_ON_CHIP },
 } as const;
 
 export const SLATE_SAGE = {
@@ -104,5 +120,5 @@ export const SLATE_SAGE_LIGHT = {
   error: SLATE_SAGE_OVERDUE_LIGHT,
   onCta: "#FFFFFF",
   /** Neutral disc behind icons. */
-  disc: "#E2E7E6",
+  disc: "#D6DCDA",
 } as const;

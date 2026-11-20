@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, View, Text, StyleSheet } from "react-native";
-import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { TYPOGRAPHY, DIMENSIONS, RADIUS, smallTextTracking } from "../designTokens";
 import { FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
@@ -13,13 +13,16 @@ const STAT_TILE_RADIUS = RADIUS.tile;
 const TILE_PAD = 16;
 const TILE_LABEL_LINE = 20;
 const TILE_LABEL_SIZE = 15;
-
+const CAPTION_LINE = 18;
+const VALUE_TOP = 52;
+const TOTAL_OFFSET = 26;
+const TOTAL_LINE = 22;
 type FillStatTileProps = {
   label: string;
   value: string;
   total: string;
   caption: string;
-  /** Kept for callers. This tile does not draw a ring. */
+  /** Kept for callers. This tile does not draw a bar. */
   ratio: number;
   fill: string;
   fillTop?: string;
@@ -54,6 +57,8 @@ export function FillStatTile({
           {
             backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
             borderRadius: STAT_TILE_RADIUS,
+            borderWidth: colors.isDark ? 0 : 1,
+            borderColor: SLATE_SAGE_LIGHT.border,
           },
         ]}
       >
@@ -151,7 +156,7 @@ const styles = StyleSheet.create({
   valueRow: {
     position: "absolute",
     left: TILE_PAD,
-    top: 52,
+    top: VALUE_TOP,
     flexDirection: "row",
     alignItems: "flex-start",
   },
@@ -163,9 +168,9 @@ const styles = StyleSheet.create({
   },
   total: {
     fontSize: 18,
-    lineHeight: 22,
+    lineHeight: TOTAL_LINE,
     marginLeft: 1,
-    marginTop: 26,
+    marginTop: TOTAL_OFFSET,
     includeFontPadding: false,
   },
   caption: {
@@ -173,7 +178,7 @@ const styles = StyleSheet.create({
     left: TILE_PAD,
     bottom: TILE_PAD,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: CAPTION_LINE,
     includeFontPadding: false,
   },
 });

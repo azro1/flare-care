@@ -4,6 +4,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
+import { AuroraBackground } from "../components/AuroraBackground";
 import { SPACING } from "../designTokens";
 import { type } from "../theme/typography";
 import { FlareLucideIcon, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE } from "../lib/flareLucideIcons";
@@ -137,7 +138,7 @@ export function TrackScreen({ user }: TrackScreenProps) {
     { key: "symptoms", icon: FLARE_FEATURE_LUCIDE.symptoms, label: "Symptoms", onPress: () => navigation.navigate("SymptomLogWizard") },
     { key: "wellbeing", icon: FLARE_FEATURE_LUCIDE.wellbeing, label: "Wellbeing", onPress: () => navigation.navigate("WellbeingWizard") },
     { key: "medications", icon: FLARE_FEATURE_LUCIDE.meds, label: "Medications", onPress: () => navigation.navigate("MedicationTrackingWizard") },
-    { key: "hydration", icon: FLARE_FEATURE_LUCIDE.hydration, label: "Hydration", onPress: () => navigation.navigate("Hydration") },
+    { key: "hydration", icon: FLARE_FEATURE_LUCIDE.hydration, label: "Fluid in", onPress: () => navigation.navigate("Hydration") },
     { key: "intake", icon: FLARE_FEATURE_LUCIDE.intake, label: "Food & drink", onPress: () => navigation.navigate("Intake") },
     { key: "weight", icon: FLARE_FEATURE_LUCIDE.weight, label: "Weight", onPress: () => navigation.navigate("Weight") },
     { key: "output", icon: FLARE_FEATURE_LUCIDE.output, label: "Fluid out", onPress: () => navigation.navigate("Output") },
@@ -153,19 +154,18 @@ export function TrackScreen({ user }: TrackScreenProps) {
         return (
           <View key={row[0].key} style={styles.row}>
             {row.map((tile) => {
-              const showUnread = tile.key === "hydration" && logged.hydration;
+              const loggedToday = logged[tile.key];
               return (
               <Pressable
                 key={tile.key}
                 accessibilityRole="button"
-                accessibilityLabel={showUnread ? "Hydration, new" : tile.label}
+                accessibilityLabel={loggedToday ? `${tile.label}, logged today` : tile.label}
                 onPress={tile.onPress}
                 style={[
                   styles.tile,
                   { width: tileWidth, backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card },
                 ]}
               >
-                {showUnread ? <View style={[styles.dot, { backgroundColor: colors.progressFill }]} /> : null}
                 <View style={[styles.disc, { backgroundColor: chip.circle }]}>
                   <FlareLucideIcon
                     icon={tile.icon}
@@ -174,9 +174,12 @@ export function TrackScreen({ user }: TrackScreenProps) {
                     strokeWidth={FLARE_LUCIDE_STROKE}
                   />
                 </View>
-                <Text numberOfLines={1} style={[styles.tileLabel, type.row, { color: colors.text }]}>
-                  {tile.label}
-                </Text>
+                <View style={styles.labelRow}>
+                  <Text numberOfLines={1} style={[styles.tileLabel, type.row, { color: colors.text }]}>
+                    {tile.label}
+                  </Text>
+                  {loggedToday ? <View style={[styles.dot, { backgroundColor: colors.progressFill }]} /> : null}
+                </View>
               </Pressable>
               );
             })}
@@ -187,9 +190,10 @@ export function TrackScreen({ user }: TrackScreenProps) {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.screen }]}>
+    <View style={[styles.screen, { backgroundColor: colors.screenSolid }]}>
+      <AuroraBackground light={!colors.isDark} />
       <ScrollView
-        style={styles.scroll}
+        style={[styles.scroll, { backgroundColor: "transparent" }]}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: insets.top + 6, paddingBottom: bottomTabBarScrollInset(insets.bottom) },
@@ -226,6 +230,8 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flex: 1,
+    overflow: "visible",
+    backgroundColor: "transparent",
   },
   scrollContent: {
     paddingHorizontal: SPACING.screen,
@@ -275,14 +281,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  tileLabel: {
+  labelRow: {
     flex: 1,
     minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  tileLabel: {
+    flexShrink: 1,
   },
   dot: {
-    position: "absolute",
-    right: TRACK_TILES.dotInset,
-    top: (TRACK_TILES.height - TRACK_TILES.dot) / 2,
     width: TRACK_TILES.dot,
     height: TRACK_TILES.dot,
     borderRadius: TRACK_TILES.dot / 2,
