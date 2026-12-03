@@ -351,7 +351,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
             </Card>
           ) : (
             <>
-              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+              <Card noPadding>
                 {historyRows.map((row) => {
                   const timestamp = new Date(row.date).toLocaleDateString("en-GB", {
                     day: "numeric",
@@ -360,6 +360,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
                   return (
                     <TrayRow
                       key={row.id}
+                      plain
                       icon={FLARE_FEATURE_LUCIDE.weight}
                       label={formatWeightKg(row.value_kg)}
                       value={timestamp}
@@ -371,6 +372,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
                         else navigation.navigate("WeightLogDetail", { id: String(row.id) });
                       }}
                       onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
+                      style={styles.weightRow}
                     />
                   );
                 })}
@@ -430,6 +432,10 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: TYPOGRAPHY.fontSize.md,
     textAlign: "center",
+  },
+  weightRow: {
+    marginVertical: 0,
+    backgroundColor: "transparent",
   },
   loadMore: {
     paddingVertical: SPACING.md,

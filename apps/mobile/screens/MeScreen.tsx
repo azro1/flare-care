@@ -1,5 +1,6 @@
-﻿import React from "react";
+﻿import React, { useState } from "react";
 import { Pressable, View, Text, StyleSheet } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation } from "@react-navigation/native";
 import { CARE_EMPHASIS, TILE_CHIP } from "../lib/slateSage";
@@ -7,6 +8,8 @@ import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { bottomTabBarScrollInset, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
+import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
+import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { SageDivider, sageSeparatorColor } from "../lib/sageSeparators";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,13 +29,19 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
   const insets = useSafeAreaInsets();
+  const [accountCardSize, setAccountCardSize] = useState({ width: 0, height: 0 });
 
   const userName = (user.displayName ?? "").trim().split(/\s+/)[0] || "User";
-  const rowChip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const carePill = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const avatarFill = carePill.circle;
+  const avatarLetter = colors.isDark ? carePill.icon : colors.onCta;
   const rowTitle = colors.isDark ? CARE_EMPHASIS.title : colors.text;
   const rowDisc = {
     plain: true as const,
     showChevron: true as const,
+    iconDisc: true as const,
+    iconDiscFill: avatarFill,
+    iconDiscIcon: avatarLetter,
     labelColor: rowTitle,
     style: styles.accountRow,
   };
@@ -50,11 +59,15 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
           <HeaderOverflowMenu navigation={navigation} routeName="Me" edgePadding={0} compact />
         </View>
         <View style={styles.profileRow}>
-          <View style={[styles.profileAvatar, { backgroundColor: rowChip.circle }]}>
+          <View style={[styles.profileAvatar, { backgroundColor: avatarFill }]}>
             <Text
               style={[
                 styles.profileInitial,
-                { color: rowChip.icon, fontFamily: TYPOGRAPHY.fontFamily.bold },
+                {
+                  color: avatarLetter,
+                  fontFamily: TYPOGRAPHY.fontFamily.semibold,
+                  fontWeight: TYPOGRAPHY.fontWeight.semibold,
+                },
               ]}
             >
               {userName.charAt(0).toUpperCase()}
@@ -66,19 +79,51 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
             </Text>
           </View>
         </View>
-        <View style={styles.accountList}>
+        <View
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setAccountCardSize((current) =>
+              current.width === width && current.height === height ? current : { width, height },
+            );
+          }}
+          style={[cardSurfaceStyle(colors, { padding: null }), styles.accountCard]}
+        >
+        {colors.isDark && accountCardSize.width > 0 && accountCardSize.height > 0 ? (
+          <Svg
+            pointerEvents="none"
+            style={{ position: "absolute", left: 0, top: 0 }}
+            width={accountCardSize.width}
+            height={accountCardSize.height}
+          >
+            <Defs>
+              <LinearGradient id="meAccountCardWash" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={colors.medsFillTop} />
+                <Stop offset="1" stopColor={colors.medsFillBottom} />
+              </LinearGradient>
+            </Defs>
+            <Rect
+              x={0}
+              y={0}
+              width={accountCardSize.width}
+              height={accountCardSize.height}
+              fill="url(#meAccountCardWash)"
+            />
+          </Svg>
+        ) : null}
+        <View style={styles.accountCardBody}>
         {(
           [
-            ["Personal details", "AccountPersonalDetails"],
-            ["Information", "AccountInfo"],
-            ["Security", "AccountSecurity"],
-            ["Legal", "AccountLegal"],
-            ["Help", "AccountHelp"],
+            ["Personal details", "AccountPersonalDetails", FLARE_CHROME_LUCIDE.person],
+            ["Information", "AccountInfo", FLARE_CHROME_LUCIDE.infoCircle],
+            ["Security", "AccountSecurity", FLARE_CHROME_LUCIDE.shield],
+            ["Legal", "AccountLegal", FLARE_CHROME_LUCIDE.card],
+            ["Help", "AccountHelp", FLARE_CHROME_LUCIDE.help],
           ] as const
-        ).map(([label, route], index, rows) => (
+        ).map(([label, route, icon], index, rows) => (
           <View key={route}>
             <TrayRow
               {...rowDisc}
+              icon={icon}
               label={label}
               onPress={() => navigation.navigate(route)}
             />
@@ -93,6 +138,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
             ) : null}
           </View>
         ))}
+        </View>
         </View>
 
         <Pressable
@@ -120,16 +166,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
   },
-  menuRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginBottom: SPACING.sm,
-  },
   profileRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.card,
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.lg * 2,
   },
   profileAvatar: {
     width: 64,
@@ -149,8 +190,17 @@ const styles = StyleSheet.create({
     fontSize: FLARE_FONT_SIZE.pageTitle,
     fontWeight: TYPOGRAPHY.fontWeight.semibold,
   },
-  accountList: {
-    paddingHorizontal: SPACING.sm,
+  menuRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginBottom: SPACING.sm,
+  },
+  accountCard: {
+    marginBottom: SPACING.lg,
+  },
+  accountCardBody: {
+    paddingVertical: SPACING.xxs,
+    paddingHorizontal: 18,
   },
   accountRow: {
     paddingVertical: SPACING.lg,
