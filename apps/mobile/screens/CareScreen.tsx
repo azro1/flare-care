@@ -100,6 +100,7 @@ export function CareScreen({ user }: CareScreenProps) {
   const [nextAppointment, setNextAppointment] = useState<CareCardNext | null>(initialCare?.next ?? null);
   const [upcomingCount, setUpcomingCount] = useState(initialCare?.upcoming ?? 0);
   const [apptCardSize, setApptCardSize] = useState({ width: 0, height: 0 });
+  const [listCardSize, setListCardSize] = useState({ width: 0, height: 0 });
   const initialSupplies = supplyDashboardSummaryFromKitListCache(user.id);
   const [suppliesSummary, setSuppliesSummary] = useState<SupplyDashboardSummary | null>(initialSupplies);
   const [suppliesReady, setSuppliesReady] = useState(initialSupplies != null);
@@ -302,6 +303,38 @@ export function CareScreen({ user }: CareScreenProps) {
             <Text style={[type.body, { color: colors.textSecondary }]}> </Text>
           </View>
         )}
+        <View
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setListCardSize((current) =>
+              current.width === width && current.height === height ? current : { width, height },
+            );
+          }}
+          style={[cardSurfaceStyle(colors, { padding: null }), styles.careListCard]}
+        >
+        {colors.isDark && listCardSize.width > 0 && listCardSize.height > 0 ? (
+          <Svg
+            pointerEvents="none"
+            style={{ position: "absolute", left: 0, top: 0 }}
+            width={listCardSize.width}
+            height={listCardSize.height}
+          >
+            <Defs>
+              <LinearGradient id="careListCardWash" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={colors.medsFillTop} />
+                <Stop offset="1" stopColor={colors.medsFillBottom} />
+              </LinearGradient>
+            </Defs>
+            <Rect
+              x={0}
+              y={0}
+              width={listCardSize.width}
+              height={listCardSize.height}
+              fill="url(#careListCardWash)"
+            />
+          </Svg>
+        ) : null}
+        <View style={styles.careListCardBody}>
         <TrayRow
           {...rowDisc}
           icon={FLARE_CHROME_LUCIDE.calendar}
@@ -326,6 +359,8 @@ export function CareScreen({ user }: CareScreenProps) {
           onPress={openSupplies}
         />
         </View>
+        </View>
+        </View>
       </ScrollView>
       <PageFooterWash
         isDark={colors.isDark}
@@ -337,6 +372,13 @@ export function CareScreen({ user }: CareScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  careListCard: {
+    marginBottom: SPACING.card,
+  },
+  careListCardBody: {
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.lg,
+  },
   careRow: {
     paddingVertical: SPACING.card,
     paddingHorizontal: 0,
@@ -389,14 +431,14 @@ const styles = StyleSheet.create({
   dayChip: {
     paddingHorizontal: CARE_DAY_CHIP.padH,
     paddingVertical: CARE_DAY_CHIP.padV,
-    borderRadius: CARE_DAY_CHIP.padV + TYPOGRAPHY.type.label.lineHeight / 2,
+    borderRadius: CARE_DAY_CHIP.padV + TYPOGRAPHY.type.meta.lineHeight / 2,
     alignItems: "center",
     justifyContent: "center",
   },
   dayChipText: {
     fontFamily: TYPOGRAPHY.fontFamily.medium,
-    fontSize: TYPOGRAPHY.type.caption.fontSize,
-    lineHeight: TYPOGRAPHY.type.label.lineHeight,
+    fontSize: TYPOGRAPHY.type.meta.fontSize,
+    lineHeight: TYPOGRAPHY.type.meta.lineHeight,
     includeFontPadding: false,
   },
   nextAppointmentTitle: {

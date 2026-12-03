@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/pulse.png",
+      "image": "./assets/putty logo/pulse.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },

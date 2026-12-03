@@ -1,0 +1,21 @@
+---
+description: Detailed results go in chat.md, not the chat transcript
+alwaysApply: true
+---
+
+# HARD RULE — detailed output goes in chat.md
+
+From the **start of every session**: long results do not go in the chat transcript. Dumping them there spends Simon’s usage allowance.
+
+## Do this
+
+1. Write detailed results, summaries, verdicts, briefs, and explanations to `chat.md` in the project root.
+2. In the chat transcript, leave only a short pointer (what was written, and where).
+3. A one-line spoken or chat confirmation is enough when the detail is already in `chat.md`.
+
+## Do not
+
+- Paste a long brief, list, or explanation into the chat when `chat.md` can hold it.
+- Replace a request Simon left in `chat.md` without reading it first. Add the new write-up; do not wipe his prompt.
+
+Also recorded in `apps/mobile/DEV_NOTES.md`.

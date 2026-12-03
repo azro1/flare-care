@@ -193,7 +193,6 @@ import {
   LogHistoryListQuietPlaceholder,
   LogHistoryCard,
   LogHistoryEmptyState,
-  OneLineTrayList,
   buildBrowseLogRowItem,
   buildTimestampLogRowItem,
   logHistoryCardStyles,
@@ -4409,14 +4408,26 @@ function AccountScreen({
         </Card>
 
         <View style={{ marginTop: SPACING.lg }}>
-          <OneLineTrayList
-            items={ACCOUNT_OPTION_ROUTES.map((item) => ({
-              id: item.route,
-              title: item.label,
-              accessibilityLabel: item.label,
-            }))}
-            onPressItem={(route) => navigation.navigate(route)}
-          />
+          {ACCOUNT_OPTION_ROUTES.map((item) => (
+            <Card key={item.route} style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={item.label}
+                onPress={() => navigation.navigate(item.route)}
+                style={styles.personalFieldRow}
+              >
+                <Text
+                  style={[
+                    styles.settingCardTitle,
+                    { flex: 1, color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+              </Pressable>
+            </Card>
+          ))}
         </View>
 
         <View style={styles.accountDeleteFooter}>

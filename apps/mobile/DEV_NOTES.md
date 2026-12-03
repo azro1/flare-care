@@ -10,6 +10,16 @@ Long-lived conventions, “don’t forget / don’t duplicate,” SQL checklists
 
 ---
 
+## HARD RULE — detailed output goes in chat.md
+
+Long results do not go in the chat transcript. Dumping them there spends Simon’s usage allowance.
+
+- Write detailed results, summaries, verdicts, briefs, and explanations to **`chat.md`** in the project root.
+- The chat transcript gets a short pointer only.
+- Do not wipe a request Simon left in `chat.md`. Add the write-up; keep his prompt.
+
+---
+
 ## Test device
 
 Simon tests the FlareCare mobile app on a **Poco M3 Pro 5G** (Android).
