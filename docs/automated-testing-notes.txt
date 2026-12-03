@@ -1,0 +1,36 @@
+AUTOMATED TESTING - A QUICK GUIDE (for building apps with Cursor)
+
+1. What is an automated test?
+A small script that checks one behaviour of your app.
+You give it one input and say what output you expect.
+Example: "If I log a meal with 2 items, the meal list should show 2 items."
+If the app gives the expected result, the test passes. If not, it fails.
+
+2. Why it matters when you build with Cursor
+Cursor changes a lot of code quickly, often in files you didn't ask about.
+A change for a new feature can quietly break something that worked last week,
+and you might not notice until a user does.
+Automated tests catch that straight away.
+
+3. How it's different from the testing you already do
+What you do now (manual testing): build a feature, then tap through it yourself
+to check it works. That's good, but it only checks that feature, only once.
+Automated testing: once a test is written, it re-checks that behaviour
+every single time, forever, without you doing anything.
+Your old features keep getting checked while you work on new ones.
+
+4. How it works day to day
+The tests run on their own every time the code changes.
+  GREEN = all tests passed, everything is safe.
+  RED   = something broke. The failing test tells you exactly which behaviour.
+When you see red, tell Cursor which test failed and ask it to fix the code
+(not to change the test, unless the behaviour was meant to change).
+
+5. Getting started (practical tips)
+- Start small: write tests for the 3 to 5 things that must never break
+  (logging in, saving data, the main screen loading).
+- Each time you finish a feature, ask Cursor: "Write a test for this feature."
+- Each time you fix a bug, ask Cursor: "Write a test so this bug can't come back."
+- Keep each test about one thing, so a red result is easy to understand.
+- Manual testing still matters for how things look and feel.
+  Automated tests are for "does it still work?"

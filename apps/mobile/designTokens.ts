@@ -57,23 +57,23 @@ export const RADIUS = {
 } as const;
 
 /**
- * Titles and the greeting are Bricolage Grotesque 600.
- * Everything else is Ubuntu Sans. The zero is open, with no slash.
+ * Titles and the greeting are Fredoka 600.
+ * Body text is Nunito 400. Other weights stay Nunito.
  * On Android each weight is its own family name.
  */
-const BODY_FONT = "UbuntuSans_400Regular";
-const BODY_MEDIUM = "UbuntuSans_500Medium";
-const BODY_SEMIBOLD = "UbuntuSans_600SemiBold";
-const COUNT_FONT = "UbuntuSans_700Bold";
-const TITLE_FONT = "BricolageGrotesque_600SemiBold";
-const HEADING_FONT = "Outfit_600SemiBold";
+const BODY_FONT = "Nunito_400Regular";
+const BODY_MEDIUM = "Nunito_500Medium";
+const BODY_SEMIBOLD = "Nunito_600SemiBold";
+const COUNT_FONT = "Nunito_700Bold";
+const TITLE_FONT = "Fredoka_600SemiBold";
+const HEADING_FONT = "Fredoka_600SemiBold";
 
 /** 0.15 tracking on 12–14sp text in dark mode only. */
 export function smallTextTracking(isDark: boolean, fontSize: number): number {
   return isDark && fontSize >= 12 && fontSize <= 14 ? 0.15 : 0;
 }
 
-/** Typography scale. Reading text is Ubuntu Sans. Titles are Bricolage Grotesque. */
+/** Typography scale. Reading text is Nunito. Titles are Fredoka. */
 export const TYPOGRAPHY = {
   fontFamily: {
     /** Body, captions, times */

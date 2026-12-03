@@ -1,6 +1,7 @@
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import React, { useEffect, useRef } from "react";
 import { Animated, InteractionManager } from "react-native";
+import { TYPOGRAPHY } from "../designTokens";
 
 /** Wait for push + modal cover to settle before the first wriggle (avoids post-land shimmy). */
 const WRIGGLE_START_DELAY_MS = 800;
@@ -46,7 +47,7 @@ export function WriggleReminderBell({ color }: { color: string }) {
     <Animated.View style={{ transform: [{ rotate: wiggle }] }}>
       <FlareLucideIcon
         icon={FLARE_CHROME_LUCIDE.notifications}
-        size={14}
+        size={TYPOGRAPHY.fontSize.xs}
         color={color}
         accessibilityElementsHidden
         importantForAccessibility="no"

@@ -1,6 +1,5 @@
 import * as LocalAuthentication from "expo-local-authentication";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
 
 /**
  * Device-level app lock: gate the already-signed-in app behind Face ID / fingerprint.
@@ -118,21 +117,7 @@ export async function setLockEnabled(enabled: boolean): Promise<void> {
   }
 }
 
-type BiometricPromptScrim = {
-  show: () => Promise<void>;
-  hide: () => void;
-};
-
-/** Covers the status-bar strip the Android fingerprint sheet leaves open. */
-let biometricPromptScrim: BiometricPromptScrim | null = null;
-
-export function bindBiometricPromptScrim(next: BiometricPromptScrim | null) {
-  biometricPromptScrim = next;
-}
-
 export async function authenticate(promptMessage: string): Promise<boolean> {
-  const scrim = Platform.OS === "android" ? biometricPromptScrim : null;
-  if (scrim) await scrim.show();
   try {
     const res = await LocalAuthentication.authenticateAsync({
       promptMessage,
@@ -147,8 +132,6 @@ export async function authenticate(promptMessage: string): Promise<boolean> {
   } catch (e) {
     if (__DEV__) console.warn("[biometric] authenticate threw", e);
     return false;
-  } finally {
-    if (scrim) setTimeout(() => scrim.hide(), 220);
   }
 }
 

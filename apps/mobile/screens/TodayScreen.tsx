@@ -6,14 +6,18 @@ import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import {
+  CARE_EMPHASIS,
+  PAGE_EDGE_WASH,
   SLATE_SAGE,
   SLATE_SAGE_LIGHT,
   SLATE_SAGE_OVERDUE_STRIPE,
   SLATE_SAGE_OVERDUE_STRIPE_LIGHT,
-  SLATE_SAGE_STRIPE,
 } from "../lib/slateSage";
-import { SPACING, DIMENSIONS, TYPOGRAPHY, smallTextTracking } from "../designTokens";
+import { SPACING, DIMENSIONS, RADIUS, TYPOGRAPHY, smallTextTracking } from "../designTokens";
+import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
 import { type } from "../theme/typography";
+import { PrimaryButton } from "../components/FlareButton";
+import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { FillStatTile, MEDS_CREST_STROKE } from "../components/MidnightLagoonWeekHeatTile";
 import { PageFooterWash } from "../components/PageFooterWash";
 import { supabase, TABLES } from "../lib/supabase";
@@ -28,6 +32,7 @@ import { fetchHydrationTarget, getHydrationTargetSnapshot } from "../lib/hydrati
 import {
   fetchKitListEntries,
   getMedicalSupplyKitListCache,
+  needsMedicalSuppliesSetup,
   nextDueSupplyKit,
   supplyDueListLabel,
   type KitListEntry,
@@ -50,14 +55,15 @@ import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { formatUkCheckInDate } from "../lib/formatUkDate";
-import { getGreetingLine, greetingToneForLine, peekGreetingLine, type GreetingTone } from "../lib/greetingLine";
+import { getGreetingLine, peekGreetingLine } from "../lib/greetingLine";
+import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
+import { FlareLucideIcon, owmIconIdToLucide } from "../lib/flareLucideIcons";
 
-const MASCOT_BY_TONE: Record<GreetingTone, number> = {
-  tough: require("../assets/mascot/flame-thin-tough-blink.webp"),
-  mixed: require("../assets/mascot/flame-thin-mixed-blink.webp"),
-  good: require("../assets/mascot/flame-thin-good-blink.webp"),
-  new: require("../assets/mascot/flame-thin-new-blink.webp"),
-};
+/** Same pulse mark as the landing. The file is the wave. */
+const PULSE_LOGO = require("../assets/putty logo/pulse.png");
+const PULSE_FILE = { width: 436, height: 237 } as const;
+const PULSE_WAVE_DP = 80;
+const PULSE_WAVE_SCALE = PULSE_WAVE_DP / PULSE_FILE.height;
 import {
   FLARE_FONT_FAMILY,
   GREETING_SCENE,
@@ -137,16 +143,15 @@ function seedStill(userId: string): TodayStillSnapshot | null {
 }
 
 function HeaderWash({ isDark }: { isDark: boolean }) {
-  const top = isDark ? SLATE_SAGE.trayCard : SLATE_SAGE_STRIPE;
-  const bottom = isDark ? SLATE_SAGE.screen : SLATE_SAGE_LIGHT.screen;
+  const top = isDark ? PAGE_EDGE_WASH.darkTop : PAGE_EDGE_WASH.lightTop;
   const id = isDark ? "todayHeaderWashDark" : "todayHeaderWashLight";
   return (
     <View pointerEvents="none" style={styles.headerWash}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={top} />
-            <Stop offset="1" stopColor={bottom} />
+            <Stop offset="0" stopColor={top} stopOpacity={1} />
+            <Stop offset="1" stopColor={top} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
@@ -171,6 +176,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
     greetingPeriodForHour(new Date().getHours()),
   );
   const [encourageLine, setEncourageLine] = useState(() => peekGreetingLine(user.id) ?? "");
+  const [weather, setWeather] = useState<WeatherMeta | null>(() => getCachedWeather(user.id));
 
   useEffect(() => {
     const refreshPeriod = () => {
@@ -190,6 +196,20 @@ export function TodayScreen({ user }: TodayScreenProps) {
       cancelled = true;
     };
   }, [user.id, period]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      void fetchWeatherMeta().then((meta) => {
+        if (cancelled || !meta) return;
+        setWeather(meta);
+        storeWeatherOnSnapshot(user.id, meta);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [user.id]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -361,37 +381,47 @@ export function TodayScreen({ user }: TodayScreenProps) {
         </View>
 
         <View style={styles.pageBody}>
-        <View
-          style={[
-            styles.greetingTopRow,
-            {
-              marginTop: PLAIN_GREETING_CARD.wrapPaddingTop,
-              marginBottom: PLAIN_GREETING_CARD.dateMarginBottom,
-            },
-          ]}
-        >
+        <View style={styles.headerBlock}>
+        <View style={styles.greetingTopRow}>
           <Text
             style={[
               styles.greetingDate,
               {
                 color: colors.textSecondary,
                 fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
-                fontSize: TYPOGRAPHY.type.date.fontSize,
-                lineHeight: TYPOGRAPHY.type.date.lineHeight,
-                letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.date.fontSize),
+                fontSize: TYPOGRAPHY.type.label.fontSize,
+                lineHeight: TYPOGRAPHY.type.label.lineHeight,
+                letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.label.fontSize),
               },
             ]}
             numberOfLines={1}
           >
             {formatUkCheckInDate()}
           </Text>
+          {weather?.temp != null ? (
+            <View style={styles.greetingWeather}>
+              <FlareLucideIcon
+                icon={owmIconIdToLucide(weather.icon)}
+                size={PLAIN_GREETING_CARD.weatherIconSize}
+                color={colors.isDark ? SLATE_SAGE.text : SLATE_SAGE_LIGHT.text}
+              />
+              <Text
+                style={[
+                  styles.greetingTemp,
+                  {
+                    color: colors.isDark ? SLATE_SAGE.text : SLATE_SAGE_LIGHT.text,
+                    fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
+                    fontSize: TYPOGRAPHY.type.weather.fontSize,
+                    lineHeight: TYPOGRAPHY.type.weather.lineHeight,
+                    letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.weather.fontSize),
+                  },
+                ]}
+              >
+                {`${Math.round(weather.temp)}\u00B0`}
+              </Text>
+            </View>
+          ) : null}
         </View>
-        <View
-          style={[
-            styles.greetingWrap,
-            { marginBottom: PLAIN_GREETING_CARD.marginBottom },
-          ]}
-        >
           <View style={styles.greetingTitleRow}>
               <Text
                 style={[
@@ -405,15 +435,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
               >
                 {greetingName ? `${greetingPeriodTitle(period)}, ${greetingName}` : greetingPeriodTitle(period)}
               </Text>
-              <Image
-                pointerEvents="none"
-                source={MASCOT_BY_TONE[greetingToneForLine(encourageLine)]}
-                accessibilityElementsHidden
-                importantForAccessibility="no"
-                contentFit="contain"
-                autoplay
-                style={styles.greetingMascot}
-              />
             </View>
             <Text
               style={[
@@ -421,7 +442,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 {
                   color: colors.textSecondary,
                   fontFamily: TYPOGRAPHY.fontFamily.regular,
-                  fontSize: type.body.fontSize,
+                  fontSize: type.sectionHeading.fontSize,
                   lineHeight: type.body.lineHeight,
                   minHeight: type.body.lineHeight,
                 },
@@ -468,8 +489,8 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   flex: 1,
                   color: colors.text,
                   fontFamily: TYPOGRAPHY.fontFamily.bold,
-                  fontSize: 18,
-                  lineHeight: 24,
+                  fontSize: TYPOGRAPHY.fontSize.stat,
+                  lineHeight: 26,
                 }}
               >
                 Still to do
@@ -554,17 +575,53 @@ export function TodayScreen({ user }: TodayScreenProps) {
               ))}
             </View>
           </>
+        ) : medsTotal === 0 ? (
+          <View style={[cardSurfaceStyle(colors, { padding: SPACING.lg + 2 }), styles.stillEmptyCard]}>
+            <Text
+              style={[
+                type.sectionHeading,
+                {
+                  color: colors.isDark ? CARE_EMPHASIS.title : colors.text,
+                  fontSize: TYPOGRAPHY.fontSize.stat,
+                  lineHeight: 26,
+                },
+              ]}
+            >
+              Nothing to do
+            </Text>
+            <Text style={[type.body, { color: colors.textSecondary }]}>
+              Due meds, supplies, and upcoming appointments show up here.
+            </Text>
+            <PrimaryButton
+              title="Add a supply"
+              fitContent
+              noTopMargin
+              evenPadding
+              onPress={() => {
+                const cached = getMedicalSupplyKitListCache(user.id);
+                if (cached == null || needsMedicalSuppliesSetup(cached.length)) {
+                  navigation.navigate("MedicalSuppliesSetup", { startStep: SUPPLIES_SETUP_STEP_INTRO });
+                  return;
+                }
+                navigation.navigate("MedicalSupplies");
+              }}
+            />
+          </View>
         ) : (
           <View style={styles.caughtUp}>
-            <Image
-              pointerEvents="none"
-              source={MASCOT_BY_TONE.good}
-              accessibilityElementsHidden
-              importantForAccessibility="no"
-              contentFit="contain"
-              autoplay
-              style={styles.caughtUpMascot}
-            />
+            <View style={styles.caughtUpPulse}>
+              <Image
+                pointerEvents="none"
+                source={PULSE_LOGO}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                contentFit="fill"
+                transition={0}
+                priority="high"
+                cachePolicy="memory-disk"
+                style={styles.caughtUpPulseImage}
+              />
+            </View>
             <Text style={[type.body, styles.caughtUpLine, { color: colors.textSecondary }]}>
               All caught up.
             </Text>
@@ -596,10 +653,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     paddingRight: SPACING.sm,
   },
-  greetingWrap: {
-    position: "relative",
-    overflow: "visible",
-  },
   greetingGlow: {
     position: "absolute",
     left: SPACING.md,
@@ -612,9 +665,12 @@ const styles = StyleSheet.create({
     overflow: "visible",
     zIndex: 1,
   },
+  headerBlock: {
+    gap: SPACING.xs,
+  },
   greetingTopRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "space-between",
     gap: SPACING.sm,
     minHeight: 24,
@@ -625,13 +681,25 @@ const styles = StyleSheet.create({
   greetingTitleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACING.sm,
-    marginBottom: PLAIN_GREETING_CARD.greetingMarginBottom,
+    height: type.greeting.lineHeight,
   },
   greetingTitle: {},
+  greetingWeather: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    flexShrink: 0,
+    gap: SPACING.xs,
+    height: 32,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADIUS.pill,
+  },
+  greetingTemp: {},
   greetingMascot: {
-    width: PLAIN_GREETING_CARD.mascotSize,
-    height: PLAIN_GREETING_CARD.mascotHeight,
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 80,
+    height: 92,
     opacity: PLAIN_GREETING_CARD.mascotOpacity,
   },
   greetingEncourage: {},
@@ -652,6 +720,10 @@ const styles = StyleSheet.create({
   },
   stillList: {
     marginBottom: SPACING.card,
+  },
+  stillEmptyCard: {
+    marginBottom: SPACING.xl,
+    gap: 10,
   },
   timelineRow: {
     flexDirection: "row",
@@ -713,9 +785,14 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
     gap: SPACING.md,
   },
-  caughtUpMascot: {
-    width: PLAIN_GREETING_CARD.mascotSize * 2,
-    height: PLAIN_GREETING_CARD.mascotHeight * 2,
+  caughtUpPulse: {
+    width: PULSE_FILE.width * PULSE_WAVE_SCALE,
+    height: PULSE_WAVE_DP,
+    overflow: "hidden",
+  },
+  caughtUpPulseImage: {
+    width: "100%",
+    height: "100%",
   },
   caughtUpLine: {
     textAlign: "center",

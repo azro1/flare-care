@@ -1,0 +1,13 @@
+1. This gate applies only to first-time visitors who have not yet accepted. Once they have accepted, it never shows again. Sign-in then uses the fingerprint or normal flow.
+
+2. When a first-time visitor taps the Google or email sign-in button, the terms of service and privacy sheet slides up and covers the screen.
+
+3. The sheet has an Accept button at the bottom. The user cannot proceed to sign in until they tap Accept.
+
+4. Keep the sheet's existing X close button in the top right. Tapping X closes the sheet. It does not grant access.
+
+5. If they close the sheet and tap Google or email again, the sheet slides up again. It repeats until Accept is tapped.
+
+6. Tapping the Terms or Privacy links inside the sheet still opens the document view, as it does now.
+
+7. Do not change the visual design of the sheet. Change the behaviour only.

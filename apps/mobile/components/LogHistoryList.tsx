@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { EmptyTrayMessage } from "./EmptyTrayMessage";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { cardSurfaceStyle } from "./MidnightLagoonCard";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { STACKED_DETAIL_ROW_EDGE } from "./StackedDetailField";
 import { formatLogWhenLine } from "../lib/logDisplay";
@@ -122,15 +122,7 @@ export function LogHistoryCard({
     <View
       style={[
         logHistoryCardStyles.trackerCard,
-        {
-          backgroundColor: c.isDark ? SLATE_SAGE.trayCard : c.card,
-          overflow: "hidden",
-          shadowColor: c.cardShadow.shadowColor,
-          shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
-          shadowRadius: c.cardShadow.shadowRadius,
-          shadowOffset: c.cardShadow.shadowOffset,
-          elevation: c.cardShadow.elevation,
-        },
+        cardSurfaceStyle(c),
         style,
       ]}
     >

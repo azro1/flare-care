@@ -357,7 +357,7 @@ export function AppointmentQuestionsPane({
           <ActivityIndicator size="small" color={c.primary} />
         </View>
       ) : listEmpty ? (
-        <Card style={!c.isDark ? { backgroundColor: c.card } : undefined}>
+        <Card>
           <View style={styles.emptyWrap}>
             <FlareLucideIcon icon={QUESTIONS_EMPTY_ICON} size={40} color={c.textSecondary} />
             <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
@@ -372,7 +372,7 @@ export function AppointmentQuestionsPane({
           {questionGroups.map((group, index) => (
             <View key={group.id}>
               <SectionLabel style={index === 0 ? styles.firstOverline : undefined}>{group.title}</SectionLabel>
-              <Card noPadding style={[styles.groupCard, !c.isDark && { backgroundColor: c.card }]}>
+              <Card noPadding style={styles.groupCard}>
                 {group.questions.map((row) => (
                   <TrayRow
                     key={row.id}
@@ -396,7 +396,7 @@ export function AppointmentQuestionsPane({
           {looseQuestions.length > 0 ? (
             <View>
               <SectionLabel style={questionGroups.length === 0 ? styles.firstOverline : undefined}>Not on a visit</SectionLabel>
-              <Card noPadding style={[styles.groupCard, !c.isDark && { backgroundColor: c.card }]}>
+              <Card noPadding style={styles.groupCard}>
                 {looseQuestions.map((row) => (
                   <TrayRow
                     key={row.id}
@@ -453,15 +453,18 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xxs,
   },
   groupCard: {
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
+    paddingHorizontal: SPACING.xxs,
+    gap: 0,
+    marginBottom: 0,
   },
   listRow: {
-    backgroundColor: "transparent",
     paddingLeft: TRACK_TILES.discInset,
-    paddingVertical: SPACING.card,
+    paddingVertical: 0,
+    height: TRACK_TILES.height,
     marginVertical: 0,
-    minHeight: 64,
+    backgroundColor: "transparent",
   },
   loadingWrap: {
     paddingVertical: 24,

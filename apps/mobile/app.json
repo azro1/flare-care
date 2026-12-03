@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Flarecare Mobile",
+    "name": "Flare Care Mobile",
     "slug": "flare-care-mobile",
     "version": "1.0.0",
     "scheme": "flarecare",
@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-hand-heart.png",
+      "image": "./assets/pulse.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -17,7 +17,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.flarecare.mobile",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Flarecare uses your location to find toilets near you."
+        "NSLocationWhenInUseUsageDescription": "Flare Care uses your location to find toilets near you."
       }
     },
     "android": {
@@ -50,13 +50,13 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow Flarecare to use Face ID."
+          "faceIDPermission": "Allow Flare Care to use Face ID."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Flarecare uses your location to find toilets near you."
+          "locationWhenInUsePermission": "Flare Care uses your location to find toilets near you."
         }
       ]
     ],

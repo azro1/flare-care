@@ -2,7 +2,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { APPOINTMENT_SHEET, FLARE_FONT_FAMILY, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
-import { TILE_CHIP } from "../lib/slateSage";
+import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
 /** Shared by primary/secondary buttons and appearance toggles on Settings. */
@@ -73,6 +73,8 @@ export function PrimaryButton({
   compact,
   roomy,
   dialog,
+  evenPadding,
+  matchPagePrimary,
 }: {
   title: string;
   onPress: () => void;
@@ -88,8 +90,12 @@ export function PrimaryButton({
   compact?: boolean;
   /** Extra horizontal padding inside the button. */
   roomy?: boolean;
+  /** Shared side padding on all four sides, instead of the tall fixed height. */
+  evenPadding?: boolean;
   /** Confirm and notice modals. 40 tall, not the 54 page CTA. */
   dialog?: boolean;
+  /** Dark mode uses the page primary fill and label, same as Start now and Add appointment. */
+  matchPagePrimary?: boolean;
 }) {
   const c = useFlareColors();
   const onPrimary = variant === "onPrimary";
@@ -107,6 +113,7 @@ export function PrimaryButton({
         flareButtonStyles.button,
         dialog ? { minHeight: FLARE_BUTTON_DIALOG_MIN_HEIGHT } : null,
         roomy ? { paddingHorizontal: SPACING.xl } : null,
+        evenPadding ? { padding: FLARE_BUTTON_PADDING_H, minHeight: 0 } : null,
         noTopMargin ? { marginTop: 0 } : null,
         fitContent ? { alignSelf: "flex-start" } : null,
         onPrimary
@@ -114,7 +121,11 @@ export function PrimaryButton({
           : danger
             ? { backgroundColor: c.destructiveFill, opacity: inactive ? 0.5 : 1 }
             : dialog
-              ? { backgroundColor: TILE_CHIP.dark.circle, opacity: inactive ? 0.5 : 1 }
+              ? {
+                  backgroundColor:
+                    matchPagePrimary && c.isDark ? SLATE_SAGE.accent : TILE_CHIP.dark.circle,
+                  opacity: inactive ? 0.5 : 1,
+                }
               : destructive
                 ? { backgroundColor: c.cta, opacity: inactive ? 0.5 : 1 }
                 : { backgroundColor: inactive ? c.primaryDisabledBg : c.cta },
@@ -132,7 +143,7 @@ export function PrimaryButton({
               onPrimary
                 ? { color: inactive ? c.primaryHover : c.primary }
                 : dialog && !danger
-                  ? { color: TILE_CHIP.dark.icon }
+                  ? { color: matchPagePrimary && c.isDark ? SLATE_SAGE.onAccent : TILE_CHIP.dark.icon }
                   : { color: inactive ? c.primaryHover : labelOnFill },
             ]}
           >

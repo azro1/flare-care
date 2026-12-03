@@ -1,0 +1,18 @@
+---
+description: A one-letter chat prompt means read chat.md and answer what Simon left there
+alwaysApply: true
+---
+
+# HARD RULE — one-letter prompt reads chat.md
+
+From the **start of every session**: a prompt that is a single letter (one character) is not a task by itself.
+
+## Do this
+
+1. Read `chat.md` in the project root.
+2. Respond to the request Simon left there.
+3. Treat that as the real prompt.
+
+## Example
+
+Simon sends `s` in the VS Code chat. Open `chat.md`, find what he wrote, and do that.

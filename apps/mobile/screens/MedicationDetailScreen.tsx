@@ -279,7 +279,6 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
             fillEnd={c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card}
             style={[
               styles.hero,
-              styles.flatCard,
             ]}
           >
             <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
@@ -289,11 +288,7 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
 
           <Card
             noPadding
-            style={[
-              styles.detailsCard,
-              styles.flatCard,
-              { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
-            ]}
+            style={styles.detailsCard}
           >
             <DetailFact icon={FLARE_FEATURE_LUCIDE.meds} label="Dosage" value={row.dosage?.trim() || "Not set"} />
             <DetailFact icon={Repeat} label="Frequency" value={frequency || "Not set"} />
@@ -302,11 +297,7 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
 
           {notes ? (
             <Card
-              style={[
-                styles.notesCard,
-                styles.flatCard,
-                { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
-              ]}
+              style={styles.notesCard}
             >
               <Text style={[styles.notesLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Notes</Text>
               <Text style={[type.row, { color: c.text }]}>{notes}</Text>
@@ -392,10 +383,6 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
     marginBottom: SPACING.xxs,
-  },
-  flatCard: {
-    shadowOpacity: 0,
-    elevation: 0,
   },
   detailsCard: {
     paddingVertical: SPACING.xs,

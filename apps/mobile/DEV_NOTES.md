@@ -10,6 +10,12 @@ Long-lived conventions, “don’t forget / don’t duplicate,” SQL checklists
 
 ---
 
+## Test device
+
+Simon tests the FlareCare mobile app on a **Poco M3 Pro 5G** (Android).
+
+---
+
 ## HARD RULE — health / legal content (public app)
 
 **Use authoritative UK sources for health and legal information — never rely on general knowledge or invent guidance.**
@@ -113,6 +119,10 @@ Hardcoding is allowed only when something is truly one-off and cannot sensibly l
 - If unsure which pattern — **ask Simon**. Do not freestyle.
 
 Breaking this is how Find a Toilet picked up borders the rest of the app never uses. Treat pattern-matching as non-negotiable from the first message of a session.
+
+### Single-line-row card padding
+
+The legal card in `App.tsx` (`AccountLegalScreen`) is the benchmark: **8** top and bottom (`SPACING.sm`), **16** left and right (`SPACING.lg`), row gap **14** (`SPACING.card`). Use that only when Simon is working on a single-line-row card. Do not retrofit the others on your own.
 
 ---
 

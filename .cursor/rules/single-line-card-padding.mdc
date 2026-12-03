@@ -1,0 +1,18 @@
+---
+description: Single-line-row cards use the legal card padding when Simon works on them
+alwaysApply: true
+---
+
+# Single-line-row card padding
+
+The legal card in `apps/mobile/App.tsx` (`AccountLegalScreen`) is the padding benchmark for **single-line-row cards**.
+
+- Top and bottom: `SPACING.sm` (8)
+- Left and right: `SPACING.lg` (16)
+- Gap between the rows: `SPACING.card` (14)
+
+```tsx
+<Card style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg }}>
+```
+
+Apply this only when Simon is working on one of those cards. Do not retrofit other cards on your own.

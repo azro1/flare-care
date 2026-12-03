@@ -8,6 +8,8 @@ export const SAVED_TRACK_HISTORY_MESSAGE = "To view your saved log, tap History 
 export type FlareAlertButton = {
   text: string;
   style?: "default" | "cancel" | "destructive";
+  /** Dark mode confirm uses the page primary fill. Dialog height stays. */
+  matchPagePrimary?: boolean;
   onPress?: () => void;
 };
 
@@ -25,6 +27,7 @@ type FlareAlertPayload = {
   confirmLabel: string;
   cancelLabel: string;
   confirmDestructive: boolean;
+  matchPagePrimary: boolean;
   notice: boolean;
   holdUntilDismissed: boolean;
   onConfirm: () => void;
@@ -51,6 +54,7 @@ function mapButtons(buttons?: FlareAlertButton[]): Omit<FlareAlertPayload, "titl
       confirmLabel: only.text,
       cancelLabel: "Cancel",
       confirmDestructive: only.style === "destructive",
+      matchPagePrimary: Boolean(only.matchPagePrimary),
       notice: true,
       onConfirm: run,
       onCancel: run,
@@ -67,6 +71,7 @@ function mapButtons(buttons?: FlareAlertButton[]): Omit<FlareAlertPayload, "titl
     confirmLabel: confirmBtn.text,
     cancelLabel: cancelBtn.text,
     confirmDestructive: confirmBtn.style === "destructive",
+    matchPagePrimary: Boolean(confirmBtn.matchPagePrimary),
     notice: false,
     onConfirm: () => confirmBtn.onPress?.(),
     onCancel: () => cancelBtn.onPress?.(),
@@ -143,6 +148,7 @@ export function FlareAlertHost() {
       confirmLabel={payload?.confirmLabel ?? "OK"}
       cancelLabel={payload?.cancelLabel ?? "Cancel"}
       confirmDestructive={payload?.confirmDestructive}
+      matchPagePrimary={payload?.matchPagePrimary}
       notice={payload?.notice}
       onConfirm={() => run(payload?.onConfirm ?? (() => {}))}
       onCancel={() => run(payload?.onCancel ?? (() => {}))}

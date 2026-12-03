@@ -10,8 +10,7 @@ import {
   type ActivityLogSummary,
 } from "../components/TrendsLoggingGraph";
 import { SPACING } from "../designTokens";
-import { SLATE_SAGE } from "../lib/slateSage";
-import { bottomTabBarScrollInset, HISTORY_ACTIVITY_CARD_PAD } from "../lib/layoutConstants";
+import { bottomTabBarScrollInset } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
@@ -21,14 +20,6 @@ export function ActivityScreen({ user }: { user: SessionUser }) {
   const insets = useSafeAreaInsets();
   const [focused, setFocused] = useState(true);
   const [summary, setSummary] = useState<ActivityLogSummary | null>(null);
-  const cardStyle = [
-    styles.card,
-    {
-      backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
-      shadowOpacity: 0,
-      elevation: 0,
-    },
-  ];
 
   useFocusEffect(
     useCallback(() => {
@@ -43,7 +34,7 @@ export function ActivityScreen({ user }: { user: SessionUser }) {
         style={[styles.scroll, { marginBottom: bottomTabBarScrollInset(insets.bottom) }]}
         contentContainerStyle={styles.scrollContent}
       >
-        <Card style={cardStyle}>
+        <Card>
           <TrendsLoggingGraph
             userId={user.id}
             active={focused}
@@ -52,7 +43,7 @@ export function ActivityScreen({ user }: { user: SessionUser }) {
           />
         </Card>
         {summary ? (
-          <Card style={cardStyle}>
+          <Card>
             <ActivityLogLegend summary={summary} />
           </Card>
         ) : null}
@@ -71,8 +62,5 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
-  },
-  card: {
-    padding: HISTORY_ACTIVITY_CARD_PAD,
   },
 });

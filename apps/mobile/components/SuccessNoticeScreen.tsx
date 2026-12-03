@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { Image as ExpoImage } from "expo-image";
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { initialWindowMetrics, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +16,10 @@ import {
   WIZARD_LANDING_BLOCK_PADDING_TOP,
 } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
+import { type } from "../theme/typography";
+
+const PUTTY_CHECK = require("../assets/putty logo/putty-check-circle-transparent.png");
+const SUCCESS_MARK_SIZE = 110;
 
 /** Stable on first frame — avoids SafeAreaView inset updates that shift centered content. */
 const FULL_SCREEN_SAFE_INSETS = {
@@ -53,20 +57,19 @@ const styles = StyleSheet.create({
   card: { width: "100%", maxWidth: 360, alignItems: "center", gap: 16 },
   /** Full-screen logout / delete — message sits with title; more air before CTA. */
   entryCard: { width: "100%", alignItems: "center" },
+  mark: { width: SUCCESS_MARK_SIZE, height: SUCCESS_MARK_SIZE },
   entryTitle: {
-    fontFamily: FLARE_FONT_FAMILY.bold,
-    fontSize: 21,
-    lineHeight: 27,
+    ...type.screenTitle,
     letterSpacing: -0.4,
     textAlign: "center",
-    marginTop: 30,
+    marginTop: 16,
     marginBottom: 16,
     alignSelf: "stretch",
     width: "100%",
   },
   entryMessage: {
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 24,
     fontFamily: FLARE_FONT_FAMILY.regular,
     textAlign: "center",
     alignSelf: "stretch",
@@ -130,7 +133,13 @@ export function SuccessNoticeScreen({
 
   const card = (
     <View style={fullScreen ? styles.entryCard : styles.card}>
-      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.checkCircle} size={72} color={c.primary} />
+      <ExpoImage
+        source={PUTTY_CHECK}
+        contentFit="contain"
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        style={styles.mark}
+      />
       <Text style={[fullScreen ? styles.entryTitle : styles.title, { color: c.text }]}>{title}</Text>
       <Text style={[fullScreen ? styles.entryMessage : styles.message, { color: c.textMuted }]}>{message}</Text>
       <View style={styles.actions}>

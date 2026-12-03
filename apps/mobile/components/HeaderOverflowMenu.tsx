@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FLARE_FONT_FAMILY, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFlareColors } from "../theme";
+import { SageDivider, sageSeparatorColor } from "../lib/sageSeparators";
 
 type OverflowItem = {
   id: string;
@@ -38,7 +39,7 @@ const HIDE_ITEM_ON_ROUTE: Partial<Record<string, string[]>> = {
 export function confirmLogOut(onLogout: () => void | Promise<void>) {
   showFlareAlert("Log out?", "You will be logged out of your account. Are you sure?", [
     { text: "Stay signed in", style: "cancel" },
-    { text: "Log out", style: "destructive", onPress: () => void onLogout() },
+    { text: "Log out", style: "destructive", matchPagePrimary: true, onPress: () => void onLogout() },
   ]);
 }
 
@@ -102,15 +103,25 @@ export function HeaderOverflowMenu({
               },
             ]}
           >
-            {items.map((item) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="menuitem"
-                onPress={() => onSelect(item.route)}
-                style={({ pressed }) => [styles.row, pressed ? { opacity: 0.75 } : null]}
-              >
-                <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
-              </Pressable>
+            {items.map((item, index) => (
+              <View key={item.id}>
+                <Pressable
+                  accessibilityRole="menuitem"
+                  onPress={() => onSelect(item.route)}
+                  style={({ pressed }) => [styles.row, pressed ? { opacity: 0.75 } : null]}
+                >
+                  <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
+                </Pressable>
+                {index < items.length - 1 ? (
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={styles.dividerSlot}
+                  >
+                    <SageDivider color={sageSeparatorColor(c.isDark)} />
+                  </View>
+                ) : null}
+              </View>
             ))}
           </View>
         </View>
@@ -146,6 +157,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 12,
     elevation: 8,
+  },
+  dividerSlot: {
+    alignSelf: "stretch",
+    width: "100%",
+    height: StyleSheet.hairlineWidth,
+    marginTop: -StyleSheet.hairlineWidth / 2,
+    marginBottom: -StyleSheet.hairlineWidth / 2,
   },
   row: {
     paddingHorizontal: 16,

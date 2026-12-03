@@ -140,7 +140,7 @@ export function AppointmentsListPane({
   const listBody = (
     <>
       {visibleRows.length === 0 ? (
-        <Card style={!c.isDark ? { backgroundColor: c.card } : undefined}>
+        <Card style={{ padding: SPACING.lg + 2 }}>
           <View style={styles.emptyWrap}>
             {showListLoading ? (
               <ActivityIndicator size="small" color={c.primary} />
@@ -154,20 +154,25 @@ export function AppointmentsListPane({
         </Card>
       ) : (
         <>
-          <Card noPadding style={[styles.groupCard, !c.isDark && { backgroundColor: c.card }]}>
+          <Card noPadding style={tab === "past" ? styles.pastGroupCard : styles.groupCard}>
             {aptListItems.map((row) => {
               const dateLine = [formatUkDateShort(row.date), row.time?.trim()].filter(Boolean).join(" · ");
               const hasReminder = appointmentHasReminder(row);
               const reminderLabel = hasReminder ? reminderListLabelFromMinutes(row.reminder_minutes_before) : null;
-              const sublabel = reminderLabel ? `${dateLine} · ${reminderLabel}` : dateLine;
+              const pastReminder = tab === "past" && hasReminder;
+              const sublabel = pastReminder || !reminderLabel ? dateLine : `${dateLine} · ${reminderLabel}`;
               return (
                 <TrayRow
                   key={row.id}
                   icon={FLARE_FEATURE_LUCIDE.appointments}
                   iconDisc
                   label={row.type?.trim() || "Appointment"}
+                  labelFontFamily={TYPOGRAPHY.fontFamily.bold}
+                  labelFontWeight={TYPOGRAPHY.fontWeight.semibold}
                   sublabel={sublabel}
-                  labelTrailing={hasReminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
+                  labelTrailing={pastReminder || !hasReminder ? undefined : <WriggleReminderBell color={c.textSecondary} />}
+                  sublabelMiddle={pastReminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
+                  sublabelAfter={pastReminder ? reminderLabel ?? undefined : undefined}
                   showChevron
                   selectionMode={selectionMode}
                   selected={selectedIds.has(String(row.id))}
@@ -176,7 +181,7 @@ export function AppointmentsListPane({
                     else navigation.navigate("AppointmentDetail", { id: String(row.id) });
                   }}
                   onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
-                  style={styles.listRow}
+                  style={tab === "past" ? styles.pastListRow : styles.listRow}
                 />
               );
             })}
@@ -218,16 +223,32 @@ export function AppointmentsListPane({
 
 const styles = StyleSheet.create({
   groupCard: {
-    marginTop: SPACING.xxs,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
+    paddingHorizontal: SPACING.xxs,
+    gap: 0,
+    marginBottom: 0,
+  },
+  pastGroupCard: {
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
+    paddingHorizontal: SPACING.xxs,
+    gap: 0,
+    marginBottom: 0,
   },
   listRow: {
-    backgroundColor: "transparent",
     paddingLeft: TRACK_TILES.discInset,
-    paddingVertical: SPACING.card,
+    paddingVertical: 0,
+    height: TRACK_TILES.height,
     marginVertical: 0,
-    minHeight: 64,
+    backgroundColor: "transparent",
+  },
+  pastListRow: {
+    paddingLeft: TRACK_TILES.discInset,
+    paddingVertical: 0,
+    height: TRACK_TILES.height,
+    marginVertical: 0,
+    backgroundColor: "transparent",
   },
   emptyWrap: {
     alignItems: "center",

@@ -39,6 +39,10 @@ type TrayRowProps = {
   sublabel?: string;
   /** Sits in front of the sublabel. Used for the reminder bell. */
   sublabelLeading?: React.ReactNode;
+  /** Sits after the sublabel and before `sublabelAfter`. Past appointments put the bell here. */
+  sublabelMiddle?: React.ReactNode;
+  /** Second subtitle, after `sublabelMiddle`. Same type as the subtitle. */
+  sublabelAfter?: string;
   /** Sits after the title on the same row. Used for the reminder bell. */
   labelTrailing?: React.ReactNode;
   value?: string;
@@ -82,6 +86,8 @@ export function TrayRow({
   label,
   sublabel,
   sublabelLeading,
+  sublabelMiddle,
+  sublabelAfter,
   labelTrailing,
   value,
   valueColor,
@@ -174,17 +180,31 @@ export function TrayRow({
             </Text>
             {labelTrailing}
           </View>
-          {sublabel || sublabelLeading ? (
+          {sublabel || sublabelLeading || sublabelMiddle || sublabelAfter ? (
             <View style={styles.trayRowSublabelRow}>
               {sublabelLeading}
               {sublabel ? (
                 <Text
+                  numberOfLines={sublabelMiddle ? 1 : undefined}
+                  style={[
+                    styles.trayRowSublabel,
+                    { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                    sublabelMiddle ? { flexShrink: 0 } : null,
+                  ]}
+                >
+                  {sublabel}
+                </Text>
+              ) : null}
+              {sublabelMiddle}
+              {sublabelAfter ? (
+                <Text
+                  numberOfLines={1}
                   style={[
                     styles.trayRowSublabel,
                     { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
                   ]}
                 >
-                  {sublabel}
+                  {sublabelAfter}
                 </Text>
               ) : null}
             </View>

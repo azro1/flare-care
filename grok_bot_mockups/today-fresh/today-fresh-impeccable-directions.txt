@@ -1,0 +1,605 @@
+FlareCare Today screen - five fresh Impeccable directions (pick one).
+Visual design only: layout, icons, colours, charcoal shades and palette. Do not change any functionality, data, elements or text behaviour. The support line (encourageLine) must always show in full.
+Full-size screens are in C:\Users\Simon\Projects\flare-care\grok_bot_mockups\today-fresh\
+
+FlareCare - Today tab: five fresh directions (Impeccable, Operate mode, native Android)
+Date: Thu 19 Nov 2026. Mockups: dir{N}-{slug}-dark.png / -light.png (1080x2400 = 411x914dp at 2.625x), overviews today-fresh-overview-dark/light.png.
+
+CONSTRAINTS KEPT IN EVERY DIRECTION
+- All Today content and behaviour stays: date, weather pill, kebab; greeting with Ember flame; support line always in full (wraps, never truncated); Meds taken/total with quick-log +; Hydration cups/goal with + (indicators are percentages, so any goal up to 20 works); Still to do with progress bar and task rows incl. overdue; bottom nav Today/Track/Care/Profile.
+- Fonts: Outfit SemiBold for titles and counts, Ubuntu Sans for body. Lucide icons only, 2dp stroke. No teal, no green, no cobalt. Muted red only for overdue, always with the word "Overdue" (never colour alone).
+- Type scale (sp): count display 40-60 (per direction) / greeting 20-22 / section title 18 / body 16 / secondary 14-15 / caption 12-13. Spacing on a 4dp grid: 4, 8, 12, 16, 20, 24, 28, 32.
+- Touch targets: every + and button is 48dp or larger; rows 56-68dp; nav items 72dp wide.
+- Status bar 32dp; floating nav 72dp tall, 24dp above the gesture bar.
+
+HOW IMPECCABLE WAS APPLIED
+- Mode: Operate (the visitor completes a task). The world may lend type, palette, density and ONE signature move; layout and controls stay standard Material.
+- Context: no PRODUCT.md existed, so an inferred one was written (from the brief only, labelled as inferred) in today-fresh/impeccable-project/PRODUCT.md. No question tool was available to this run, so the interview step was replaced by the brief.
+- Rut named and avoided: the category default (greeting card + two stat tiles + list = current Home) and its predictable opposite (huge stacked numbers + timeline = "break-from-v2").
+- Concept roll (impeccable concept-seed, operate): assigned candidate 4 of the ranked list = Evening band. Challengers weighed and declined (airport wayfinding, ticket wallet, data-sublime barcode, newsprint catalog, monochrome product marketing, labanotation). Disciplines borrowed: "show only the next decision" (wayfinding) -> the Now line and day-part grouping; "one accent used rarely" (monochrome marketing) -> Fill bars.
+- Craft floor applied: no eyebrow labels; no hero-metric template; no nested cards; no coloured side stripes on rows (the old left stripes were dropped); no progress RING (so the earlier "Daily ring" idea was replaced by Fill bars); shadows only in light mode, soft and offset.
+- Palette changes from the first draft: Ink & Dusty Blue was dropped (too close to the rejected cobalt), Soot & Coral became Soot & Chalk (coral sat too close to the overdue red), and Plum & Peach became Aubergine & Rose (peach overlapped clay and honey). Each direction now owns a different hue family: clay, honey, lilac, aubergine/rose, and none.
+- Mechanical scan (impeccable detect) on all 10 HTML builds: only "cramped-padding" warnings remain, and these are false positives: centred 56-60dp rows with hairline dividers, and the absolutely positioned capsule layers in Fill bars. A "cream-palette" warning on One sentence light was fixed by moving the page from #F7F2EA to #F2F1EE.
+- Verified by viewing every render: no clipped text, support line complete in all 10, counts are the loudest element in all 10.
+
+==============================================================================
+DIRECTION 1 - PILL BOX  (Graphite & Clay)
+Files: dir1-pill-box-dark.png, dir1-pill-box-light.png
+==============================================================================
+Point of view: Today as the pill organiser on your bedside table: you can see which doses are done at a glance, without reading a number.
+
+Palette tokens - dark:
+  bg           #131416
+  surf         #1E2023
+  surf2        #2A2D31
+  text         #EEEBE7
+  muted        #A9A59F
+  acc          #D88E66
+  accTxt       #E09C77
+  onAcc        #1E120B
+  accCont      #3B2B23
+  onAccCont    #F3CDB7
+  line         #33363B
+  track        #33363B
+  empty        #7C7A76
+  over         #EC9F96
+  overBg       #3A2423
+  navBg        #1E2023
+  navInd       #3B2B23
+  navActive    #F3CDB7
+  navInactive  #A9A59F
+Measured contrast - dark (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #EEEBE7 on #131416  15.51:1  PASS (>= 4.5)
+  secondary text               muted on bg        #A9A59F on #131416   7.52:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #E09C77 on #131416   8.07:1  PASS (>= 4.5)
+  overdue text                 over on bg        #EC9F96 on #131416   8.75:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #D88E66 on #131416   7.00:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #7C7A76 on #131416   4.30:1  PASS (>= 3)
+  body text                    text on surf      #EEEBE7 on #1E2023  13.74:1  PASS (>= 4.5)
+  secondary text               muted on surf      #A9A59F on #1E2023   6.66:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #E09C77 on #1E2023   7.15:1  PASS (>= 4.5)
+  overdue text                 over on surf      #EC9F96 on #1E2023   7.75:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #D88E66 on #1E2023   6.21:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #7C7A76 on #1E2023   3.81:1  PASS (>= 3)
+  overdue chip text            over on overBg    #EC9F96 on #3A2423   6.84:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #1E120B on #D88E66   6.96:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #F3CDB7 on #3B2B23   9.14:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #D88E66 on #33363B   4.61:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #A9A59F on #1E2023   6.66:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #F3CDB7 on #3B2B23   9.14:1  PASS (>= 4.5)
+  text on raised               text on surf2     #EEEBE7 on #2A2D31  11.64:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #A9A59F on #2A2D31   5.64:1  PASS (>= 4.5)
+
+Palette tokens - light:
+  bg           #F3F2F0
+  surf         #FFFFFF
+  surf2        #ECEAE6
+  text         #1E1F21
+  muted        #625E58
+  acc          #A9562F
+  accTxt       #984B27
+  onAcc        #FFFFFF
+  accCont      #F7E4D9
+  onAccCont    #6E3216
+  line         #E3E0DB
+  track        #E7E3DE
+  empty        #8E8A84
+  over         #A63F37
+  overBg       #F9E3E0
+  navBg        #FFFFFF
+  navInd       #F7E4D9
+  navActive    #6E3216
+  navInactive  #625E58
+Measured contrast - light (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #1E1F21 on #F3F2F0  14.74:1  PASS (>= 4.5)
+  secondary text               muted on bg        #625E58 on #F3F2F0   5.76:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #984B27 on #F3F2F0   5.57:1  PASS (>= 4.5)
+  overdue text                 over on bg        #A63F37 on #F3F2F0   5.54:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #A9562F on #F3F2F0   4.62:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #8E8A84 on #F3F2F0   3.07:1  PASS (>= 3)
+  body text                    text on surf      #1E1F21 on #FFFFFF  16.49:1  PASS (>= 4.5)
+  secondary text               muted on surf      #625E58 on #FFFFFF   6.44:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #984B27 on #FFFFFF   6.23:1  PASS (>= 4.5)
+  overdue text                 over on surf      #A63F37 on #FFFFFF   6.20:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #A9562F on #FFFFFF   5.17:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #8E8A84 on #FFFFFF   3.43:1  PASS (>= 3)
+  overdue chip text            over on overBg    #A63F37 on #F9E3E0   5.05:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #FFFFFF on #A9562F   5.17:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #6E3216 on #F7E4D9   8.00:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #A9562F on #E7E3DE   4.05:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #625E58 on #FFFFFF   6.44:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #6E3216 on #F7E4D9   8.00:1  PASS (>= 4.5)
+  text on raised               text on surf2     #1E1F21 on #ECEAE6  13.73:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #625E58 on #ECEAE6   5.36:1  PASS (>= 4.5)
+
+Token roles: bg = page; surf = panel/sheet; surf2 = raised (icon discs, weather pill); text/muted = primary/secondary text; acc = accent graphics (fills, meters, active marks); accTxt = accent used as text; onAcc = on accent; accCont/onAccCont = tonal buttons and nav indicator; line = hairlines; track = meter tracks; empty = outlines for not-yet-done marks; over/overBg = overdue text/chip; band* = header band (Evening band); fill/onFill/onTrack = capsule meter (Fill bars). Hairline and track colours are decorative separators and are not contrast-bound; every meter fill IS checked against its track.
+
+Layout (dp / sp):
+- Top row (32-88dp): date 14sp/20 Ubuntu Sans 500 secondary; weather pill 32dp tall, radius 16, cloud 16dp + '9°' 14sp, inside a 48dp target; kebab 48x48 (ellipsis-vertical 24).
+- Greeting (top 96dp, 16dp side margins): flame 44x47 left, 12dp gap; 'Good morning, Azro' Outfit SemiBold 22/28; support line Ubuntu 15/22 secondary, wraps freely, never truncated. No card.
+- Dose tray: ONE surface panel, radius 28, padding 20, 24dp below greeting. Two columns (1fr | 1px hairline | 104dp) with 20dp gaps.
+  - Meds column: pill icon 20 (accent) + 'Meds' 16/24 500; count '2' Outfit 48/52 + 'of 6 taken' 16 secondary; 3-across compartment grid, 8dp gaps, 112dp tall (2 rows of 52), radius 14: taken = solid accent with check 18 in on-accent, due = 1.5dp dashed outline. Grid scales: up to 9 doses = 3 across; 10-12 = 4 across; above 12 fall back to a single 8dp meter.
+  - Water column: glass-water 20 + 'Water'; count '4' 48/52 + 'of 20'; graduated bottle 60x112, radius 20, 1.5dp outline, fill = cups/goal % from the bottom, ticks at 25/50/75%. Scales to any goal because it is a percentage.
+  - Quick-log: full-width tonal buttons 48dp, radius 24: '+ Log a dose' and '+ Cup' (15sp 600). Same action as today's +.
+- Still to do (28dp below tray): 'Still to do' Outfit 18/24 + '3 left today' 14 secondary; 8dp progress bar radius 4, 12dp below. Rows 56dp flat on the page, 1px hairline between: 10dp status dot (filled muted red when overdue, outlined otherwise), title 16 500, time 14 secondary; overdue time reads 'Overdue' in muted red.
+- Nav: floating bar 16dp side margin, 24dp above bottom, 72dp tall, radius 24; M3 active indicator 56x32 radius 16 in tonal accent; icons 22 (house, activity, heart, circle-user-round); labels 12/16.
+
+Icons: Lucide pill, glass-water, plus, check (in taken cells), cloud, ellipsis-vertical; nav house/activity/heart/circle-user-round. 2dp stroke throughout.
+
+Why it works for this audience: Operate mode: the tray is the one place you act, and the compartments make 'what's left' readable before you read a number, which matters on a foggy, flare day. Graphite is a true neutral (no blue cast), so the warm clay reads as care not alarm. The compartment grid is the signature move; the rest is standard Material furniture.
+
+Risks: Closest in warmth to today's Ember & Oat, so it may feel least 'new'. Compartments need the overflow rule above for big regimens. Light-mode clay and overdue red are near in hue, so overdue always carries the word 'Overdue' and a filled dot (never colour alone).
+
+==============================================================================
+DIRECTION 2 - ONE SENTENCE  (Warm Charcoal & Honey)
+Files: dir2-one-sentence-dark.png, dir2-one-sentence-light.png
+==============================================================================
+Point of view: Today talks to you like a friend would: one plain sentence tells you where you are, then two big buttons let you act.
+
+Palette tokens - dark:
+  bg           #15120F
+  surf         #201C18
+  surf2        #2C2722
+  text         #F3EBDF
+  muted        #B2A795
+  acc          #E6B566
+  accTxt       #EBBF77
+  onAcc        #251A07
+  accCont      #3E3220
+  onAccCont    #F5DCAD
+  line         #352F28
+  track        #383129
+  empty        #857C6F
+  over         #EC9F96
+  overBg       #3D2421
+  navBg        #201C18
+  navInd       #3E3220
+  navActive    #F5DCAD
+  navInactive  #B2A795
+Measured contrast - dark (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #F3EBDF on #15120F  15.78:1  PASS (>= 4.5)
+  secondary text               muted on bg        #B2A795 on #15120F   7.87:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #EBBF77 on #15120F  10.89:1  PASS (>= 4.5)
+  overdue text                 over on bg        #EC9F96 on #15120F   8.86:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #E6B566 on #15120F   9.92:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #857C6F on #15120F   4.54:1  PASS (>= 3)
+  body text                    text on surf      #F3EBDF on #201C18  14.31:1  PASS (>= 4.5)
+  secondary text               muted on surf      #B2A795 on #201C18   7.14:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #EBBF77 on #201C18   9.87:1  PASS (>= 4.5)
+  overdue text                 over on surf      #EC9F96 on #201C18   8.03:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #E6B566 on #201C18   9.00:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #857C6F on #201C18   4.12:1  PASS (>= 3)
+  overdue chip text            over on overBg    #EC9F96 on #3D2421   6.77:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #251A07 on #E6B566   9.08:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #F5DCAD on #3E3220   9.35:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #E6B566 on #383129   6.81:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #B2A795 on #201C18   7.14:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #F5DCAD on #3E3220   9.35:1  PASS (>= 4.5)
+  text on raised               text on surf2     #F3EBDF on #2C2722  12.50:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #B2A795 on #2C2722   6.23:1  PASS (>= 4.5)
+
+Palette tokens - light:
+  bg           #F2F1EE
+  surf         #FFFFFF
+  surf2        #EFE9DF
+  text         #251F18
+  muted        #6A5F4F
+  acc          #9C6B12
+  accTxt       #86590A
+  onAcc        #FFFFFF
+  accCont      #F6E6C4
+  onAccCont    #5C3E06
+  line         #E8DFD1
+  track        #ECE2D2
+  empty        #908575
+  over         #A63F37
+  overBg       #F9E3E0
+  navBg        #FFFFFF
+  navInd       #F6E6C4
+  navActive    #5C3E06
+  navInactive  #6A5F4F
+Measured contrast - light (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #251F18 on #F2F1EE  14.44:1  PASS (>= 4.5)
+  secondary text               muted on bg        #6A5F4F on #F2F1EE   5.53:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #86590A on #F2F1EE   5.39:1  PASS (>= 4.5)
+  overdue text                 over on bg        #A63F37 on #F2F1EE   5.49:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #9C6B12 on #F2F1EE   4.11:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #908575 on #F2F1EE   3.21:1  PASS (>= 3)
+  body text                    text on surf      #251F18 on #FFFFFF  16.31:1  PASS (>= 4.5)
+  secondary text               muted on surf      #6A5F4F on #FFFFFF   6.25:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #86590A on #FFFFFF   6.09:1  PASS (>= 4.5)
+  overdue text                 over on surf      #A63F37 on #FFFFFF   6.20:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #9C6B12 on #FFFFFF   4.64:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #908575 on #FFFFFF   3.62:1  PASS (>= 3)
+  overdue chip text            over on overBg    #A63F37 on #F9E3E0   5.05:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #FFFFFF on #9C6B12   4.64:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #5C3E06 on #F6E6C4   7.94:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #9C6B12 on #ECE2D2   3.62:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #6A5F4F on #FFFFFF   6.25:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #5C3E06 on #F6E6C4   7.94:1  PASS (>= 4.5)
+  text on raised               text on surf2     #251F18 on #EFE9DF  13.50:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #6A5F4F on #EFE9DF   5.17:1  PASS (>= 4.5)
+
+Token roles: bg = page; surf = panel/sheet; surf2 = raised (icon discs, weather pill); text/muted = primary/secondary text; acc = accent graphics (fills, meters, active marks); accTxt = accent used as text; onAcc = on accent; accCont/onAccCont = tonal buttons and nav indicator; line = hairlines; track = meter tracks; empty = outlines for not-yet-done marks; over/overBg = overdue text/chip; band* = header band (Evening band); fill/onFill/onTrack = capsule meter (Fill bars). Hairline and track colours are decorative separators and are not contrast-bound; every meter fill IS checked against its track.
+
+Layout (dp / sp):
+- Top row as standard (date, weather pill, kebab).
+- Greeting (top 92dp, 20dp margins): flame 32x34 + 'Good morning, Azro' Outfit 20/26 on one row (deliberately quieter); support line Ubuntu 15/22 secondary below, full, wraps if needed.
+- Summary sentence (28dp below): Outfit SemiBold 30/46, text colour: 'So far you've taken 2 of 6 meds and drunk 4 of 20 cups.' The two counts are honey and never break ('2 of 6' is nowrap) and each carries a 5dp underline meter (track + honey fill by %). Counts are the loudest thing on screen by size and colour.
+- Actions (22dp below): two tonal buttons, 52dp tall, radius 26, 12dp gap, equal width: pill icon + 'Log a med', glass-water + 'Add a cup' (16sp 600).
+- Still to do (32dp below): title 18/24 + '3 left today'; 8dp progress bar. One surface panel radius 24, padding 4/16/8, grouped by part of day: subheaders 40dp tall (sun 'Morning', sunset 'Afternoon', moon 'Evening', 14sp 600); the current part is honey with a 'Now' chip (24dp, radius 12). Rows 56dp: 36dp icon disc (stethoscope / test-tube-diagonal / pill), title 16 500, time 14; overdue disc + text in muted red.
+- Nav: standard floating bar, honey-tonal indicator.
+
+Icons: Lucide sun, sunset, moon (day-part subheaders), stethoscope, test-tube-diagonal, pill, glass-water, cloud, ellipsis-vertical; nav set.
+
+Why it works for this audience: It removes the tile grid entirely: the numbers are read as language, which is calmer for anxious users than a dashboard of stats and very easy to scan. Grouping by part of day answers 'what do I need to do now?' without reading times. Honey on warm charcoal feels like lamplight at night, so the dark mode suits late-evening use in bed.
+
+Risks: New copy strings ('So far you've taken…', 'Log a med', 'Add a cup') need sign-off and localisation; the sentence must be built from parts, not string-concatenated, for translation. At 1.3x font scale the sentence grows to 4-5 lines, so it needs the screen to scroll (fine, but test it). Grouping needs each task's time-of-day, which tasks already have.
+
+==============================================================================
+DIRECTION 3 - TIMETABLE  (Slate & Lilac)
+Files: dir3-timetable-dark.png, dir3-timetable-light.png
+==============================================================================
+Point of view: Today reads like a station timetable: times down the left, a clear Now line, and you always know what has passed and what is next.
+
+Palette tokens - dark:
+  bg           #111318
+  surf         #1B1E25
+  surf2        #262A33
+  text         #EDECF4
+  muted        #A6A6B8
+  acc          #BBA8EB
+  accTxt       #C4B4F0
+  onAcc        #1C1631
+  accCont      #322B4B
+  onAccCont    #DDD2FB
+  line         #2D313B
+  track        #2F333E
+  empty        #7D7D90
+  over         #EC9F96
+  overBg       #3A2328
+  navBg        #1B1E25
+  navInd       #322B4B
+  navActive    #DDD2FB
+  navInactive  #A6A6B8
+Measured contrast - dark (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #EDECF4 on #111318  15.84:1  PASS (>= 4.5)
+  secondary text               muted on bg        #A6A6B8 on #111318   7.76:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #C4B4F0 on #111318   9.85:1  PASS (>= 4.5)
+  overdue text                 over on bg        #EC9F96 on #111318   8.82:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #BBA8EB on #111318   8.77:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #7D7D90 on #111318   4.61:1  PASS (>= 3)
+  body text                    text on surf      #EDECF4 on #1B1E25  14.22:1  PASS (>= 4.5)
+  secondary text               muted on surf      #A6A6B8 on #1B1E25   6.96:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #C4B4F0 on #1B1E25   8.84:1  PASS (>= 4.5)
+  overdue text                 over on surf      #EC9F96 on #1B1E25   7.92:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #BBA8EB on #1B1E25   7.87:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #7D7D90 on #1B1E25   4.14:1  PASS (>= 3)
+  overdue chip text            over on overBg    #EC9F96 on #3A2328   6.87:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #1C1631 on #BBA8EB   8.20:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #DDD2FB on #322B4B   9.28:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #BBA8EB on #2F333E   5.96:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #A6A6B8 on #1B1E25   6.96:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #DDD2FB on #322B4B   9.28:1  PASS (>= 4.5)
+  text on raised               text on surf2     #EDECF4 on #262A33  12.25:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #A6A6B8 on #262A33   6.00:1  PASS (>= 4.5)
+
+Palette tokens - light:
+  bg           #F3F3F7
+  surf         #FFFFFF
+  surf2        #EAE9F1
+  text         #1B1C24
+  muted        #5D5C70
+  acc          #6550B0
+  accTxt       #5A45A5
+  onAcc        #FFFFFF
+  accCont      #ECE6FC
+  onAccCont    #3A2A7B
+  line         #E2E1EA
+  track        #E6E4EF
+  empty        #8A899B
+  over         #A63F37
+  overBg       #F9E3E0
+  navBg        #FFFFFF
+  navInd       #ECE6FC
+  navActive    #3A2A7B
+  navInactive  #5D5C70
+Measured contrast - light (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #1B1C24 on #F3F3F7  15.32:1  PASS (>= 4.5)
+  secondary text               muted on bg        #5D5C70 on #F3F3F7   5.87:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #5A45A5 on #F3F3F7   6.71:1  PASS (>= 4.5)
+  overdue text                 over on bg        #A63F37 on #F3F3F7   5.60:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #6550B0 on #F3F3F7   5.70:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #8A899B on #F3F3F7   3.09:1  PASS (>= 3)
+  body text                    text on surf      #1B1C24 on #FFFFFF  16.96:1  PASS (>= 4.5)
+  secondary text               muted on surf      #5D5C70 on #FFFFFF   6.50:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #5A45A5 on #FFFFFF   7.42:1  PASS (>= 4.5)
+  overdue text                 over on surf      #A63F37 on #FFFFFF   6.20:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #6550B0 on #FFFFFF   6.31:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #8A899B on #FFFFFF   3.42:1  PASS (>= 3)
+  overdue chip text            over on overBg    #A63F37 on #F9E3E0   5.05:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #FFFFFF on #6550B0   6.31:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #3A2A7B on #ECE6FC   9.62:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #6550B0 on #E6E4EF   5.02:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #5D5C70 on #FFFFFF   6.50:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #3A2A7B on #ECE6FC   9.62:1  PASS (>= 4.5)
+  text on raised               text on surf2     #1B1C24 on #EAE9F1  14.07:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #5D5C70 on #EAE9F1   5.39:1  PASS (>= 4.5)
+
+Token roles: bg = page; surf = panel/sheet; surf2 = raised (icon discs, weather pill); text/muted = primary/secondary text; acc = accent graphics (fills, meters, active marks); accTxt = accent used as text; onAcc = on accent; accCont/onAccCont = tonal buttons and nav indicator; line = hairlines; track = meter tracks; empty = outlines for not-yet-done marks; over/overBg = overdue text/chip; band* = header band (Evening band); fill/onFill/onTrack = capsule meter (Fill bars). Hairline and track colours are decorative separators and are not contrast-bound; every meter fill IS checked against its track.
+
+Layout (dp / sp):
+- Top row as standard.
+- Greeting (top 96dp, 16dp margins): text left, flame 44x47 right-aligned; 'Good morning, Azro' Outfit 22/28; support line 15/22 secondary, full.
+- Counts ledger (24dp below): no card; 1px hairlines above, between and below. Each row 92dp: 44dp tonal icon tile (radius 14) with pill / glass-water 22; label 16/22 500 + caption 14/20 secondary ('taken today', 'cups today') + 4dp mini meter 120dp wide (% fill); count right-aligned Outfit 44/48 tabular + '/6' 18 secondary; filled accent + button 48x48 with on-accent plus.
+- Still to do (28dp below): title + '3 left today'; 8dp bar. Timetable panel radius 24, padding 8/0: grid 76dp time column | content | status. Time 16/20 500 tabular with am/pm 12/16 below; 1px vertical rule; title 16/22 500 + type 13/18 secondary ('Appointment', 'Medication'); overdue shows a 28dp muted-red 'Overdue' chip and a red time.
+- Signature: the Now line. A 2dp accent rule runs across the timetable at the current time, with a 24dp 'Now 9:41' pill in the time column; everything above it has passed, everything below is coming.
+- Nav: standard floating bar, lilac tonal indicator.
+
+Icons: Lucide pill, glass-water, plus, cloud, ellipsis-vertical; nav set. No icons on timetable rows: the time column does that job.
+
+Why it works for this audience: This is the 'a schedule set in a timetable's column rhythm' move Impeccable names for Operate screens: the layout comes from a familiar UK graphic tradition, not from cards. Overdue becomes obvious by position (above Now) as well as colour. Slate is blue-grey but desaturated and far from cobalt; lilac is calm, gender-neutral and unusual in health apps.
+
+Risks: The Now line needs a live clock and re-sorting; tasks without a time need a rule (pin to the top as 'Any time'). The most 'productive-looking' of the five, which some users may find a bit busy on a bad day.
+
+==============================================================================
+DIRECTION 4 - EVENING BAND  (Aubergine & Rose)
+Files: dir4-evening-band-dark.png, dir4-evening-band-light.png
+==============================================================================
+Point of view: A soft coloured band holds you and your numbers at the top; the to-do list slides up beneath it like a sheet.
+
+Palette tokens - dark:
+  bg           #141116
+  band         #2B1C31
+  bandText     #F7EDF5
+  bandMuted    #D3BDD0
+  bandTrack    #46304E
+  bandBtn      #F2A9BF
+  bandOnBtn    #2B1020
+  surf         #1C191E
+  surf2        #272329
+  text         #EFEAF0
+  muted        #AAA2AE
+  acc          #EFA3BA
+  accTxt       #F2AFC3
+  onAcc        #2B1020
+  accCont      #432A3B
+  onAccCont    #F8D3DF
+  line         #312C34
+  track        #352F38
+  empty        #80788A
+  over         #EC9F96
+  overBg       #3D2326
+  navBg        #1C191E
+  navInd       #432A3B
+  navActive    #F8D3DF
+  navInactive  #AAA2AE
+Measured contrast - dark (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #EFEAF0 on #141116  15.78:1  PASS (>= 4.5)
+  secondary text               muted on bg        #AAA2AE on #141116   7.57:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #F2AFC3 on #141116  10.43:1  PASS (>= 4.5)
+  overdue text                 over on bg        #EC9F96 on #141116   8.89:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #EFA3BA on #141116   9.47:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #80788A on #141116   4.43:1  PASS (>= 3)
+  body text                    text on surf      #EFEAF0 on #1C191E  14.66:1  PASS (>= 4.5)
+  secondary text               muted on surf      #AAA2AE on #1C191E   7.03:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #F2AFC3 on #1C191E   9.69:1  PASS (>= 4.5)
+  overdue text                 over on surf      #EC9F96 on #1C191E   8.26:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #EFA3BA on #1C191E   8.80:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #80788A on #1C191E   4.12:1  PASS (>= 3)
+  overdue chip text            over on overBg    #EC9F96 on #3D2326   6.79:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #2B1020 on #EFA3BA   8.87:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #F8D3DF on #432A3B   9.41:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #EFA3BA on #352F38   6.57:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #AAA2AE on #1C191E   7.03:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #F8D3DF on #432A3B   9.41:1  PASS (>= 4.5)
+  text on raised               text on surf2     #EFEAF0 on #272329  13.03:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #AAA2AE on #272329   6.25:1  PASS (>= 4.5)
+  band text                    bandText on band      #F7EDF5 on #2B1C31  14.00:1  PASS (>= 4.5)
+  band secondary               bandMuted on band      #D3BDD0 on #2B1C31   9.11:1  PASS (>= 4.5)
+  icon on band button          bandOnBtn on bandBtn   #2B1020 on #F2A9BF   9.35:1  PASS (>= 4.5)
+  band button vs band          bandBtn on band      #F2A9BF on #2B1C31   8.53:1  PASS (>= 3)
+  band meter fill vs track     bandText on bandTrack #F7EDF5 on #46304E  10.25:1  PASS (>= 3)
+
+Palette tokens - light:
+  bg           #FFFFFF
+  band         #F4DFE8
+  bandText     #2E1733
+  bandMuted    #6A4A66
+  bandTrack    #E5C3D3
+  bandBtn      #5B2F63
+  bandOnBtn    #FFFFFF
+  surf         #FFFFFF
+  surf2        #F5EEF2
+  text         #221A24
+  muted        #675B69
+  acc          #9B3F68
+  accTxt       #8E3760
+  onAcc        #FFFFFF
+  accCont      #F8E1EA
+  onAccCont    #5C1E3D
+  line         #EDE5EA
+  track        #F0E6EB
+  empty        #958A97
+  over         #A63F37
+  overBg       #F9E3E0
+  navBg        #FFFFFF
+  navInd       #F4DFE8
+  navActive    #5B2F63
+  navInactive  #675B69
+Measured contrast - light (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #221A24 on #FFFFFF  16.92:1  PASS (>= 4.5)
+  secondary text               muted on bg        #675B69 on #FFFFFF   6.41:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #8E3760 on #FFFFFF   7.33:1  PASS (>= 4.5)
+  overdue text                 over on bg        #A63F37 on #FFFFFF   6.20:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #9B3F68 on #FFFFFF   6.35:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #958A97 on #FFFFFF   3.30:1  PASS (>= 3)
+  body text                    text on surf      #221A24 on #FFFFFF  16.92:1  PASS (>= 4.5)
+  secondary text               muted on surf      #675B69 on #FFFFFF   6.41:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #8E3760 on #FFFFFF   7.33:1  PASS (>= 4.5)
+  overdue text                 over on surf      #A63F37 on #FFFFFF   6.20:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #9B3F68 on #FFFFFF   6.35:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #958A97 on #FFFFFF   3.30:1  PASS (>= 3)
+  overdue chip text            over on overBg    #A63F37 on #F9E3E0   5.05:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #FFFFFF on #9B3F68   6.35:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #5C1E3D on #F8E1EA   9.92:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #9B3F68 on #F0E6EB   5.21:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #675B69 on #FFFFFF   6.41:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #5B2F63 on #F4DFE8   8.15:1  PASS (>= 4.5)
+  text on raised               text on surf2     #221A24 on #F5EEF2  14.82:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #675B69 on #F5EEF2   5.61:1  PASS (>= 4.5)
+  band text                    bandText on band      #2E1733 on #F4DFE8  12.88:1  PASS (>= 4.5)
+  band secondary               bandMuted on band      #6A4A66 on #F4DFE8   5.95:1  PASS (>= 4.5)
+  icon on band button          bandOnBtn on bandBtn   #FFFFFF on #5B2F63  10.34:1  PASS (>= 4.5)
+  band button vs band          bandBtn on band      #5B2F63 on #F4DFE8   8.15:1  PASS (>= 3)
+  band meter fill vs track     bandText on bandTrack #2E1733 on #E5C3D3  10.17:1  PASS (>= 3)
+
+Token roles: bg = page; surf = panel/sheet; surf2 = raised (icon discs, weather pill); text/muted = primary/secondary text; acc = accent graphics (fills, meters, active marks); accTxt = accent used as text; onAcc = on accent; accCont/onAccCont = tonal buttons and nav indicator; line = hairlines; track = meter tracks; empty = outlines for not-yet-done marks; over/overBg = overdue text/chip; band* = header band (Evening band); fill/onFill/onTrack = capsule meter (Fill bars). Hairline and track colours are decorative separators and are not contrast-bound; every meter fill IS checked against its track.
+
+Layout (dp / sp):
+- Band: full-bleed aubergine (dark) / blush (light) region from the top edge to 400dp, under the status bar and top row (top-row text and pill switch to band colours).
+- Greeting (top 92dp, 20dp margins): flame 48x51 + 'Good morning, Azro' Outfit 22/28 band text; support line 15/22 band secondary, full.
+- Counts (28dp below), flat on the band, two equal columns split by a 1px band hairline, 20dp gaps: header row 48dp = icon 20 + 'Meds' / 'Hydration' 16 500 left and a 48dp filled + button right (rose on aubergine, plum on blush); count Outfit 60/64 + 'of 6' 16 band secondary; 6dp meter (rose/plum fill by %).
+- Sheet: surface from 372dp to the bottom, top radius 28, overlapping the band by 28dp, padding 24/20. 'Still to do' 18/24 + '3 left today'; 8dp bar; rows 60dp with 36dp icon discs, title 16 500, time 14, hairlines between; overdue disc and text muted red.
+- Nav: floating bar on the sheet, indicator in the tonal rose/blush.
+
+Icons: Lucide pill, glass-water, plus, stethoscope, test-tube-diagonal, cloud, ellipsis-vertical; nav set.
+
+Why it works for this audience: This is the palette doing real work, as Impeccable's Operate rules ask: a committed coloured shell rather than a grey screen with one accent. It splits the page into 'how I'm doing' (band) and 'what's next' (sheet), so the counts are the biggest, highest-contrast thing on screen. Aubergine and rose are warm without being orange, and nothing like the current look. This was also the direction Impeccable's concept roll assigned as the lead.
+
+Risks: A band needs care on scroll (collapse it to a compact top bar when the sheet scrolls up). Rose and the muted overdue red are different hues, but overdue always carries the word too. The blush light mode is the most 'feminine-coded' of the set; check with the 15-35 audience.
+
+==============================================================================
+DIRECTION 5 - FILL BARS  (Soot & Chalk)
+Files: dir5-fill-bars-dark.png, dir5-fill-bars-light.png
+==============================================================================
+Point of view: Charcoal and chalk only: two big bars that fill up as you go. The flame is the only colour on the screen.
+
+Palette tokens - dark:
+  bg           #0E0E0F
+  surf         #18181A
+  surf2        #232326
+  text         #ECE8E3
+  muted        #A8A49F
+  acc          #ECE8E3
+  accTxt       #ECE8E3
+  onAcc        #111112
+  accCont      #2A2A2D
+  onAccCont    #ECE8E3
+  line         #262629
+  track        #232326
+  empty        #77746F
+  fill         #ECE8E3
+  onFill       #111112
+  onTrack      #ECE8E3
+  onTrackMuted #A8A49F
+  onFillMuted  #46433F
+  over         #EC9F96
+  overBg       #3A2322
+  navBg        #18181A
+  navInd       #ECE8E3
+  navActive    #111112
+  navInactive  #A8A49F
+Measured contrast - dark (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #ECE8E3 on #0E0E0F  15.82:1  PASS (>= 4.5)
+  secondary text               muted on bg        #A8A49F on #0E0E0F   7.79:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #ECE8E3 on #0E0E0F  15.82:1  PASS (>= 4.5)
+  overdue text                 over on bg        #EC9F96 on #0E0E0F   9.16:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #ECE8E3 on #0E0E0F  15.82:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #77746F on #0E0E0F   4.15:1  PASS (>= 3)
+  body text                    text on surf      #ECE8E3 on #18181A  14.54:1  PASS (>= 4.5)
+  secondary text               muted on surf      #A8A49F on #18181A   7.16:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #ECE8E3 on #18181A  14.54:1  PASS (>= 4.5)
+  overdue text                 over on surf      #EC9F96 on #18181A   8.41:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #ECE8E3 on #18181A  14.54:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #77746F on #18181A   3.81:1  PASS (>= 3)
+  overdue chip text            over on overBg    #EC9F96 on #3A2322   6.90:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #111112 on #ECE8E3  15.47:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #ECE8E3 on #2A2A2D  11.73:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #ECE8E3 on #232326  12.85:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #A8A49F on #18181A   7.16:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #111112 on #ECE8E3  15.47:1  PASS (>= 4.5)
+  text on raised               text on surf2     #ECE8E3 on #232326  12.85:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #A8A49F on #232326   6.33:1  PASS (>= 4.5)
+  count on fill                onFill on fill      #111112 on #ECE8E3  15.47:1  PASS (>= 4.5)
+  count on track               onTrack on track     #ECE8E3 on #232326  12.85:1  PASS (>= 4.5)
+  caption on track             onTrackMuted on track     #A8A49F on #232326   6.33:1  PASS (>= 4.5)
+  caption on fill (large)      onFillMuted on fill      #46433F on #ECE8E3   8.06:1  PASS (>= 3)
+  fill vs track                fill on track     #ECE8E3 on #232326  12.85:1  PASS (>= 3)
+
+Palette tokens - light:
+  bg           #F4F3F1
+  surf         #FFFFFF
+  surf2        #E7E5E1
+  text         #1C1C1E
+  muted        #5F5C58
+  acc          #1C1C1E
+  accTxt       #1C1C1E
+  onAcc        #F4F3F1
+  accCont      #E7E5E1
+  onAccCont    #1C1C1E
+  line         #E3E1DD
+  track        #E7E5E1
+  empty        #8C8984
+  fill         #1C1C1E
+  onFill       #F4F3F1
+  onTrack      #1C1C1E
+  onTrackMuted #5F5C58
+  onFillMuted  #B9B5AF
+  over         #A63F37
+  overBg       #F9E3E0
+  navBg        #1C1C1E
+  navInd       #F4F3F1
+  navActive    #1C1C1E
+  navInactive  #B9B5AF
+Measured contrast - light (WCAG 2.x ratio; need 4.5 text, 3.0 large text/icons/graphics):
+  body text                    text on bg        #1C1C1E on #F4F3F1  15.34:1  PASS (>= 4.5)
+  secondary text               muted on bg        #5F5C58 on #F4F3F1   6.00:1  PASS (>= 4.5)
+  accent text                  accTxt on bg        #1C1C1E on #F4F3F1  15.34:1  PASS (>= 4.5)
+  overdue text                 over on bg        #A63F37 on #F4F3F1   5.59:1  PASS (>= 4.5)
+  accent graphic/icon          acc on bg        #1C1C1E on #F4F3F1  15.34:1  PASS (>= 3)
+  empty-state outline/icon     empty on bg        #8C8984 on #F4F3F1   3.14:1  PASS (>= 3)
+  body text                    text on surf      #1C1C1E on #FFFFFF  17.01:1  PASS (>= 4.5)
+  secondary text               muted on surf      #5F5C58 on #FFFFFF   6.65:1  PASS (>= 4.5)
+  accent text                  accTxt on surf      #1C1C1E on #FFFFFF  17.01:1  PASS (>= 4.5)
+  overdue text                 over on surf      #A63F37 on #FFFFFF   6.20:1  PASS (>= 4.5)
+  accent graphic/icon          acc on surf      #1C1C1E on #FFFFFF  17.01:1  PASS (>= 3)
+  empty-state outline/icon     empty on surf      #8C8984 on #FFFFFF   3.48:1  PASS (>= 3)
+  overdue chip text            over on overBg    #A63F37 on #F9E3E0   5.05:1  PASS (>= 4.5)
+  icon/text on accent          onAcc on acc       #F4F3F1 on #1C1C1E  15.34:1  PASS (>= 4.5)
+  text/icon on tonal button    onAccCont on accCont   #1C1C1E on #E7E5E1  13.52:1  PASS (>= 4.5)
+  progress fill vs track       acc on track     #1C1C1E on #E7E5E1  13.52:1  PASS (>= 3)
+  nav label inactive           navInactive on navBg     #B9B5AF on #1C1C1E   8.34:1  PASS (>= 4.5)
+  nav active on indicator      navActive on navInd    #1C1C1E on #F4F3F1  15.34:1  PASS (>= 4.5)
+  text on raised               text on surf2     #1C1C1E on #E7E5E1  13.52:1  PASS (>= 4.5)
+  secondary on raised          muted on surf2     #5F5C58 on #E7E5E1   5.29:1  PASS (>= 4.5)
+  count on fill                onFill on fill      #F4F3F1 on #1C1C1E  15.34:1  PASS (>= 4.5)
+  count on track               onTrack on track     #1C1C1E on #E7E5E1  13.52:1  PASS (>= 4.5)
+  caption on track             onTrackMuted on track     #5F5C58 on #E7E5E1   5.29:1  PASS (>= 4.5)
+  caption on fill (large)      onFillMuted on fill      #B9B5AF on #1C1C1E   8.34:1  PASS (>= 3)
+  fill vs track                fill on track     #1C1C1E on #E7E5E1  13.52:1  PASS (>= 3)
+
+Token roles: bg = page; surf = panel/sheet; surf2 = raised (icon discs, weather pill); text/muted = primary/secondary text; acc = accent graphics (fills, meters, active marks); accTxt = accent used as text; onAcc = on accent; accCont/onAccCont = tonal buttons and nav indicator; line = hairlines; track = meter tracks; empty = outlines for not-yet-done marks; over/overBg = overdue text/chip; band* = header band (Evening band); fill/onFill/onTrack = capsule meter (Fill bars). Hairline and track colours are decorative separators and are not contrast-bound; every meter fill IS checked against its track.
+
+Layout (dp / sp):
+- Top row as standard.
+- Greeting (top 96dp, 16dp margins): flame 40x43 + 'Good morning, Azro' Outfit 22/28 on one row; support line 15/22 secondary indented 52dp under the name, full, wraps if needed.
+- Fill capsules (24dp below), 12dp apart: full-width, 84dp tall, radius 42. Track = raised neutral; fill = chalk (dark) / soot (light) growing from the left by %. The readout sits right: icon 22, count Outfit 40/44 + 'of 6 meds' 16 500, caption 13/18 ('taken today', 'hydration today'), then a 48dp outlined + button. The readout is drawn twice (track colours, and fill colours clipped to the fill width) so it inverts cleanly wherever the fill reaches it, even at 100%.
+- Still to do (28dp below): title + '3 left today'; 8dp bar in the same chalk/soot fill. Rows in one surface panel radius 24, 60dp each: clock 20 (upcoming) or circle-alert 20 in muted red (overdue), title 16 500, time 14.
+- Nav: dark mode = charcoal bar with a chalk indicator; light mode = an inverted soot bar with a chalk indicator. Same four items.
+
+Icons: Lucide pill, glass-water, plus, clock, circle-alert, cloud, ellipsis-vertical; nav set.
+
+Why it works for this audience: The most different from anything Simon has seen: no accent colour at all, so the flame mascot and the overdue red are the only colour, and both mean something. The bars are the controls, so the two most frequent actions (log a med, add a cup) are the biggest touch targets on screen. Pure charcoal answers the 'charcoal shades' brief head on.
+
+Risks: The chalk fill is very bright in dark mode at night; consider chalk at 85% (#CFCAC4 still passes 3:1 vs the track) if testers find it glary. With no accent it relies on fill and typography for hierarchy, so other screens must follow the same discipline or it will look unfinished. The dual-layer readout is two Text layers plus an overflow-hidden View in RN: simple, but must be one accessibility node.
+
+==============================================================================
+DESIGNER RECOMMENDATION (ranked)
+==============================================================================
+1. Evening band (Aubergine & Rose). Most new, and the palette does real work: the band gives the counts their own space and the list its own sheet, so the hierarchy reads in one glance. Warm without being orange, distinct from Ember & Oat in both modes, and it was also Impeccable's rolled lead. Build note: collapse the band to a 64dp top bar on scroll.
+2. One sentence (Warm Charcoal & Honey). The kindest-feeling option and the clearest on a bad day; best fit for the "right, okay, let's get started" tone. Needs copy sign-off.
+3. Timetable (Slate & Lilac). The strongest structure for people with many timed meds and appointments; the Now line is a real usability gain.
+4. Fill bars (Soot & Chalk). The boldest charcoal answer and the biggest touch targets; pick it if Simon wants a stark, modern look, but test the chalk brightness at night.
+5. Pill box (Graphite & Clay). The safest for production and the easiest token swap, but the closest to today's look.
+Mix-and-match that works: the Timetable "Now" line drops cleanly into Evening band's sheet, and the One sentence day-part grouping works in any of the five.

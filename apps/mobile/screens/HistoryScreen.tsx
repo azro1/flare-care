@@ -6,7 +6,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { Card } from "../components/MidnightLagoonCard";
 import { SPACING } from "../designTokens";
 import { type } from "../theme/typography";
-import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
+import { TILE_CHIP } from "../lib/slateSage";
 import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
@@ -63,9 +63,6 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
   const chip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
 
   const cardFill = {
-    backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
-    shadowOpacity: 0,
-    elevation: 0,
     marginBottom: 0,
   };
 

@@ -33,6 +33,7 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: "row", gap: 12, marginTop: CONFIRM_MODAL_ACTIONS_GAP },
   actionSlot: { flex: 1, minWidth: 0 },
+  icon: { alignItems: "center", marginBottom: CONFIRM_MODAL_STACK_GAP },
 });
 
 /**
@@ -51,10 +52,13 @@ export function ConfirmModal({
   confirmLabel,
   cancelLabel = "Cancel",
   confirmDestructive,
+  /** Dark mode: page primary fill and label. Height stays the dialog size. */
+  matchPagePrimary,
   /** True red fill (`MOBILE_DESTRUCTIVE_FILL`) — account delete only; other confirms stay cadet. */
   confirmDanger,
   /** Single primary button (OK / dismiss) — same card as confirm flows. */
   notice = false,
+  icon,
   onConfirm,
   onCancel,
 }: {
@@ -64,8 +68,11 @@ export function ConfirmModal({
   confirmLabel: string;
   cancelLabel?: string;
   confirmDestructive?: boolean;
+  matchPagePrimary?: boolean;
   confirmDanger?: boolean;
   notice?: boolean;
+  /** Optional mark above the title. Delete account passes the putty check. */
+  icon?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -109,6 +116,7 @@ export function ConfirmModal({
               },
             ]}
           >
+            {icon ? <View style={styles.icon}>{icon}</View> : null}
             <Text style={[styles.title, { color: c.text }]}>{title}</Text>
             {message ? (
               typeof message === "string" ? (
@@ -127,6 +135,7 @@ export function ConfirmModal({
                 <PrimaryButton
                   noTopMargin
                   dialog
+                  matchPagePrimary={matchPagePrimary}
                   title={confirmLabel}
                   onPress={onConfirm}
                   variant={confirmVariant}

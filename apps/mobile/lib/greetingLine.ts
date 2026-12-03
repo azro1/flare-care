@@ -26,30 +26,16 @@ const SYMPTOM_SEVERITY_GOOD_MAX = 4;
 /** Hydration glasses below this fraction of HYDRATION_TARGET = tough. */
 const HYDRATION_TOUGH_RATIO = 0.5;
 
-const GREETING_LINES_TOUGH = [
-  "Things have been tough lately. Go gently today.",
-  "Hard days don't last forever. Take it slow.",
-  "You're doing more than you think. Be kind to yourself.",
-] as const;
+const GREETING_LINES_TOUGH = ["Be gentle with yourself today."] as const;
 
-const GREETING_LINES_GOOD = [
-  "You've been doing well lately. Keep it going.",
-  "Things are looking brighter. Nice work.",
-  "Small wins add up. You're on a roll.",
-] as const;
+const GREETING_LINES_GOOD = ["You're doing great. Keep it up."] as const;
 
-const GREETING_LINES_MIXED = [
-  "Some days are easier than others. You're getting there.",
-  "One step at a time is still progress.",
-] as const;
+const GREETING_LINES_MIXED = ["Progress takes time. Keep going."] as const;
 
-const GREETING_LINES_NEW = [
-  "Small steps still count. Be kind to yourself today.",
-  "Welcome. We're here whenever you need us.",
-] as const;
+const GREETING_LINES_NEW = ["Every day is a fresh start."] as const;
 
-/** Extra evening/night option when tone is tough or mixed. */
-const GREETING_LINE_EVENING_REST = "You got through today. Rest well.";
+/** Evening or night line when tone is tough or mixed. */
+const GREETING_LINE_EVENING_REST = "Today is done. Rest easy.";
 
 type CacheEntry = { day: string; line: string };
 const greetingLineCache = new Map<string, CacheEntry>();
@@ -108,13 +94,12 @@ function classifyTone(input: {
 
 function linesForTone(tone: GreetingTone, period: GreetingScenePeriod): readonly string[] {
   const isEveningish = period === "evening" || period === "night";
-  if (tone === "tough") {
-    return isEveningish ? [...GREETING_LINES_TOUGH, GREETING_LINE_EVENING_REST] : GREETING_LINES_TOUGH;
+  if ((tone === "tough" || tone === "mixed") && isEveningish) {
+    return [GREETING_LINE_EVENING_REST];
   }
+  if (tone === "tough") return GREETING_LINES_TOUGH;
   if (tone === "good") return GREETING_LINES_GOOD;
-  if (tone === "mixed") {
-    return isEveningish ? [...GREETING_LINES_MIXED, GREETING_LINE_EVENING_REST] : GREETING_LINES_MIXED;
-  }
+  if (tone === "mixed") return GREETING_LINES_MIXED;
   return GREETING_LINES_NEW;
 }
 

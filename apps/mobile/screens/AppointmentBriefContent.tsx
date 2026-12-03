@@ -41,7 +41,7 @@ export function AppointmentBriefContent() {
 
   return (
     <>
-      <Card noPadding style={[styles.groupCard, !c.isDark && { backgroundColor: c.card }]}>
+      <Card noPadding style={styles.groupCard}>
         {items.map((item) => (
           <TrayRow
             key={item.id}
@@ -72,16 +72,18 @@ export function AppointmentBriefContent() {
 
 const styles = StyleSheet.create({
   groupCard: {
-    marginTop: SPACING.xxs,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
+    paddingHorizontal: SPACING.xxs,
+    gap: 0,
+    marginBottom: 0,
   },
   listRow: {
-    backgroundColor: "transparent",
     paddingLeft: TRACK_TILES.discInset,
-    paddingVertical: SPACING.card,
+    paddingVertical: 0,
+    height: TRACK_TILES.height,
     marginVertical: 0,
-    minHeight: 64,
+    backgroundColor: "transparent",
   },
   needHelpBlock: {
     alignItems: "center",
