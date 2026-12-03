@@ -1,0 +1,5 @@
+1. The Pulse logo is 80 dp tall, width follows the asset's aspect ratio, centred. No disc, shadow, flame or fingerprint behind or on it. Size the visible wave to 80 dp — do not size the whole PNG square file to 80 dp.
+
+2. 16 dp gap between the bottom of the visible wave and the "FlareCare" title. Do not add a second gap. Do not count empty PNG pixels as part of the logo box.
+
+3. The pulse, "FlareCare" title and tagline stay one centred block between the status bar and the buttons. Do not give the pulse its own Y position. Do not hard-code 249.5 dp. Do not push the title to a fixed position.

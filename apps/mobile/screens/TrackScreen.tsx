@@ -2,13 +2,14 @@
 import { View, StyleSheet, Pressable, Text, useWindowDimensions } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
+import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { useFlareColors } from "../theme";
+import { SLATE_SAGE, SLATE_SAGE_ACCENT_TEXT_LIGHT, SLATE_SAGE_ON_CHIP } from "../lib/slateSage";
+import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
 import { AuroraBackground } from "../components/AuroraBackground";
-import { SPACING } from "../designTokens";
+import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
 import { FlareLucideIcon, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE } from "../lib/flareLucideIcons";
-import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import { dashboardSnapshotByUserId } from "../lib/dashboardSnapshotCache";
@@ -146,7 +147,6 @@ export function TrackScreen({ user }: TrackScreenProps) {
   ];
 
   const tileWidth = (windowWidth - SPACING.screen * 2 - TRACK_TILES.gap) / 2;
-  const chip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const renderTiles = (tiles: typeof logTiles) => (
     <View style={styles.grid}>
       {Array.from({ length: Math.ceil(tiles.length / 2) }, (_, rowIndex) => {
@@ -163,23 +163,23 @@ export function TrackScreen({ user }: TrackScreenProps) {
                 onPress={tile.onPress}
                 style={[
                   styles.tile,
-                  { width: tileWidth, backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card },
+                  cardSurfaceStyle(colors),
+                  colors.isDark ? { backgroundColor: SLATE_SAGE.medsFillTop } : null,
+                  { width: tileWidth },
                 ]}
               >
-                <View style={[styles.disc, { backgroundColor: chip.circle }]}>
-                  <FlareLucideIcon
-                    icon={tile.icon}
-                    size={TRACK_TILES.iconSize}
-                    color={chip.icon}
-                    strokeWidth={FLARE_LUCIDE_STROKE}
-                  />
-                </View>
+                <FlareLucideIcon
+                  icon={tile.icon}
+                  size={TRACK_TILES.iconSize}
+                  color={colors.isDark ? SLATE_SAGE_ON_CHIP : SLATE_SAGE_ACCENT_TEXT_LIGHT}
+                  strokeWidth={FLARE_LUCIDE_STROKE}
+                />
                 <View style={styles.labelRow}>
-                  <Text numberOfLines={1} style={[styles.tileLabel, type.row, { color: colors.text }]}>
+                  <Text numberOfLines={1} style={[styles.tileLabel, { color: colors.text }]}>
                     {tile.label}
                   </Text>
-                  {loggedToday ? <View style={[styles.dot, { backgroundColor: colors.progressFill }]} /> : null}
                 </View>
+                {loggedToday ? <View style={[styles.dot, { backgroundColor: colors.progressFill }]} /> : null}
               </Pressable>
               );
             })}
@@ -263,35 +263,30 @@ const styles = StyleSheet.create({
     gap: TRACK_TILES.gap,
   },
   tile: {
-    flex: 0,
-    minWidth: 0,
-    height: TRACK_TILES.height,
-    paddingLeft: TRACK_TILES.discInset,
-    paddingRight: SPACING.lg,
-    borderRadius: TRACK_TILES.radius,
-    borderWidth: 0,
+    flexGrow: 0,
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: TRACK_TILES.iconGap,
-  },
-  disc: {
-    width: TRACK_TILES.disc,
-    height: TRACK_TILES.disc,
-    borderRadius: TRACK_TILES.disc / 2,
-    alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
+    gap: SPACING.sm,
   },
   labelRow: {
-    flex: 1,
-    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "stretch",
     gap: SPACING.sm,
   },
   tileLabel: {
+    flexGrow: 0,
     flexShrink: 1,
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: type.row.lineHeight,
   },
   dot: {
+    position: "absolute",
+    top: TRACK_TILES.dotInset,
+    right: TRACK_TILES.dotInset,
     width: TRACK_TILES.dot,
     height: TRACK_TILES.dot,
     borderRadius: TRACK_TILES.dot / 2,

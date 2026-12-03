@@ -8,9 +8,9 @@ import {
   FLARE_FONT_FAMILY,
   FLARE_FONT_SIZE,
   HOME_FEATURE_TILE_MIN_HEIGHT,
-  HOME_FEATURE_TILE_RADIUS,
   HOME_TILE_GAP,
 } from "../lib/layoutConstants";
+import { cardSurfaceStyle } from "./MidnightLagoonCard";
 import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
@@ -46,15 +46,9 @@ export function HomeFeatureTileGrid({ tiles, pageWidth, onPressTile }: Props) {
           onPress={() => onPressTile(tile)}
           style={[
             styles.tile,
-            {
-              width: tileW,
-              backgroundColor: c.isDark ? SLATE_SAGE.trayCard : c.card,
-              shadowColor: c.cardShadow.shadowColor,
-              shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
-              shadowRadius: c.cardShadow.shadowRadius,
-              shadowOffset: c.cardShadow.shadowOffset,
-              elevation: c.cardShadow.elevation,
-            },
+            cardSurfaceStyle(c),
+            c.isDark ? { backgroundColor: SLATE_SAGE.medsFillTop } : null,
+            { width: tileW },
           ]}
         >
           <View style={styles.body}>
@@ -82,12 +76,8 @@ const styles = StyleSheet.create({
   },
   tile: {
     flexDirection: "column",
-    borderRadius: HOME_FEATURE_TILE_RADIUS,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
     alignItems: "stretch",
     justifyContent: "center",
-    overflow: "hidden",
     minHeight: HOME_FEATURE_TILE_MIN_HEIGHT,
   },
   body: {

@@ -1,0 +1,28 @@
+FlareCare - Deep slate dark mode (approved 1 Dec 2026)
+
+Context: The app build currently uses the Ember & Oat theme. Simon has now approved "deep slate" as the dark mode direction, taken from the option A Track screen mockup. DARK MODE ONLY. Do not change light mode. Do not change any functionality, content or layout behaviour. Colour/surface styling only.
+
+Dark mode tokens:
+- Screen background: #141518
+- Tile/card fill: linear gradient 180deg, #24262B (top) -> #1F2125 (bottom)
+- Tile top highlight: inset 0 1px 0 rgba(255,255,255,0.045) (in React Native, a 1px top line or skip if not feasible)
+- Tile border: NONE (remove borders)
+- Tile drop shadow (PROPOSED, not yet confirmed by Simon): offset 0,2, blur 8, spread 0, rgba(0,0,0,0.35); Android elevation about 3
+- Icons: #ECDFD0 cream line icons, no background well
+- Unread dot: 8px, #FF7A6B
+- Heading text: #F2F3F5
+- Labels: #F2F3F5
+- Secondary text (History link, kebab menu): #B6B9C0
+- Muted text (inactive nav): #8E929A
+- Bottom nav active pill: #E0764C with icon #1F2125
+
+Track screen layout (as option A):
+- Section headings: Fredoka 600, 20, 12 below heading, 24 between sections
+- Grid: 2 columns, 14 gap, 16 screen side padding
+- Tiles: 90 high, radius 20, padding 12 top/left/right, 10 bottom, 8 gap between icon (38x38 slot) and label
+- Labels: Nunito 400, 15
+- Check-ins: Symptoms, Wellbeing / Medications
+- Daily logs: Fluid in, Food & drink / Weight, Fluid out / Bowel
+- History text link centred below, Nunito 500, 15, 28 above
+
+Check: in dark mode, Track's screen is #141518, the tiles show the 24262B->1F2125 gradient with no border and a soft shadow, and light mode is unchanged.

@@ -1,0 +1,20 @@
+---
+description: New palettes and palette specs live only in the palletes folder
+alwaysApply: true
+---
+
+# HARD RULE — palettes live in `palletes`
+
+From the **start of every session**: `palletes` at the project root is the only home for palettes being tested.
+
+## Do this
+
+- Save every new palette, palette image, token spec, and palette TXT spec in `palletes`.
+- Keep each palette inside that folder, alongside the others.
+
+## Do not
+
+- Create a second folder named `palettes`.
+- Save a new palette or palette spec in the project root, `docs`, or anywhere else.
+
+The folder name on disk is `palletes`.

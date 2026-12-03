@@ -5,10 +5,10 @@ import { useNavigation } from "@react-navigation/native";
 import { CARE_EMPHASIS, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { type } from "../theme/typography";
 import { bottomTabBarScrollInset, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { TrayRow } from "../components/MidnightLagoonTray";
+import { SageDivider, sageSeparatorColor } from "../lib/sageSeparators";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type MeUser = {
@@ -30,6 +30,12 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
   const userName = (user.displayName ?? "").trim().split(/\s+/)[0] || "User";
   const rowChip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const rowTitle = colors.isDark ? CARE_EMPHASIS.title : colors.text;
+  const rowDisc = {
+    plain: true as const,
+    showChevron: true as const,
+    labelColor: rowTitle,
+    style: styles.accountRow,
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.screen }]}>
@@ -43,7 +49,6 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         <View style={styles.menuRow}>
           <HeaderOverflowMenu navigation={navigation} routeName="Me" edgePadding={0} compact />
         </View>
-        <Text style={[styles.pageTitle, type.screenTitle, { color: colors.text }]}>Profile</Text>
         <View style={styles.profileRow}>
           <View style={[styles.profileAvatar, { backgroundColor: rowChip.circle }]}>
             <Text
@@ -61,46 +66,34 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
             </Text>
           </View>
         </View>
-        <TrayRow
-          plain
-          labelColor={rowTitle}
-          label="Personal details"
-          showChevron
-          style={styles.accountRow}
-          onPress={() => navigation.navigate("AccountPersonalDetails")}
-        />
-        <TrayRow
-          plain
-          labelColor={rowTitle}
-          label="Information"
-          showChevron
-          style={styles.accountRow}
-          onPress={() => navigation.navigate("AccountInfo")}
-        />
-        <TrayRow
-          plain
-          labelColor={rowTitle}
-          label="Security"
-          showChevron
-          style={styles.accountRow}
-          onPress={() => navigation.navigate("AccountSecurity")}
-        />
-        <TrayRow
-          plain
-          labelColor={rowTitle}
-          label="Legal"
-          showChevron
-          style={styles.accountRow}
-          onPress={() => navigation.navigate("AccountLegal")}
-        />
-        <TrayRow
-          plain
-          labelColor={rowTitle}
-          label="Help"
-          showChevron
-          style={styles.accountRow}
-          onPress={() => navigation.navigate("AccountHelp")}
-        />
+        <View style={styles.accountList}>
+        {(
+          [
+            ["Personal details", "AccountPersonalDetails"],
+            ["Information", "AccountInfo"],
+            ["Security", "AccountSecurity"],
+            ["Legal", "AccountLegal"],
+            ["Help", "AccountHelp"],
+          ] as const
+        ).map(([label, route], index, rows) => (
+          <View key={route}>
+            <TrayRow
+              {...rowDisc}
+              label={label}
+              onPress={() => navigation.navigate(route)}
+            />
+            {index < rows.length - 1 ? (
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={styles.profileDividerSlot}
+              >
+                <SageDivider color={sageSeparatorColor(colors.isDark)} />
+              </View>
+            ) : null}
+          </View>
+        ))}
+        </View>
 
         <Pressable
           accessibilityRole="button"
@@ -132,9 +125,6 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     marginBottom: SPACING.sm,
   },
-  pageTitle: {
-    marginBottom: SPACING.xl,
-  },
   profileRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -142,14 +132,14 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   profileAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
   },
   profileInitial: {
-    fontSize: TYPOGRAPHY.fontSize.screenTitle,
+    fontSize: 26,
   },
   profileText: {
     flex: 1,
@@ -159,11 +149,23 @@ const styles = StyleSheet.create({
     fontSize: FLARE_FONT_SIZE.pageTitle,
     fontWeight: TYPOGRAPHY.fontWeight.semibold,
   },
+  accountList: {
+    paddingHorizontal: SPACING.sm,
+  },
   accountRow: {
     paddingVertical: SPACING.lg,
     paddingHorizontal: 0,
     marginVertical: 0,
+    // Chevron glyph sits inside its 16 box, so the row reaches 4 further right and the glyph lines up with the title.
+    marginRight: -SPACING.xs,
     backgroundColor: "transparent",
+  },
+  profileDividerSlot: {
+    alignSelf: "stretch",
+    width: "100%",
+    height: StyleSheet.hairlineWidth,
+    marginTop: -StyleSheet.hairlineWidth / 2,
+    marginBottom: -StyleSheet.hairlineWidth / 2,
   },
   logoutRow: {
     alignSelf: "center",

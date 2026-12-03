@@ -27,7 +27,6 @@ import { useDeferredListLoading } from "../lib/useDeferredListLoading";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import { MY_MEDS_ICON } from "../lib/medicationFeatureIcons";
-import { SLATE_SAGE } from "../lib/slateSage";
 import { rescheduleLocalRemindersIfGranted } from "../lib/medicationNotifications";
 import { WriggleReminderBell } from "../components/WriggleReminderBell";
 import {
@@ -475,13 +474,14 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   }, [selection, user.id, load]);
 
   const groupCard = {
-    backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card,
     paddingVertical: SPACING.xs,
     paddingHorizontal: SPACING.xxs,
     gap: 0,
     marginBottom: 0,
-    shadowOpacity: 0,
-    elevation: 0,
+  };
+  const firstCardPad = {
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
   };
   const medRow = {
     paddingLeft: TRACK_TILES.discInset,
@@ -520,7 +520,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
             {stillVisible.length > 0 ? (
               <>
                 <SectionLabel style={{ marginTop: 0 }}>Still to take</SectionLabel>
-                <Card noPadding style={groupCard}>
+                <Card noPadding style={[groupCard, firstCardPad]}>
                   {stillVisible.map((med) => {
                     const id = String(med.id);
                     const reminder = medicationHasReminder(med) ? formatMedicationReminderTime(med.time_of_day) : "";
@@ -552,7 +552,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
                 <SectionLabel style={stillVisible.length === 0 ? { marginTop: 0 } : { marginTop: TRACK_TILES.sectionGap }}>
                   Taken today
                 </SectionLabel>
-                <Card noPadding style={groupCard}>
+                <Card noPadding style={[groupCard, stillVisible.length === 0 ? firstCardPad : null]}>
                   {takenVisible.map((med) => {
                     const id = String(med.id);
                     const reminder = medicationHasReminder(med) ? formatMedicationReminderTime(med.time_of_day) : "";

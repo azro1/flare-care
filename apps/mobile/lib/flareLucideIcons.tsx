@@ -187,6 +187,7 @@ export const FLARE_CHROME_LUCIDE = {
   briefcase: Briefcase,
   mapPin: MapPin,
   shield: Shield,
+  scale: Scale,
   card: CreditCard,
   settings: Settings,
   help: CircleHelp,

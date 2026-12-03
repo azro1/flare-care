@@ -1,19 +1,21 @@
 import React from "react";
 import { Pressable, View, Text, StyleSheet } from "react-native";
-import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { TILE_CHIP } from "../lib/slateSage";
+import { cardSurfaceStyle } from "./MidnightLagoonCard";
 import { useFlareColors } from "../theme";
-import { TYPOGRAPHY, DIMENSIONS, RADIUS, smallTextTracking } from "../designTokens";
+import { TYPOGRAPHY, DIMENSIONS, SPACING, smallTextTracking } from "../designTokens";
+import { type as textRoles } from "../theme/typography";
 import { FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { TRACK_TILES } from "../lib/layoutConstants";
 
 /** Kept so Today can still import it. The water has no crest line. */
 export const MEDS_CREST_STROKE = 3;
 
-const STAT_TILE_RADIUS = RADIUS.tile;
-const TILE_PAD = 16;
-const TILE_LABEL_LINE = 20;
-const TILE_LABEL_SIZE = 15;
-const CAPTION_LINE = 18;
+const TILE_PAD = SPACING.lg;
+const TILE_LABEL_LINE = textRoles.row.lineHeight;
+const TILE_LABEL_SIZE = textRoles.row.fontSize;
+const CAPTION_LINE = textRoles.meta.lineHeight;
 const VALUE_TOP = 52;
 const TOTAL_OFFSET = 26;
 const TOTAL_LINE = 22;
@@ -38,11 +40,14 @@ export function FillStatTile({
   value,
   total,
   caption,
+  fillTop,
+  fillBottom,
   onPress,
 }: FillStatTileProps) {
   const colors = useFlareColors();
   const chip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const kind = label === "Water" ? "hydration" : "meds";
+  const washId = `statTileWash-${kind}`;
 
   return (
     <Pressable
@@ -51,23 +56,32 @@ export function FillStatTile({
       accessibilityLabel={onPress ? `${label}, ${value} of ${total}, ${caption}` : undefined}
       style={{ flex: 1, height: DIMENSIONS.statTileHeight }}
     >
-      <View
-        style={[
-          styles.container,
-          {
-            backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
-            borderRadius: STAT_TILE_RADIUS,
-            borderWidth: colors.isDark ? 0 : 1,
-            borderColor: SLATE_SAGE_LIGHT.border,
-          },
-        ]}
-      >
+      <View style={[cardSurfaceStyle(colors, { padding: null }), styles.shell]}>
+        {colors.isDark && fillTop && fillBottom ? (
+          <Svg
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+            width="100%"
+            height="100%"
+            preserveAspectRatio="none"
+          >
+            <Defs>
+              <LinearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={fillTop} />
+                <Stop offset="1" stopColor={fillBottom} />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${washId})`} />
+          </Svg>
+        ) : null}
+        <View style={styles.container}>
         <Text
           style={[
             styles.label,
             {
-              color: colors.textSecondary,
+              color: colors.text,
               fontFamily: TYPOGRAPHY.fontFamily.medium,
+              fontWeight: TYPOGRAPHY.fontWeight.medium,
             },
           ]}
         >
@@ -116,24 +130,28 @@ export function FillStatTile({
             styles.caption,
             {
               color: colors.textSecondary,
-              fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
-              letterSpacing: smallTextTracking(colors.isDark, 13),
+              fontFamily: TYPOGRAPHY.fontFamily.regular,
+              letterSpacing: smallTextTracking(colors.isDark, textRoles.meta.fontSize),
             },
           ]}
         >
           {caption}
         </Text>
+        </View>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  shell: {
+    flex: 1,
+    overflow: "hidden",
+  },
   container: {
     flex: 1,
     paddingTop: TILE_PAD,
     paddingHorizontal: TILE_PAD,
-    overflow: "hidden",
   },
   label: {
     position: "absolute",
@@ -177,7 +195,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: TILE_PAD,
     bottom: TILE_PAD,
-    fontSize: 13,
+    fontSize: textRoles.meta.fontSize,
     lineHeight: CAPTION_LINE,
     includeFontPadding: false,
   },

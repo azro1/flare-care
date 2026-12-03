@@ -1,75 +1,40 @@
-FlareCare — CURSOR HANDOFF (Home redesign: BUTTER + PUBLIC SANS)
-Updated 18 Nov 2026. This file is the source of truth. It replaces every earlier palette and font instruction.
+FlareCare – Care screen restyle (selective emphasis)
+Reference mockup: grok_bot_mockups/flarecare-care-selective-emphasis.png
+Written 19 Nov 2026. Replaces the 18 Nov handoff.
 
-STANDING RULE: Use only the icons, colors, and layout shown in the mockup. Do not substitute, redraw, or restyle anything. The mockup is the source of truth.
+SCOPE
+- Restyle the Care screen only. Do not change Today/Home, Track, Profile, the wizard, auth, or any other screen.
+- Keep all existing content, data, navigation targets and the "Care" title exactly as they are. This is styling and layout only.
 
-1) SOURCE OF TRUTH FILES (grok_bot_mockups folder)
-- butter-home-dark.png   Home screen, dark mode (1080x2400)
-- butter-home-light.png  Home screen, light mode (1080x2400)
-- butter-palette.txt     Full colour table (agrees with this file)
-- cursor-handoff.txt     This file
-Mockups are 1080x2400 px; 1dp = 2.625px.
+1. NEXT APPOINTMENT = THE ONLY CARD (HERO)
+- Remove the "NEXT APPOINTMENT" uppercase section label.
+- Keep the existing appointment card (surface #242C2F, same radius, padding and text sizes): title (e.g. "Blood Test") and date line (e.g. "Fri 20th Nov · 1:30 pm").
+- Add a small pill chip at the top-right of the card, vertically centred on the title line:
+  - Background #DA3800, text white (#FFFFFF), 13sp Medium, height 24, horizontal padding 10, fully rounded.
+  - Label is relative to the appointment date: "Today", "Tomorrow", otherwise hide the chip (the date line already shows the date).
+- This card is the only boxed element on the screen.
 
-2) PIXEL SOURCE OF TRUTH — NO DIFFERENCES ALLOWED
-butter-home-dark.png and butter-home-light.png are the pixel source of truth for the Home screen.
-The implemented app must not differ from them in the slightest: same positions, sizes, spacing, radii, colours, fonts, weights, icons, icon sizes and text.
-Do not "improve", approximate, round or reinterpret anything. If code and mockup disagree, change the code to match the mockup.
-Before finishing, screenshot the app at the same size and compare it with the mockups side by side, in both dark and light mode. Fix every difference.
+2. EVERYTHING BELOW = ONE PLAIN LIST, NO BOXES
+- Remove the uppercase section labels "MY MEDS", "CLINIC" and "SUPPLIES".
+- Remove the outer card/background boxes around these groups. Rows sit directly on the screen background (#0B0F12 / theme bg).
+- Rows, in order: My Meds | Appointments, Reports ("Share or email") | Supplies (keep its existing subtitle, e.g. "No supplies set up").
+- Each row: icon circle, title (+ subtitle if it has one), chevron on the right. Keep the current text sizes.
+  - paddingVertical 14, minHeight 64.
+  - Left edge of icon circle aligned to the 16dp screen margin; chevron aligned to the right margin.
+- Grouping by spacing only: no gap change between rows inside a group, 24dp gap between groups. No separator lines, no borders.
 
-3) FONTS
-Figtree SemiBold 600 (titles only):
-- Screen title 24/30, greeting 22/28, section headings 17/22.
-Public Sans for everything else (@expo-google-fonts/public-sans: PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, PublicSans_700Bold):
-- Big counts        700  44/48
-- /goal             600  18
-- Body              400  16/24
-- List rows         500  16/22
-- Tile names        500  15
-- Buttons           600  15
-- Times             400  14
-- Accent and Overdue text  500  14
-- Captions          400  13 (minimum size anywhere)
-- Tabs              500  12 (active tab 700)
-- Counts and times use fontVariant: ['tabular-nums'].
-- Dark mode only: add 0.1 to 0.2 letterSpacing on 12-14sp text.
-- Numbers, doses and times never use Figtree.
-- Remove Atkinson Hyperlegible Next completely.
+3. ICON CIRCLES
+- Replace the brown icon circle background with cool slate #2B3438.
+- Icon colour #C9D2D6.
 
-4) COLOURS (dark / light)
-- Page background                 #0B0F12 / #F3F5F4
-- Cards and tiles                 #242C2F / #FFFFFF
-- Group cards                     #1A2024 / #E9EDEC
-- Weather chip                    #313A3E / #EDF0EF
-- Progress track                  #1C2427 / #E2E7E6
-- Text primary                    #EEF2F4 / #1A2226
-- Text secondary                  #A9B4BA / #56636A
-- Text faintest                   #8E9AA1 / #606D74
-- Progress bar and task stripe    #D1BD7D / #A57710
-- Accent text and nav active      #E6D39C / #825C05
-- Chips and Today pill            #E5D090 / #F6E7BB
-- Chip icons and Today icon       #242C2F / #714F00
-- Overdue text                    #DF968A / #A94743
-- Overdue stripe                  #B46154 / #D66F69
-- Inactive nav icons and labels   #A9B4BA / #56636A
-- Flame mascot                    #B5521B
-- Small flame icon on dark        #C25921
-Remove every older accent colour from the theme files. No teal, green, blue, pink, violet or neon.
+4. ORANGE ONLY IN TWO PLACES
+- The appointment chip (above) and the active tab in the bottom nav.
+- Bottom nav: keep the layout, sizes and bar colour exactly as now. Change only the active tab pill to #DA3800, with a white icon and a white label (the active "Care" label is currently beige; make it white).
+- NOTE: the nav is shared, so the active pill colour will apply on every tab. That is intended – just do not change anything else in the nav.
 
-5) CONTRAST AND STYLE
-- All text 4.5:1 or better. Bars and icons 3:1 or better.
-- No outlines on solid fills. No separator lines.
-- Colour only on progress, the task stripe, chips, the Today pill and the active tab.
+5. NO BEIGE
+- Any beige text on Care becomes titles #EEF2F5 or secondary #A9B4BA.
 
-6) SPACING AND ICONS
-- Icons: Lucide only (lucide-react-native), strokeWidth 2. Pill (meds), CupSoda (hydration), House, Activity, Heart, CircleUser (nav), Cloud (weather), EllipsisVertical (menu).
-- Tile chips: 40dp circle with a 20dp icon, top right of the tile at 16dp padding, tile name centred vertically on the chip.
-- Nav: 22dp icons; Today pill 64x32dp; nav bar 80dp tall.
-- Weather chip icon: 16dp Cloud.
-- Every list row exactly 56dp tall. Task stripe: inset 4dp-wide pill, 12dp from the left, 16dp above and below; row text starts 28dp in.
-- Spacing scale 4 / 8 / 12 / 16 / 20 / 24 / 32dp.
-- Screen gutter 16, hero padding 20, tile padding 16, tile gap 12, hero to tiles 16, tiles to "Still to do" 32, heading to bar 12, bar to rows 16, row gap 8.
-- Progress bar 8dp tall, radius 4.
-- Radii: cards, tiles and nav 20; rows 16; chips and pills fully round.
-
-7) PRIORITY
-The mockups and this file override any other guidance, including the Impeccable skill and older briefs.
+CHECKS
+- White on #DA3800 = 4.62:1 (passes 4.5).
+- Compare the result against flarecare-care-selective-emphasis.png before finishing.

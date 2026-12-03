@@ -22,7 +22,7 @@ import {
   type AppointmentFormState,
   type AppointmentRow,
 } from "../lib/appointmentShared";
-import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
+import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
 import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
@@ -318,9 +318,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
             noPadding
             style={[
               styles.detailsCard,
-              styles.flatCard,
               notes ? null : styles.cardAboveAdded,
-              { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
             ]}
           >
             <DetailFact icon={FLARE_CHROME_LUCIDE.person} label="Clinician" value={row.clinician_name?.trim() || "Not set"} />
@@ -330,12 +328,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
 
           {notes ? (
             <Card
-              style={[
-                styles.notesCard,
-                styles.flatCard,
-                styles.cardAboveAdded,
-                { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
-              ]}
+              style={[styles.notesCard, styles.cardAboveAdded]}
             >
               <Text style={[styles.notesLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Notes</Text>
               <Text style={[type.row, { color: c.text }]}>{notes}</Text>
@@ -345,11 +338,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
           <SectionLabel>Questions</SectionLabel>
           <Card
             noPadding
-            style={[
-              styles.questionsCard,
-              styles.flatCard,
-              { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : SLATE_SAGE_LIGHT.card },
-            ]}
+            style={styles.questionsCard}
           >
             {questions.length === 0 ? (
               <Text style={[styles.questionsEmpty, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
@@ -470,10 +459,6 @@ const styles = StyleSheet.create({
   },
   heroWhen: {
     fontSize: TYPOGRAPHY.fontSize.button,
-  },
-  flatCard: {
-    shadowOpacity: 0,
-    elevation: 0,
   },
   detailsCard: {
     paddingVertical: SPACING.xs,

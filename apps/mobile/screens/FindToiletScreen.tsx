@@ -22,7 +22,7 @@ import {
 import MapView, { Marker, type Region } from "react-native-maps";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card } from "../components/MidnightLagoonCard";
+import { Card, cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { FLARE_BUTTON_BORDER_RADIUS } from "../components/FlareButton";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import {
@@ -478,7 +478,7 @@ export function FindToiletScreen() {
           Place search + results sit below in normal layout (not absolute over the map).
         */}
         <View
-          style={[styles.topCard, { backgroundColor: c.card }]}
+          style={[styles.topCard, cardSurfaceStyle(c)]}
           onLayout={(e) => setSheetCeilingH(e.nativeEvent.layout.height)}
         >
           <View style={styles.modeRow}>
@@ -669,10 +669,6 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   topCard: {
-    borderRadius: INSTRUCTION_CARD_RADIUS,
-
-    padding: CARD_INNER_PADDING,
-    // Slightly more than SPACING.xxs so Near me row isn’t tight on filters.
     gap: SPACING.lg,
   },
   modeRow: {

@@ -1,21 +1,33 @@
 /**
- * Ember & Oat preview. Surfaces stay Butter. The accent is oat.
- * Ember is the progress bar only. Overdue reds stay the existing pair.
+ * Soft Sage. Surfaces and the accent are sage.
+ * The progress hint is the sage pill. Overdue reds stay the existing pair.
  */
 
-/** Oat text on the dark page. Light mode uses the darker oat. */
-export const SLATE_SAGE_ACCENT_TEXT = "#E7D8C7";
-export const SLATE_SAGE_ACCENT_TEXT_LIGHT = "#60503E";
-/** Task stripe. The progress bar is ember, not this. */
-export const SLATE_SAGE_STRIPE = "#CBBBA8";
-export const SLATE_SAGE_STRIPE_LIGHT = "#847461";
-/** Pale oat for the light Care header. Discs stay the stripe light. */
-export const SLATE_SAGE_PALE_OAT = "#F6EDE2";
-export const SLATE_SAGE_PROGRESS = "#C25921";
-export const SLATE_SAGE_PROGRESS_LIGHT = "#B5521B";
-/** Icon on an espresso chip or the Today pill. */
-export const SLATE_SAGE_ON_CHIP = "#ECDFD0";
-export const SLATE_SAGE_ON_CHIP_LIGHT = "#60503E";
+/** Sage text on the dark page. Light mode uses the darker sage. */
+export const SLATE_SAGE_ACCENT_TEXT = "#D3E5D8";
+export const SLATE_SAGE_ACCENT_TEXT_LIGHT = "#3F6650";
+/**
+ * Edge wash on Today and Care. Light top fades from `lightTop` to `lightTopFade`.
+ * The bottom values are the footer edge. Dark top fades into the page.
+ */
+export const PAGE_EDGE_WASH = {
+  lightTop: "#E7EFE8",
+  lightTopFade: "#EEF3EF",
+  lightBottom: "#EAF0EB",
+  darkTop: "#101813",
+  darkBottom: "#111914",
+} as const;
+
+/** Task stripe. The progress bar is the sage hint, not this. */
+export const SLATE_SAGE_STRIPE = "#B5CABC";
+export const SLATE_SAGE_STRIPE_LIGHT = "#5C7D68";
+/** Pale sage for the light Care header. Discs stay the stripe light. */
+export const SLATE_SAGE_PALE_OAT = "#EEF5EF";
+export const SLATE_SAGE_PROGRESS = "#4E8766";
+export const SLATE_SAGE_PROGRESS_LIGHT = "#36664C";
+/** Icon on a sage chip or the Today pill. */
+export const SLATE_SAGE_ON_CHIP = "#E8F1EA";
+export const SLATE_SAGE_ON_CHIP_LIGHT = "#3F6650";
 /** Label on a filled dark control. */
 export const SLATE_SAGE_ON_HINT = "#242C2F";
 export const SLATE_SAGE_OVERDUE = "#DC9790";
@@ -38,8 +50,8 @@ export const CARE_EMPHASIS = {
 } as const;
 
 /**
- * One oat disc for light and dark, on a card or on the page.
- * The circle is the light oat stripe. The icon is the oat that already sits on a chip.
+ * One sage disc for light and dark, on a card or on the page.
+ * The circle is the light sage stripe. The icon is the cream that already sits on a chip.
  * That pair clears the card and the page, so screens do not swap discs.
  */
 export const TILE_CHIP = {
@@ -48,53 +60,53 @@ export const TILE_CHIP = {
 } as const;
 
 export const SLATE_SAGE = {
-  bg: "#0B0F12",
-  bgMid: "#0B0F12",
-  bgDeep: "#0B0F12",
-  screen: "#0B0F12",
-  surface: "#1A2226",
-  surfaceRaised: "#242C2F",
-  trayRow: "#242C2F",
+  bg: "#0B100D",
+  bgMid: "#0B100D",
+  bgDeep: "#0B100D",
+  screen: "#0B100D",
+  surface: "#1A231E",
+  surfaceRaised: "#212B25",
+  trayRow: "#212B25",
   /** Darker group card. One step above the page, below the main cards. */
-  trayCard: "#1A2024",
-  iconDisc: "#242C30",
-  card: "#1E262A",
-  greetingGlassTop: "#242C30",
-  greetingGlassBottom: "#1A2226",
-  cardGlassTop: "#1E262A",
-  cardGlassBottom: "#1A2226",
-  border: "rgba(160,180,170,0.16)",
+  trayCard: "#171F1B",
+  iconDisc: "#5C7D68",
+  card: "#1A231E",
+  greetingGlassTop: "#212B25",
+  greetingGlassBottom: "#171F1B",
+  cardGlassTop: "#1A231E",
+  cardGlassBottom: "#171F1B",
+  border: "rgba(181,202,188,0.16)",
   text: "#EEF2F4",
   textSecondary: "#A9B4BA",
   textTertiary: "#8E9AA1",
   accent: SLATE_SAGE_ACCENT_TEXT,
   onAccent: SLATE_SAGE_ON_HINT,
-  medsFillTop: "#242C2F",
-  medsFillBottom: "#1A2024",
-  hydrationFillTop: "#242C2F",
-  hydrationFillBottom: "#1A2024",
+  medsFillTop: "#212B25",
+  medsFillBottom: "#171F1B",
+  hydrationFillTop: "#212B25",
+  hydrationFillBottom: "#171F1B",
   success: SLATE_SAGE_ACCENT_TEXT,
   warning: SLATE_SAGE_ACCENT_TEXT,
   error: SLATE_SAGE_OVERDUE,
-  navBar: "#242C2F",
-  progressTrack: "#1C2427",
+  navBar: "#212B25",
+  progressTrack: "#171F1B",
   weatherBg: "transparent",
   weatherBorder: "transparent",
-  insetHairline: "rgba(255,255,255,0.04)",
+  insetHairline: "rgba(255,255,255,0.045)",
   waveOpacity: 0.55,
   captionOpacity: 0.9,
   greetingGlow: "transparent",
   accentGlow: "transparent",
   mascotGlow: "transparent",
-  /** Near-white mint well behind Meds/Hydration icons in dark Soft Well. */
-  iconWell: "#FAFBFA",
+  /** Pale well behind Meds/Hydration icons in dark. */
+  iconWell: "#F1F6F2",
 } as const;
 
 /** Light Slate Sage, sampled from the light Poco screenshot. Locked with the dark palette. */
 export const SLATE_SAGE_LIGHT = {
-  screen: "#F3F5F4",
-  screenMid: "#E9EEEA",
-  screenBottom: "#F3F5F4",
+  screen: "#F2F6F2",
+  screenMid: "#ECF2ED",
+  screenBottom: "#EAF0EB",
   card: "#FFFFFF",
   greeting: "#FFFFFF",
   text: "#1A2226",
@@ -102,17 +114,17 @@ export const SLATE_SAGE_LIGHT = {
   muted: "#606D74",
   accent: SLATE_SAGE_ACCENT_TEXT_LIGHT,
   medsFillTop: "#FFFFFF",
-  medsFillBottom: "#E9EDEC",
+  medsFillBottom: "#F1F6F2",
   hydrationFillTop: "#FFFFFF",
-  hydrationFillBottom: "#E9EDEC",
-  border: "#E3E8E5",
+  hydrationFillBottom: "#F1F6F2",
+  border: "#DCE6DE",
   navBar: "#FFFFFF",
-  progressTrack: "#E2E7E6",
+  progressTrack: "#DCE6DE",
   /** Still-to-do rail. One step under progressTrack so it reads on the light page. */
-  stillTrack: "#D6DCDA",
+  stillTrack: "#DCE6DE",
   /** Light group card. Page sits behind it; white cards sit above it. */
-  group: "#E9EDEC",
-  weatherChip: "#EDF0EF",
+  group: "#ECF2ED",
+  weatherChip: "#EEF5EF",
   weatherBg: "transparent",
   weatherBorder: "transparent",
   success: SLATE_SAGE_ACCENT_TEXT_LIGHT,
@@ -120,5 +132,5 @@ export const SLATE_SAGE_LIGHT = {
   error: SLATE_SAGE_OVERDUE_LIGHT,
   onCta: "#FFFFFF",
   /** Neutral disc behind icons. */
-  disc: "#D6DCDA",
+  disc: "#5C7D68",
 } as const;

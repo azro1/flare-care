@@ -1,9 +1,9 @@
 ﻿import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { cardSurfaceStyle } from "./MidnightLagoonCard";
 import { useFlareColors } from "../theme";
-import { RADIUS, TYPOGRAPHY, DIMENSIONS } from "../designTokens";
+import { TYPOGRAPHY, DIMENSIONS } from "../designTokens";
 
 type StatRingProps = {
   value: string;
@@ -23,16 +23,7 @@ export function StatRing({ value, label, progress }: StatRingProps) {
     <View
       style={[
         styles.container,
-        {
-          backgroundColor: colors.isDark ? SLATE_SAGE.trayCard : colors.card,
-          borderColor: colors.cardBorder,
-          overflow: "hidden",
-          shadowColor: colors.cardShadow.shadowColor,
-          shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
-          shadowRadius: colors.cardShadow.shadowRadius,
-          shadowOffset: colors.cardShadow.shadowOffset,
-          elevation: colors.cardShadow.elevation,
-        },
+        cardSurfaceStyle(colors),
       ]}
     >
       <View style={styles.ringContainer}>
@@ -83,9 +74,6 @@ export function StatRing({ value, label, progress }: StatRingProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    borderRadius: RADIUS.card,
-    borderWidth: 0,
-    padding: 12,
     alignItems: "center",
   },
   ringContainer: {

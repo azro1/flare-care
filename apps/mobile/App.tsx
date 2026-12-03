@@ -10,15 +10,10 @@ import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { useFonts } from "expo-font";
-import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-grotesque";
-import { Outfit_600SemiBold } from "@expo-google-fonts/outfit";
-import {
-  UbuntuSans_400Regular,
-  UbuntuSans_500Medium,
-  UbuntuSans_600SemiBold,
-  UbuntuSans_700Bold,
-} from "@expo-google-fonts/ubuntu-sans";
+import { Fredoka_600SemiBold } from "@expo-google-fonts/fredoka";
+import { Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold } from "@expo-google-fonts/nunito";
 import { Ionicons } from "@expo/vector-icons";
+import Svg, { Path, Rect } from "react-native-svg";
 import {
   NavigationContainer,
   useFocusEffect,
@@ -35,18 +30,21 @@ import {
   AppState,
   Easing,
   Image,
-  ImageStyle,
   InteractionManager,
   Keyboard,
+  KeyboardAvoidingView,
   Linking,
+  DeviceEventEmitter,
   Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  PanResponder,
   Platform,
   Pressable,
   StyleProp,
   StyleSheet,
   Text,
+  TextStyle,
   TextInput,
   useWindowDimensions,
   View,
@@ -75,7 +73,6 @@ import { SuccessNoticeScreen } from "./components/SuccessNoticeScreen";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { FlareAlertHost, showFlareAlert } from "./components/FlareAlertHost";
 import { OverlayOutlet } from "./lib/overlayPortal";
-import { SlideUpSheet } from "./components/SlideUpSheet";
 import { BiometricLockScreen } from "./components/BiometricLockScreen";
 import {
   authenticate,
@@ -87,18 +84,18 @@ import {
   peekBioLockSnapshot,
   readLockEnabled,
   setLockEnabled,
-  bindBiometricPromptScrim,
 } from "./lib/biometricLock";
 import { clearRememberedSession, readRememberedSession, rememberSession } from "./lib/rememberedSession";
 import { readAuthLegalAccepted, setAuthLegalAccepted } from "./lib/authLegalAcceptance";
 import { AuroraBackground } from "./components/AuroraBackground";
 import { CollapsingTitleScrollScreen } from "./components/CollapsingTitleScrollScreen";
-import { Card } from "./components/MidnightLagoonCard";
+import { Card, cardSurfaceStyle } from "./components/MidnightLagoonCard";
 import { TrayRow } from "./components/MidnightLagoonTray";
 import { MidnightLagoonLogList } from "./components/MidnightLagoonLogList";
 import { SectionLabel } from "./components/MidnightLagoonSectionLabel";
 import { FlareThemeProvider, useFlareColors, useFlareTheme } from "./theme";
 import { DIMENSIONS, OPACITY, RADIUS, SPACING, TYPOGRAPHY, smallTextTracking } from "./designTokens";
+import { SageDivider, sageSeparatorColor } from "./lib/sageSeparators";
 import { type as textRoles } from "./theme/typography";
 import { formatUkDate, formatUkGreetingDate } from "./lib/formatUkDate";
 import { todayYmd } from "./lib/bowelMovementShared";
@@ -335,34 +332,64 @@ try {
   // Expo Go on Android SDK53+ does not support remote push API.
 }
 
-/** Happy flame. Larger than the greeting-card corner, smaller than the Today caught-up mascot. */
-const FLARE_BRAND_MASCOT = require("./assets/mascot/flame-thin-good-blink.webp");
-const FLARE_BRAND_MASCOT_SCALE = 1.6;
+/** Pulse mark. The file is the wave itself. */
+const OFF_LANDING_LOGO = require("./assets/putty logo/pulse.png");
+/**
+ * Decode the mark before any screen paints it. expo-image loads the bitmap after the first
+ * frame, so the wordmark was showing and the logo popped in a moment later.
+ */
+const pulseLogoLoaded = ExpoImage.loadAsync(OFF_LANDING_LOGO).then(
+  () => undefined,
+  () => undefined,
+);
+/** pulse.png is 436×237. The slot stays 80 tall and the width follows the file. */
+const PULSE_FILE = { width: 436, height: 237 } as const;
+const PULSE_WAVE_DP = 80;
+const PULSE_WAVE_SCALE = PULSE_WAVE_DP / PULSE_FILE.height;
 
-function BrandMascot({ style }: { style?: StyleProp<ImageStyle> }) {
+/** Landing titles are Fredoka. Landing body is Nunito. Landing buttons are Nunito 600. */
+const LANDING_TITLE_FONT = "Fredoka_600SemiBold";
+const LANDING_BODY_FONT = "Nunito_400Regular";
+const LANDING_BUTTON_FONT = "Nunito_600SemiBold";
+const OFF_LANDING = {
+  titleSize: 36,
+  taglineSize: 18,
+  buttonHeight: 56,
+  radius: 16,
+  side: 24,
+  icon: 22,
+  buttonLabel: 17,
+  termsSize: 12.5,
+} as const;
+
+function BrandMascot({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
-    <ExpoImage
-      pointerEvents="none"
-      source={FLARE_BRAND_MASCOT}
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-      contentFit="contain"
-      autoplay
-      style={[styles.flareBrandMascot, style]}
-    />
+    <View style={[styles.offLogoSlot, style]}>
+      <ExpoImage
+        pointerEvents="none"
+        source={OFF_LANDING_LOGO}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        contentFit="fill"
+        transition={0}
+        priority="high"
+        cachePolicy="memory-disk"
+        style={styles.offLogo}
+      />
+    </View>
   );
 }
 
-/** Happy flame stacked above Flarecare — splash and the sign-in landing. */
+/** Pulse mark stacked above Flare Care — the in-app splash. */
 function FlareBrandLockup({
   nameColor,
-  nameSize = 28,
+  nameSize = 36,
   style,
 }: {
   /** Kept so callers can still pass it. The mascot is not tinted. */
   markColor?: string;
   nameColor: string;
-  /** Wordmark size — splash stays 28; sign-in uses 26. */
+  /** Wordmark size. Splash uses 36, the same as the landing title. */
   nameSize?: number;
   /** Kept so callers can still pass it. The wordmark always uses the greeting font. */
   nameWeight?: "bold" | "extrabold";
@@ -370,7 +397,7 @@ function FlareBrandLockup({
 }) {
   return (
     <View style={[styles.flareBrandLockup, style]}>
-      <BrandMascot />
+      <BrandMascot style={styles.splashLogoSlot} />
       {/* Brand wordmark = logo; don't scale with OS display size or it clips on small phones. */}
       <Text
         allowFontScaling={false}
@@ -380,11 +407,12 @@ function FlareBrandLockup({
           {
             color: nameColor,
             fontSize: nameSize,
+            lineHeight: nameSize * 1.1,
             fontFamily: TYPOGRAPHY.fontFamily.greeting,
           },
         ]}
       >
-        Flarecare
+        FlareCare
       </Text>
     </View>
   );
@@ -495,7 +523,7 @@ function DetailDeleteHeaderButton({ onPress, disabled }: { onPress: () => void; 
   );
 }
 
-function SplashScreen({ showBrand = true }: { showBrand?: boolean }) {
+function SplashScreen({ showBrand = true, nameSize = 36 }: { showBrand?: boolean; nameSize?: number }) {
   const c = useFlareColors();
   const { appearanceHydrated } = useFlareTheme();
   // Don't paint mark/name until appearance + fonts are ready (Inter must be loaded).
@@ -505,15 +533,30 @@ function SplashScreen({ showBrand = true }: { showBrand?: boolean }) {
       <View
         style={[
           styles.splashScreen,
-          { backgroundColor: appearanceHydrated ? c.screenSolid : bootDark ? SLATE_SAGE.screen : "#F2F5F3" },
+          { backgroundColor: appearanceHydrated ? c.screenSolid : bootDark ? SLATE_SAGE.screen : SLATE_SAGE_LIGHT.screen },
         ]}
       />
     );
   }
   return (
     <View style={[styles.splashScreen, { backgroundColor: c.screenSolid }]}>
-      <FlareBrandLockup markColor={c.primary} nameColor={c.text} nameWeight="extrabold" />
+      <FlareBrandLockup markColor={c.primary} nameColor={c.text} nameWeight="extrabold" nameSize={nameSize} />
     </View>
+  );
+}
+
+const PUTTY_CHECK = require("./assets/putty logo/putty-check-circle-transparent.png");
+const PUTTY_CHECK_SIZE = 110;
+
+function PuttyCheckMark() {
+  return (
+    <ExpoImage
+      source={PUTTY_CHECK}
+      contentFit="contain"
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      style={{ width: PUTTY_CHECK_SIZE, height: PUTTY_CHECK_SIZE }}
+    />
   );
 }
 
@@ -588,11 +631,13 @@ function AuthOtpCountdown({
   onExpire,
   /** Keep the timer row mounted (e.g. while verifying) so the form doesn’t jump up. */
   freeze = false,
+  style,
 }: {
   sentAt: number;
   color: string;
   onExpire: () => void;
   freeze?: boolean;
+  style?: StyleProp<TextStyle>;
 }) {
   const [remaining, setRemaining] = useState(() => otpRemainingSeconds(sentAt, Date.now()));
   const expiredRef = useRef(false);
@@ -614,7 +659,7 @@ function AuthOtpCountdown({
 
   if (remaining <= 0 && !freeze) return null;
   return (
-    <Text style={[styles.authOtpCountdown, { color }]}>
+    <Text style={[styles.authOtpCountdown, style, { color }]}>
       Code expires in {formatOtpCountdown(Math.max(0, remaining))}
     </Text>
   );
@@ -633,6 +678,228 @@ function authLockupTopSpacer(windowHeight: number, topChrome: number): number {
   const targetCenter = usable * 0.42;
   const top = Math.round(targetCenter - AUTH_METHOD_STACK_HEIGHT / 2);
   return Math.max(40, top);
+}
+
+function OffEnvelope({ color }: { color: string }) {
+  return (
+    <Svg width={OFF_LANDING.icon} height={OFF_LANDING.icon} viewBox="0 0 24 24" fill="none">
+      <Rect
+        x={2.5}
+        y={4.5}
+        width={19}
+        height={15}
+        rx={3}
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M4 7.5 L12 13 L20 7.5"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function OffGoogleMark() {
+  return (
+    <Svg width={OFF_LANDING.icon} height={OFF_LANDING.icon} viewBox="0 0 48 48">
+      <Path
+        fill="#FBBC05"
+        d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
+      />
+      <Path
+        fill="#EA4335"
+        d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
+      />
+      <Path
+        fill="#34A853"
+        d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
+      />
+      <Path
+        fill="#4285F4"
+        d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
+      />
+    </Svg>
+  );
+}
+
+function NewVisitorLanding({
+  topInset,
+  bottomInset,
+  busy,
+  onEmail,
+  onGoogle,
+  actions,
+}: {
+  topInset: number;
+  bottomInset: number;
+  busy: boolean;
+  onEmail: () => void;
+  onGoogle: () => void;
+  /** Replaces the email and Google buttons. Logo, title, tagline, and terms stay. */
+  actions?: React.ReactNode;
+}) {
+  const colors = useFlareColors();
+  const page = colors.screenSolid;
+  const titleColor = colors.text;
+  const taglineColor = colors.textSecondary;
+  const termsColor = colors.textSecondary;
+  const linkColor = colors.link;
+  const googleLabel = colors.text;
+
+  return (
+    <View style={[styles.offScreen, { backgroundColor: page, paddingTop: topInset }]}>
+      <StatusBar style={colors.isDark ? "light" : "dark"} translucent backgroundColor="transparent" />
+      <View style={styles.offBrand}>
+        <View style={styles.offLogoSlot}>
+          <ExpoImage
+            source={OFF_LANDING_LOGO}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            contentFit="fill"
+            transition={0}
+            priority="high"
+            cachePolicy="memory-disk"
+            style={styles.offLogo}
+          />
+        </View>
+        <Text style={[styles.offTitle, { color: titleColor }]}>FlareCare</Text>
+        <Text style={[styles.offTagline, { color: taglineColor }]}>
+          {"Your Health. Your IBD.\nYour Control."}
+        </Text>
+      </View>
+      <View style={[styles.offActions, { paddingBottom: 32 + bottomInset }]}>
+        {actions ?? (
+        <View style={styles.offButtons}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Continue with email"
+          onPress={onEmail}
+          disabled={busy}
+          android_ripple={null}
+          style={({ pressed }) => [
+            styles.offButton,
+            { backgroundColor: colors.cta },
+            pressed || busy ? { opacity: 0.85 } : null,
+          ]}
+        >
+          <OffEnvelope color={colors.onCta} />
+          <Text style={[styles.offEmailLabel, { color: colors.onCta }]}>Continue with email</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Continue with Google"
+          onPress={onGoogle}
+          disabled={busy}
+          android_ripple={null}
+          style={({ pressed }) => [
+            styles.offButton,
+            { backgroundColor: colors.surfaceRaised },
+            pressed || busy ? { opacity: 0.85 } : null,
+          ]}
+        >
+          <OffGoogleMark />
+          <Text style={[styles.offGoogleLabel, { color: googleLabel }]}>Continue with Google</Text>
+        </Pressable>
+        </View>
+        )}
+        <Text style={[styles.offTerms, { color: termsColor }]}>By continuing you agree to our</Text>
+        <Text style={[styles.offTermsLine, { color: termsColor }]}>
+          <Text style={[styles.offTermsLink, { color: linkColor }]}>Terms of Service</Text>
+          {" and "}
+          <Text style={[styles.offTermsLink, { color: linkColor }]}>Privacy Policy</Text>
+          .
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Return-visitor fingerprint sign-in. Spec: off-screens/return visitor with fingerprint/.
+ * Subtitle uses the new-visitor landing body (offTagline). Email and Google stay in NewVisitorLanding.
+ * Colours below are this screen’s spec values. They are not the shared theme tokens.
+ */
+const RETURN_VISITOR_TITLE_SIZE = 28;
+const RETURN_VISITOR_CAPTION_SIZE = 15;
+const RETURN_VISITOR_FINGERPRINT = 48;
+
+function ReturnVisitorLanding({
+  topInset,
+  bottomInset,
+  busy,
+  onUnlock,
+  onSignOut,
+}: {
+  topInset: number;
+  bottomInset: number;
+  busy: boolean;
+  onUnlock: () => void;
+  onSignOut: () => void;
+}) {
+  const colors = useFlareColors();
+  const dark = colors.isDark;
+  const page = dark ? "#141518" : "#F5F4EE";
+  const titleColor = dark ? "#F2F3F5" : "#1A2226";
+  const captionColor = dark ? "#8D9A9E" : "#56636A";
+  const fingerprintColor = dark ? "#D7E6DB" : "#3F6650";
+
+  return (
+    <View style={[styles.offScreen, { backgroundColor: page, paddingTop: topInset }]}>
+      <StatusBar style={dark ? "light" : "dark"} translucent backgroundColor="transparent" />
+      <View style={styles.offBrand}>
+        <BrandMascot />
+        <Text style={[styles.returnVisitorTitle, { color: titleColor }]}>Welcome back</Text>
+        <Text style={[styles.offTagline, { color: colors.textSecondary }]}>Unlock to continue.</Text>
+      </View>
+      <View style={[styles.returnVisitorActions, { paddingBottom: bottomInset }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Unlock with fingerprint"
+          onPress={onUnlock}
+          disabled={busy}
+          collapsable={false}
+          android_ripple={null}
+          style={({ pressed }) => [
+            styles.returnVisitorFingerprint,
+            pressed || busy ? { opacity: 0.85 } : null,
+          ]}
+        >
+          <FlareLucideIcon
+            icon={FLARE_CHROME_LUCIDE.fingerprint}
+            size={RETURN_VISITOR_FINGERPRINT}
+            color={fingerprintColor}
+          />
+        </Pressable>
+        <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          style={[styles.returnVisitorCaption, { color: captionColor }]}
+        >
+          Tap to unlock with fingerprint
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+          onPress={onSignOut}
+          disabled={busy}
+          hitSlop={{ top: 17, bottom: 17, left: 16, right: 16 }}
+          android_ripple={null}
+          style={({ pressed }) => [
+            styles.returnVisitorSignOut,
+            pressed || busy ? { opacity: 0.85 } : null,
+          ]}
+        >
+          <Text style={[styles.returnVisitorSignOutLabel, { color: captionColor }]}>Sign out</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 }
 
 function AuthScreen({
@@ -655,9 +922,6 @@ function AuthScreen({
 }) {
   const cAuth = useFlareColors();
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
-  const authTopChrome = insets.top + 24;
-  const lockupTop = authLockupTopSpacer(windowHeight, authTopChrome);
   const [activeAuthAction, setActiveAuthAction] = useState<"email" | "code" | "google" | "resend" | null>(null);
   const [step, setStep] = useState<"method" | "email" | "code">("method");
   const [otpSentAt, setOtpSentAt] = useState<number | null>(null);
@@ -670,11 +934,9 @@ function AuthScreen({
   const [legalAccepted, setLegalAccepted] = useState(false);
   /** false until we've read whether this install already agreed — avoids enabling CTAs too early. */
   const [legalHydrated, setLegalHydrated] = useState(false);
-  /** First-time on this install only — sheet required before email/Google until they agree this session. */
-  const [showLegalConsent, setShowLegalConsent] = useState(false);
-  const [legalConsentVisible, setLegalConsentVisible] = useState(false);
-  const [authLegalModal, setAuthLegalModal] = useState<LegalDocumentKind | null>(null);
-  /** Provider they tapped before the consent sheet — Agree continues that action. */
+  /** True when email or Google opened the full-height sheet and Accept is still required. */
+  const [legalGate, setLegalGate] = useState(false);
+  /** Provider they tapped before the consent sheet — Accept continues that action. */
   const pendingAuthActionRef = useRef<"email" | "google" | null>(null);
 
   const emailSchema = useMemo(
@@ -914,35 +1176,34 @@ function AuthScreen({
     setActiveAuthAction(null);
   };
 
-  /** First-time installs: open consent sheet before email/Google; returning users skip. */
+  /**
+   * First visit: the terms sheet must be accepted before email or Google.
+   * Closing the sheet does not accept. After Accept, the sheet never returns.
+   */
   const beginAuthAction = (action: "email" | "google") => {
-    if (showLegalConsent && !legalAccepted) {
+    if (!legalAccepted) {
       pendingAuthActionRef.current = action;
-      setLegalConsentVisible(true);
+      setLegalGate(true);
       return;
     }
     if (action === "email") setStep("email");
     else void signInGoogle();
   };
 
-  const closeLegalConsentSheet = () => {
-    setLegalConsentVisible(false);
+  const closeLegalSheet = () => {
+    setLegalGate(false);
     pendingAuthActionRef.current = null;
   };
 
-  const agreeLegalAndContinue = () => {
+  const acceptLegalAndContinue = () => {
     const pending = pendingAuthActionRef.current;
     pendingAuthActionRef.current = null;
     setLegalAccepted(true);
-    setLegalConsentVisible(false);
+    setLegalGate(false);
+    void setAuthLegalAccepted(true);
     if (pending === "email") setStep("email");
     else if (pending === "google") void signInGoogle();
   };
-
-  /** Auth screen uses the app background, not a solid accent fill. */
-  const authBlue = false;
-  /** Content sits on the page (no card) — light mode uses on-primary chrome. */
-  const onPrimaryChrome = authBlue;
 
   // Bank-style quick login: if a remembered session exists and biometric unlock is on, show the
   // fingerprint control on landing. Do NOT auto-prompt — user taps when ready (e.g. after Sign in
@@ -962,20 +1223,6 @@ function AuthScreen({
   if (authStepPrev.current !== step && (step === "email" || step === "code")) {
     authTitleAnim.setValue(0);
   }
-
-  const authStepMotion = useCallback((anim: Animated.Value) => {
-    return {
-      opacity: anim,
-      transform: [
-        {
-          translateY: anim.interpolate({
-            inputRange: [0, 1],
-            outputRange: [10, 0],
-          }),
-        },
-      ],
-    };
-  }, []);
 
   const authCascadeMotion = useCallback((anim: Animated.Value) => {
     return {
@@ -1058,6 +1305,10 @@ function AuthScreen({
     }).start();
   }, [step, authTitleAnim, snapLandingCascadeVisible, prepareAuthStepEntrance]);
 
+  const leaveQuickUnlock = useCallback(() => {
+    void clearRememberedSession().then(() => setQuickUnlock(null));
+  }, []);
+
   const runQuickUnlock = useCallback(async () => {
     const remembered = await readRememberedSession();
     if (!remembered) {
@@ -1104,7 +1355,6 @@ function AuthScreen({
         void setAuthLegalAccepted(true);
       }
       setLegalAccepted(already);
-      setShowLegalConsent(!already);
       setLegalHydrated(true);
 
       if (remembered && available && enabled) {
@@ -1119,338 +1369,216 @@ function AuthScreen({
     };
   }, []);
 
+  const legalSheet = (
+    <Modal
+      visible={legalGate}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={closeLegalSheet}
+    >
+      <View style={[styles.legalModalRoot, { backgroundColor: cAuth.screen, paddingTop: insets.top }]}>
+        <View style={[styles.legalModalHeader, { borderBottomColor: cAuth.cardBorder }]}>
+          <Text style={[styles.legalModalTitle, { color: cAuth.text }]}>Terms of Use</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            onPress={closeLegalSheet}
+            hitSlop={12}
+          >
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={HEADER_CHROME_ICON_SIZE} color={cAuth.text} />
+          </Pressable>
+        </View>
+        <ScrollView
+          style={styles.legalModalScroll}
+          contentContainerStyle={[styles.legalModalScrollContent, { paddingBottom: Math.max(insets.bottom, 24) }]}
+        >
+          <LegalDocumentView kind="terms" />
+          <Text style={[styles.legalModalTitle, { color: cAuth.text }]}>Privacy Policy</Text>
+          <LegalDocumentView kind="privacy" />
+          <PrimaryButton title="Accept" onPress={acceptLegalAndContinue} />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+
+  const offTitleColor = cAuth.text;
+  const offMuted = cAuth.textSecondary;
+  const offLink = cAuth.link;
+  const offFieldBg = cAuth.surfaceRaised;
+  const formBusy = activeAuthAction !== null;
+
+  const emailActions = (
+    <View style={styles.offButtons}>
+      <Controller
+        control={emailControl}
+        name="email"
+        render={({ field: { onChange, value } }) => (
+          <View>
+            <TextInput
+              value={value}
+              onChangeText={onChange}
+              placeholder="Email"
+              placeholderTextColor={offMuted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoFocus
+              keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
+              accessibilityLabel="Email"
+              editable={!formBusy}
+              style={[styles.offField, { backgroundColor: offFieldBg, color: offTitleColor }]}
+            />
+            {emailErrors.email?.message ? (
+              <Text style={[styles.offFieldError, { color: cAuth.danger }]}>{emailErrors.email.message}</Text>
+            ) : null}
+          </View>
+        )}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Continue"
+        onPress={handleEmailSubmit(sendMagicLink)}
+        disabled={formBusy}
+        android_ripple={null}
+        style={({ pressed }) => [
+          styles.offButton,
+          { backgroundColor: cAuth.cta },
+          pressed || formBusy ? { opacity: 0.85 } : null,
+        ]}
+      >
+        <Text style={[styles.offEmailLabel, { color: cAuth.onCta }]}>Continue</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        onPress={() => setStep("method")}
+        disabled={formBusy}
+        android_ripple={null}
+        hitSlop={8}
+        style={({ pressed }) => [styles.offBack, pressed || formBusy ? { opacity: 0.85 } : null]}
+      >
+        <Text style={[styles.offBackLabel, { color: offLink }]}>Back</Text>
+      </Pressable>
+    </View>
+  );
+
+  const codeActions = (
+    <View style={styles.offButtons}>
+      <View>
+        <TextInput
+          ref={otpInputRef}
+          value={otpCode}
+          onChangeText={(text) => {
+            setOtpCode(text);
+            if (otpCodeError) setOtpCodeError(undefined);
+          }}
+          placeholder="6-digit code"
+          placeholderTextColor={offMuted}
+          keyboardType="number-pad"
+          maxLength={6}
+          editable={!formBusy}
+          accessibilityLabel="Verification code"
+          style={[styles.offField, { backgroundColor: offFieldBg, color: offTitleColor }]}
+        />
+        {otpCodeError ? (
+          <Text style={[styles.offFieldError, { color: cAuth.danger }]}>{otpCodeError}</Text>
+        ) : null}
+      </View>
+      {otpSentAt != null ? (
+        <AuthOtpCountdown
+          sentAt={otpSentAt}
+          color={offMuted}
+          style={styles.offHint}
+          onExpire={markOtpExpired}
+          freeze={activeAuthAction === "code"}
+        />
+      ) : null}
+      {canResendOtp ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Resend code"
+          onPress={resendOtpCode}
+          hitSlop={8}
+          style={styles.offBack}
+        >
+          <Text style={[styles.offBackLabel, { color: offLink }]}>Resend code</Text>
+        </Pressable>
+      ) : null}
+      {resendLimitReached ? (
+        <Text style={[styles.offHint, { color: offMuted }]}>
+          Too many code requests. Wait a few minutes or try a different email.
+        </Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Verify code"
+        onPress={() => void verifyOtpCode()}
+        disabled={formBusy}
+        android_ripple={null}
+        style={({ pressed }) => [
+          styles.offButton,
+          { backgroundColor: cAuth.cta },
+          pressed || formBusy ? { opacity: 0.85 } : null,
+        ]}
+      >
+        <Text style={[styles.offEmailLabel, { color: cAuth.onCta }]}>Verify code</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        onPress={() => {
+          clearOtpSession();
+          setStep("email");
+        }}
+        disabled={formBusy}
+        android_ripple={null}
+        hitSlop={8}
+        style={({ pressed }) => [styles.offBack, pressed || formBusy ? { opacity: 0.85 } : null]}
+      >
+        <Text style={[styles.offBackLabel, { color: offLink }]}>Back</Text>
+      </Pressable>
+    </View>
+  );
+
   if (!landingReady) {
     return (
       <View
         style={[
-          styles.authScreenFill,
-          { backgroundColor: authBlue ? cAuth.primary : cAuth.screen },
+          styles.offScreen,
+          { backgroundColor: cAuth.screenSolid },
         ]}
       />
     );
   }
 
   return (
-    <Pressable
-      accessible={false}
-      onPress={Keyboard.dismiss}
-      style={[
-        styles.authScreenFill,
-        {
-          backgroundColor: authBlue ? cAuth.primary : cAuth.screen,
-          paddingTop: authTopChrome,
-          // Match BiometricLockScreen bottom inset so the fingerprint sits on the same baseline.
-          paddingBottom: Math.max(insets.bottom, 16),
-          paddingHorizontal: FULL_WIDTH_CTA_EDGE_PADDING,
-        },
-      ]}
-    >
-      <View style={styles.authInlineBody}>
-        <View style={{ height: lockupTop }} />
-        <View style={[styles.authInlinePanel, styles.authMethodPanel]}>
-          {step === "method" ? (
-            <>
-              <Animated.View style={authCascadeMotion(authBrandAnim)}>
-                <FlareBrandLockup
-                  markColor={onPrimaryChrome ? cAuth.white : cAuth.primary}
-                  nameColor={onPrimaryChrome ? cAuth.white : cAuth.text}
-                  nameSize={26}
-                  style={styles.authLandingBrandRowWithTagline}
-                />
-              </Animated.View>
-              <Animated.View style={authCascadeMotion(authTaglineAnim)}>
-                <Text
-                  style={[
-                    styles.authLandingTagline,
-                    { color: onPrimaryChrome ? "rgba(255,255,255,0.82)" : cAuth.textMuted },
-                  ]}
-                >
-                  Your health. Your IBD. Your control.
-                </Text>
-              </Animated.View>
-            </>
-          ) : (
-            <Animated.View style={[authStepMotion(authTitleAnim), styles.authStepBrand]}>
-              <BrandMascot style={styles.authStepMascot} />
-              <Text style={[styles.authPromptTitle, { color: onPrimaryChrome ? cAuth.white : cAuth.text }]}>
-                {step === "email" ? "Sign in with email" : "Enter your code"}
-              </Text>
-              <Text
-                style={[
-                  styles.authPromptSub,
-                  styles.authEmailHelperSub,
-                  { color: onPrimaryChrome ? "rgba(255,255,255,0.88)" : cAuth.textMuted },
-                ]}
-              >
-                {step === "email"
-                  ? "We'll send a 6-digit code to this email."
-                  : "Enter the 6-digit code from your inbox."}
-              </Text>
-            </Animated.View>
-          )}
-
-          <View style={styles.authStepBody}>
-          {step === "method" ? (
-            <Animated.View style={authCascadeMotion(authActionsAnim)}>
-              <View style={[styles.authMethodActions, styles.authMethodActionsUnderTagline]}>
-                <PrimaryButton
-                  title="Continue with email"
-                  onPress={() => beginAuthAction("email")}
-                  disabled={activeAuthAction !== null || !legalHydrated}
-                  variant={onPrimaryChrome ? "onPrimary" : "default"}
-                  noTopMargin
-                  leftIcon={
-                    <FlareLucideIcon
-                      icon={FLARE_CHROME_LUCIDE.mail}
-                      size={16}
-                      color={
-                        activeAuthAction !== null || !legalHydrated
-                          ? cAuth.primaryHover
-                          : onPrimaryChrome
-                            ? cAuth.primary
-                            : cAuth.onCta
-                      }
-                    />
-                  }
-                />
-                <SecondaryButton
-                  title={activeAuthAction === "google" ? "Loading..." : "Continue with Google"}
-                  onPress={() => beginAuthAction("google")}
-                  disabled={activeAuthAction !== null || !legalHydrated}
-                  variant={onPrimaryChrome ? "onPrimary" : "default"}
-                  noTopMargin
-                  leftIcon={
-                    <Ionicons name="logo-google" size={16} color={onPrimaryChrome ? "#ffffff" : cAuth.secondaryBtnText} />
-                  }
-                />
-              </View>
-              <View style={styles.authSecureNote}>
-                <FlareLucideIcon
-                  icon={FLARE_CHROME_LUCIDE.lock}
-                  size={13}
-                  color={onPrimaryChrome ? "rgba(255,255,255,0.7)" : cAuth.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.authSecureNoteText,
-                    { color: onPrimaryChrome ? "rgba(255,255,255,0.7)" : cAuth.textMuted },
-                  ]}
-                >
-                  Secure sign-in
-                </Text>
-              </View>
-            </Animated.View>
-          ) : step === "email" ? (
-            <View>
-              <Controller
-                control={emailControl}
-                name="email"
-                render={({ field: { onChange, value } }) => (
-                  <View style={flareInputStyles.fieldBlock}>
-                    <FlareTextInput
-                      value={value}
-                      onChangeText={onChange}
-                      placeholder="Email"
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      autoComplete="email"
-                      textContentType="emailAddress"
-                      accessibilityLabel="Email"
-                      onPrimary={onPrimaryChrome}
-                    />
-                    {emailErrors.email?.message ? (
-                      <Text style={flareFieldErrorStyle(cAuth, "input")}>{emailErrors.email.message}</Text>
-                    ) : null}
-                  </View>
-                )}
-              />
-              <View style={styles.authMethodActions}>
-                <PrimaryButton
-                  title={activeAuthAction === "email" ? "Loading..." : "Continue"}
-                  onPress={handleEmailSubmit(sendMagicLink)}
-                  disabled={activeAuthAction !== null}
-                  variant={onPrimaryChrome ? "onPrimary" : "default"}
-                  noTopMargin
-                />
-                <SecondaryButton
-                  title="Back"
-                  onPress={() => setStep("method")}
-                  disabled={activeAuthAction !== null}
-                  variant={onPrimaryChrome ? "onPrimary" : "default"}
-                  noTopMargin
-                />
-              </View>
-            </View>
-          ) : (
-            <View>
-              <View style={flareInputStyles.fieldBlock}>
-                <FlareTextInput
-                  ref={otpInputRef}
-                  value={otpCode}
-                  onChangeText={(text) => {
-                    setOtpCode(text);
-                    if (otpCodeError) setOtpCodeError(undefined);
-                  }}
-                  placeholder="6-digit code"
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  editable={activeAuthAction === null}
-                  accessibilityLabel="Verification code"
-                  onPrimary={onPrimaryChrome}
-                />
-                {otpCodeError ? <Text style={flareFieldErrorStyle(cAuth, "input")}>{otpCodeError}</Text> : null}
-              </View>
-              {otpSentAt != null ? (
-                <AuthOtpCountdown
-                  sentAt={otpSentAt}
-                  color={onPrimaryChrome ? "rgba(255,255,255,0.88)" : cAuth.textMuted}
-                  onExpire={markOtpExpired}
-                  freeze={activeAuthAction === "code"}
-                />
-              ) : null}
-              {canResendOtp ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Resend code"
-                  onPress={resendOtpCode}
-                  hitSlop={8}
-                  style={styles.authOtpResendPressable}
-                >
-                  <Text style={[styles.authOtpResendLabel, { color: onPrimaryChrome ? cAuth.white : cAuth.link }]}>
-                    Resend code
-                  </Text>
-                </Pressable>
-              ) : null}
-              {resendLimitReached ? (
-                <Text
-                  style={[
-                    styles.authOtpLimitMessage,
-                    { color: onPrimaryChrome ? "rgba(255,255,255,0.88)" : cAuth.textMuted },
-                  ]}
-                >
-                  Too many code requests. Wait a few minutes or try a different email.
-                </Text>
-              ) : null}
-              <View style={styles.authMethodActions}>
-                <PrimaryButton
-                  title={activeAuthAction === "code" ? "Loading..." : "Verify code"}
-                  onPress={() => void verifyOtpCode()}
-                  disabled={activeAuthAction !== null}
-                  variant={onPrimaryChrome ? "onPrimary" : "default"}
-                  noTopMargin
-                />
-                <SecondaryButton
-                  title="Use different email"
-                  onPress={() => {
-                    clearOtpSession();
-                    setStep("email");
-                  }}
-                  disabled={activeAuthAction !== null}
-                  variant={onPrimaryChrome ? "onPrimary" : "default"}
-                  noTopMargin
-                />
-              </View>
-            </View>
-          )}
-          </View>
-        </View>
-        <View style={styles.authLockupBottomFill} />
-      </View>
-
-      {/* Always visible when quick-login is armed — tap to open OS biometric (no auto-prompt). */}
-      {quickUnlock ? (
-        <View style={styles.authQuickUnlockActions} pointerEvents="box-none">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Unlock with ${quickUnlock.label}`}
-            onPress={runQuickUnlock}
-            disabled={unlockBusy}
-            style={styles.authQuickUnlock}
-          >
-            <View
-              style={[
-                styles.authFingerprintDisc,
-                {
-                  backgroundColor: authBlue ? "rgba(255,255,255,0.16)" : cAuth.isDark ? cAuth.iconDisc : cAuth.card,
-                  opacity: unlockBusy ? 0.6 : 1,
-                },
-              ]}
-            >
-              <FlareLucideIcon
-                icon={FLARE_CHROME_LUCIDE.fingerprint}
-                size={34}
-                color={authBlue ? cAuth.white : cAuth.primary}
-              />
-            </View>
-            <Text
-              style={[
-                styles.authQuickUnlockLabel,
-                { color: authBlue ? "rgba(255,255,255,0.92)" : cAuth.textMuted },
-              ]}
-            >
-              {unlockBusy ? "Unlocking…" : `Tap to unlock with ${quickUnlock.label}`}
-            </Text>
+    <>
+      <KeyboardAvoidingView style={styles.offScreen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {quickUnlock && step === "method" ? (
+          // Outside the dismiss Pressable. On Android that parent eats the first tap of a nested Pressable.
+          <ReturnVisitorLanding
+            topInset={insets.top}
+            bottomInset={insets.bottom}
+            busy={unlockBusy}
+            onUnlock={() => void runQuickUnlock()}
+            onSignOut={leaveQuickUnlock}
+          />
+        ) : (
+          <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.offScreen}>
+            <NewVisitorLanding
+              topInset={insets.top}
+              bottomInset={insets.bottom}
+              busy={formBusy || !legalHydrated}
+              onEmail={() => beginAuthAction("email")}
+              onGoogle={() => beginAuthAction("google")}
+              actions={step === "email" ? emailActions : step === "code" ? codeActions : undefined}
+            />
           </Pressable>
-          {/* Matches lock-screen Sign out row so the fingerprint sits in the same spot. */}
-          <View style={styles.authQuickUnlockFooterSlot} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={[styles.authQuickUnlockFooterSlotText, { opacity: 0 }]}>Sign out</Text>
-          </View>
-        </View>
-      ) : null}
-
-      <SlideUpSheet visible={legalConsentVisible} onClose={closeLegalConsentSheet}>
-        <View style={styles.authLegalSheetBody}>
-          <Text style={[styles.authLegalSheetTitle, { color: cAuth.text }]}>Before you continue</Text>
-          <Text style={[styles.authLegalSheetCopy, { color: cAuth.textMuted }]}>
-            To use Flarecare you need to agree to our{" "}
-            <Text
-              style={[styles.authLegalLink, { color: cAuth.link }]}
-              onPress={() => setAuthLegalModal("terms")}
-            >
-              Terms of Service
-            </Text>{" "}
-            and{" "}
-            <Text
-              style={[styles.authLegalLink, { color: cAuth.link }]}
-              onPress={() => setAuthLegalModal("privacy")}
-            >
-              Privacy Policy
-            </Text>
-            , including the processing of your health information.
-          </Text>
-          <PrimaryButton title="Agree" onPress={agreeLegalAndContinue} noTopMargin />
-        </View>
-      </SlideUpSheet>
-
-      <Modal
-        visible={authLegalModal !== null}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setAuthLegalModal(null)}
-      >
-        <View style={[styles.legalModalRoot, { backgroundColor: cAuth.screen, paddingTop: insets.top }]}>
-          <View style={[styles.legalModalHeader, { borderBottomColor: cAuth.cardBorder }]}>
-            <Text style={[styles.legalModalTitle, { color: cAuth.text }]}>
-              {authLegalModal === "terms" ? "Terms of Use" : "Privacy Policy"}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              onPress={() => setAuthLegalModal(null)}
-              hitSlop={12}
-            >
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={HEADER_CHROME_ICON_SIZE} color={cAuth.text} />
-            </Pressable>
-          </View>
-          <ScrollView
-            style={styles.legalModalScroll}
-            contentContainerStyle={[styles.legalModalScrollContent, { paddingBottom: Math.max(insets.bottom, 24) }]}
-          >
-            {authLegalModal ? <LegalDocumentView kind={authLegalModal} /> : null}
-          </ScrollView>
-        </View>
-      </Modal>
-    </Pressable>
+        )}
+      </KeyboardAvoidingView>
+      {legalSheet}
+    </>
   );
 }
 
@@ -2672,7 +2800,7 @@ const NOTIFICATION_HELP_SECTIONS = [
   {
     label: "Phone settings",
     steps: [
-      "Open your phone settings for Flarecare Mobile.",
+      "Open your phone settings for Flare Care Mobile.",
       "Turn notifications on.",
     ],
   },
@@ -2802,7 +2930,7 @@ function HelpSectionDropdown({
 }) {
   const c = useFlareColors();
   return (
-    <Card style={{ marginBottom: SPACING.md, ...(c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null) }}>
+    <Card style={{ marginBottom: SPACING.md }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -3168,7 +3296,7 @@ function IbdScreen() {
           },
           {
             id: "flarecare-help",
-            title: "How Flarecare Can Help",
+            title: "How Flare Care Can Help",
             body: <IbdCheckList items={IBD_FLARECARE_HELPS} />,
           },
         ]}
@@ -3319,9 +3447,9 @@ function AboutScreen() {
         A personal journey turned into a tool for the community
       </Text>
 
-      <Text style={[styles.dashboardSectionTitleLeft, { color: c.text }]}>What is Flarecare?</Text>
+      <Text style={[styles.dashboardSectionTitleLeft, { color: c.text }]}>What is Flare Care?</Text>
       <Text style={[styles.text, styles.aboutBody, { color: c.textMuted }]}>
-        Flarecare is a mobile app for IBD self-management. You can record symptoms, medications, fluid input, bowel
+        Flare Care is a mobile app for IBD self-management. You can record symptoms, medications, fluid input, bowel
         movements, weight, and appointments; receive medication reminders; review summaries on your dashboard; prepare
         appointment briefs; and export reports to share with your clinician—all in one place on your device.
       </Text>
@@ -3331,7 +3459,7 @@ function AboutScreen() {
         enough to sustain between clinic visits.
       </Text>
       <Text style={[styles.text, styles.aboutBodyLast, { color: c.textMuted }]}>
-        Flarecare does not provide medical advice, diagnosis, or treatment, and it is not a substitute for professional
+        Flare Care does not provide medical advice, diagnosis, or treatment, and it is not a substitute for professional
         medical care. Always follow the advice of your qualified healthcare providers.
       </Text>
 
@@ -3341,7 +3469,7 @@ function AboutScreen() {
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Email Flarecare support"
+        accessibilityLabel="Email Flare Care support"
         onPress={aboutSupportEmail}
         style={({ pressed }) => [styles.aboutSupportButton, pressed && styles.aboutSupportButtonPressed]}
       >
@@ -3365,20 +3493,9 @@ const ACCOUNT_OPTION_ROUTES = [
   { label: "Help", route: "AccountHelp" as const },
 ];
 
-function accountTrayRowFill(c: { isDark: boolean; tray: string }) {
-  return {
-    backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.tray,
-    borderRadius: RADIUS.tray,
-    paddingVertical: SPACING.card,
-    paddingHorizontal: SPACING.card,
-    marginVertical: SPACING.sm / 2,
-  };
-}
-
 function AccountInfoScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const bottomScrollInset = useBottomTabScrollInset();
-  const rowFill = accountTrayRowFill(c);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.screen }}>
@@ -3386,33 +3503,69 @@ function AccountInfoScreen({ user }: { user: SessionUser }) {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
-        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-          <View style={[styles.fieldRow, rowFill]}>
-            <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              Account created
-            </Text>
-            <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              {user.accountCreatedAt ? formatUkDate(user.accountCreatedAt) : "Not available"}
-            </Text>
-          </View>
-          <View style={[styles.fieldRow, rowFill]}>
-            <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              Sign-in method
-            </Text>
-            <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              {user.signInMethodLabel ?? "Not available"}
-            </Text>
-          </View>
-          <View style={[styles.fieldRow, rowFill]}>
-            <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              Account ID
-            </Text>
-            <Text
-              style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}
-              selectable
-            >
-              {user.id}
-            </Text>
+        <Card>
+          <View style={styles.personalFields}>
+            <View style={styles.personalFieldRow}>
+              <View style={styles.personalFieldText}>
+                <Text
+                  style={[
+                    styles.personalFieldLabel,
+                    { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                  ]}
+                >
+                  Account created
+                </Text>
+                <Text
+                  style={[
+                    styles.personalFieldValue,
+                    { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                  ]}
+                >
+                  {user.accountCreatedAt ? formatUkDate(user.accountCreatedAt) : "Not available"}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.personalFieldRow}>
+              <View style={styles.personalFieldText}>
+                <Text
+                  style={[
+                    styles.personalFieldLabel,
+                    { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                  ]}
+                >
+                  Sign-in method
+                </Text>
+                <Text
+                  style={[
+                    styles.personalFieldValue,
+                    { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                  ]}
+                >
+                  {user.signInMethodLabel ?? "Not available"}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.personalFieldRow}>
+              <View style={styles.personalFieldText}>
+                <Text
+                  style={[
+                    styles.personalFieldLabel,
+                    { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                  ]}
+                >
+                  Account ID
+                </Text>
+                <Text
+                  selectable
+                  style={[
+                    styles.personalFieldValue,
+                    { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                  ]}
+                >
+                  {user.id}
+                </Text>
+              </View>
+            </View>
           </View>
         </Card>
       </ScrollView>
@@ -3550,67 +3703,70 @@ function AccountPersonalDetailsScreen({
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card>
-          <View style={styles.accountIdentityNavRow}>
-            <View style={styles.accountIdentityRow}>
-              <View style={[styles.accountAvatarWell, { backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.tray }]}>
-                <Text style={[styles.accountAvatarInitial, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
-                  {accountIdentityFirstLine(user).charAt(0).toUpperCase()}
-                </Text>
-              </View>
-              <View style={styles.accountIdentityTextCol}>
-                <Text style={[styles.accountFirstName, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                  {accountIdentityFirstLine(user)}
-                </Text>
-                <Text style={[styles.accountEmailLine, { color: c.textMuted, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {user.email || "Unknown user"}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </Card>
-
-        <Card noPadding style={{ marginTop: SPACING.lg, paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+          <View style={[styles.personalFields, styles.personalDetailsStack]}>
+          <SageDivider color={sageSeparatorColor(c.isDark)} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Edit full name"
             onPress={openName}
-            style={[styles.fieldRow, accountTrayRowFill(c)]}
+            style={styles.personalFieldRow}
           >
-            <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              Full name
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular, marginRight: SPACING.lg }]}
-            >
-              {displayName}
-            </Text>
+            <View style={styles.personalFieldText}>
+              <Text
+                style={[
+                  styles.personalFieldLabel,
+                  { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                ]}
+              >
+                Full name
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.personalFieldValue,
+                  { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                ]}
+              >
+                {displayName}
+              </Text>
+            </View>
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.textSecondary} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Edit email"
             onPress={openEmail}
-            style={[styles.fieldRow, accountTrayRowFill(c)]}
+            style={styles.personalFieldRow}
           >
-            <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              Email
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular, marginRight: SPACING.lg }]}
-            >
-              {user.email || "Not available"}
-            </Text>
+            <View style={styles.personalFieldText}>
+              <Text
+                style={[
+                  styles.personalFieldLabel,
+                  { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                ]}
+              >
+                Email
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.personalFieldValue,
+                  { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                ]}
+              >
+                {user.email || "Not available"}
+              </Text>
+            </View>
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.textSecondary} />
           </Pressable>
+          </View>
         </Card>
       </ScrollView>
 
       <FormSheet
         visible={nameOpen}
         title="Full name"
-        support="Choose the name you'd like displayed across your FlareCare app."
+        support="Choose the name you'd like displayed across your Flare Care app."
         saveLabel="Save"
         saving={saving}
         onClose={() => {
@@ -3785,7 +3941,7 @@ function AccountSecurityScreen({
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
-        <Card style={{ backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card }}>
+        <Card>
           {bioReady ? (
             <View style={styles.settingRow}>
               <View style={styles.settingTextCol}>
@@ -3847,9 +4003,9 @@ function AccountSecurityScreen({
           accessibilityRole="button"
           accessibilityLabel="Delete account"
           onPress={() => setDeleteAccountConfirmOpen(true)}
-          style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+          android_ripple={null}
         >
-          <Card style={{ marginTop: SPACING.lg, backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card }}>
+          <Card style={{ marginTop: SPACING.lg }}>
             <View style={styles.settingRow}>
               <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.delete} size={18} color={c.destructiveFill} />
               <Text
@@ -3873,6 +4029,7 @@ function AccountSecurityScreen({
         <ConfirmModal
           visible={deleteAccountConfirmOpen}
           title="Delete account"
+          icon={<PuttyCheckMark />}
           message={
             <>
               <Text
@@ -3920,19 +4077,44 @@ function AccountLegalScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
-        <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
-          <TrayRow
-            icon={FLARE_CHROME_LUCIDE.shield}
-            label="Privacy Policy"
-            showChevron
-            onPress={() => navigation.navigate("LegalDocument", { document: "privacy" })}
-          />
-          <TrayRow
-            icon={FLARE_CHROME_LUCIDE.card}
-            label="Terms of Use"
-            showChevron
-            onPress={() => navigation.navigate("LegalDocument", { document: "terms" })}
-          />
+        <Card style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg }}>
+          <View style={styles.legalLinks}>
+            <SageDivider color={sageSeparatorColor(c.isDark)} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Privacy Policy"
+              onPress={() => navigation.navigate("LegalDocument", { document: "privacy" })}
+              style={styles.personalFieldRow}
+            >
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.shield} size={18} color={c.primary} />
+              <Text
+                style={[
+                  styles.settingCardTitle,
+                  { flex: 1, color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                ]}
+              >
+                Privacy Policy
+              </Text>
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Terms of Use"
+              onPress={() => navigation.navigate("LegalDocument", { document: "terms" })}
+              style={styles.personalFieldRow}
+            >
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.card} size={18} color={c.primary} />
+              <Text
+                style={[
+                  styles.settingCardTitle,
+                  { flex: 1, color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+                ]}
+              >
+                Terms of Use
+              </Text>
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+            </Pressable>
+          </View>
         </Card>
       </ScrollView>
     </View>
@@ -3945,18 +4127,10 @@ function SupportScreen() {
   const c = useFlareColors();
   const bottomScrollInset = useBottomTabScrollInset();
   const supportTileStyle = {
-    backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card,
-    borderRadius: RADIUS.tray,
-    paddingVertical: SPACING.card,
-    paddingHorizontal: SPACING.card,
+    ...cardSurfaceStyle(c),
     flexDirection: "row" as const,
     alignItems: "center" as const,
     gap: SPACING.md,
-    shadowColor: c.cardShadow.shadowColor,
-    shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
-    shadowRadius: c.cardShadow.shadowRadius,
-    shadowOffset: c.cardShadow.shadowOffset,
-    elevation: c.cardShadow.elevation,
   };
   const supportTile = (icon: LucideIcon, label: string, support: string, onPress: () => void) => (
     <Pressable
@@ -4035,7 +4209,7 @@ function SettingsScreen() {
           { paddingTop: 6, paddingBottom: bottomScrollInset + 16 },
         ]}
       >
-        <Card style={{ backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card }}>
+        <Card>
           <View style={styles.settingRow}>
             <View style={styles.settingTextCol}>
               <View style={styles.settingTitleRow}>
@@ -4104,7 +4278,7 @@ function SettingsScreen() {
           onPress={() => navigation.navigate("Reminders")}
           style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
         >
-          <Card style={{ marginTop: SPACING.lg, backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card }}>
+          <Card style={{ marginTop: SPACING.lg }}>
             <View style={styles.settingRow}>
               <View style={styles.settingTextCol}>
                 <View style={styles.settingTitleRow}>
@@ -4209,7 +4383,7 @@ function AccountScreen({
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
-        <Card style={c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : undefined}>
+        <Card>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Personal Details, ${accountFirstName}, ${user.email || "Unknown user"}`}
@@ -4265,6 +4439,7 @@ function AccountScreen({
         <ConfirmModal
           visible={deleteAccountConfirmOpen}
           title="Delete account"
+          icon={<PuttyCheckMark />}
           message={
             <>
               <Text
@@ -4302,6 +4477,41 @@ function AccountScreen({
 }
 
 const AppStack = createNativeStackNavigator();
+
+/** Android native-stack turns the screen swipe off and waits for the system back event. */
+const ANDROID_BACK_EDGE = 32;
+const ANDROID_BACK_SWIPE = 72;
+
+function AndroidBackEdge({ children }: { children: React.ReactElement }) {
+  const claimed = useRef(false);
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, gesture) =>
+        gesture.x0 <= ANDROID_BACK_EDGE &&
+        gesture.dx > 12 &&
+        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.4,
+      onPanResponderGrant: () => {
+        claimed.current = true;
+      },
+      onPanResponderTerminate: () => {
+        claimed.current = false;
+      },
+      onPanResponderRelease: (_, gesture) => {
+        if (!claimed.current || gesture.dx < ANDROID_BACK_SWIPE) return;
+        claimed.current = false;
+        DeviceEventEmitter.emit("hardwareBackPress");
+      },
+    }),
+  ).current;
+
+  if (Platform.OS !== "android") return children;
+
+  return (
+    <View style={styles.androidBackEdge} {...pan.panHandlers}>
+      {children}
+    </View>
+  );
+}
 
 /**
  * Progress modal → Meds/Hydration: land under a solid cover with no slide
@@ -4662,7 +4872,7 @@ function AppTabs({
       MedicationTrackingWizard: "Medications",
       WellbeingWizard: "My Wellbeing",
       AccountInfo: "Information",
-      AccountPersonalDetails: "Personal Details",
+      AccountPersonalDetails: "Personal details",
       AccountSecurity: "Security",
       AccountLegal: "Legal",
       AccountHelp: "Help",
@@ -4901,10 +5111,12 @@ function AppTabs({
               initialRouteName="Today"
               screenOptions={headerOptions as any}
               screenLayout={({ children }) => (
-                <View style={{ flex: 1, backgroundColor: colors.screenSolid }}>
-                  <AuroraBackground light={!colors.isDark} />
-                  {children}
-                </View>
+                <AndroidBackEdge>
+                  <View style={{ flex: 1, backgroundColor: colors.screenSolid }}>
+                    <AuroraBackground light={!colors.isDark} />
+                    {children}
+                  </View>
+                </AndroidBackEdge>
               )}
             >
             <AppStack.Screen name="Today">
@@ -5033,7 +5245,6 @@ export default function App() {
           {/* Last sibling → confirm overlays (via Portal) paint above the whole app, full-screen and
               unpadded, with no native Modal window slide. */}
           <OverlayOutlet />
-          <BiometricPromptTopScrim />
         </FlareThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -5081,13 +5292,22 @@ function AppRoot() {
   /** While Auth finishes OTP/Google handoff, ignore onAuthStateChange setUser (prevents splash blink). */
   const authSessionHandoffRef = useRef(false);
   const [fontsLoaded] = useFonts({
-    UbuntuSans_400Regular,
-    UbuntuSans_500Medium,
-    UbuntuSans_600SemiBold,
-    UbuntuSans_700Bold,
-    BricolageGrotesque_600SemiBold,
-    Outfit_600SemiBold,
+    Fredoka_600SemiBold,
+    Nunito_400Regular,
+    Nunito_500Medium,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
   });
+  const [pulseLogoReady, setPulseLogoReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void pulseLogoLoaded.then(() => {
+      if (!cancelled) setPulseLogoReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const bootstrap = async () => {
@@ -5288,7 +5508,7 @@ function AppRoot() {
   const completeSignOut = useCallback(
     async (reason: SignOutReason = "logout") => {
       beginSignOutBlocking();
-      // Set the notice before clearing the session so we never paint Auth (Flarecare brand)
+      // Set the notice before clearing the session so we never paint Auth (Flare Care brand)
       // or the branded splash between tabs and the logout success screen.
       prepareSignOut(reason);
       try {
@@ -5347,23 +5567,23 @@ function AppRoot() {
         />
       );
     }
-    // Blank cover while session clears (no Flarecare mark — that was the logout flash).
+    // Blank cover while session clears (no Flare Care mark — that was the logout flash).
     if (signOutBlocking) {
       return <SplashScreen showBrand={false} />;
     }
-    if (!fontsLoaded || loading || showSplash || !appearanceHydrated) {
-      return <SplashScreen showBrand={fontsLoaded && appearanceHydrated} />;
+    if (!fontsLoaded || loading || showSplash || !appearanceHydrated || !pulseLogoReady) {
+      return <SplashScreen showBrand={fontsLoaded && appearanceHydrated && pulseLogoReady} nameSize={36} />;
     }
     // Email/Google: branded cover while session resolves, then a fixed beat before intro/tabs.
     if (postSignInSplash || authBusy) {
-      return <SplashScreen />;
+      return <SplashScreen nameSize={36} />;
     }
     if (profileSetupActive) {
       return <ProfileSetupScreen user={user!} onComplete={(next) => setUser(next)} />;
     }
     if (user && (bioEnabled === null || newUserIntroPending === null)) {
       // Cold start / rare path still resolving — keep cover so we never flash tabs first.
-      return <SplashScreen />;
+      return <SplashScreen nameSize={36} />;
     }
     if (user && newUserIntroPending) {
       return <NewUserIntroScreen onFinished={finishNewUserIntro} />;
@@ -5424,6 +5644,7 @@ function AppRoot() {
     );
   }, [
     fontsLoaded,
+    pulseLogoReady,
     loading,
     showSplash,
     postSignInSplash,
@@ -5471,58 +5692,10 @@ function AppRoot() {
   );
 }
 
-function BiometricPromptTopScrim() {
-  const insets = useSafeAreaInsets();
-  const [visible, setVisible] = useState(false);
-  const painted = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    bindBiometricPromptScrim({
-      show: () =>
-        new Promise<void>((resolve) => {
-          painted.current = resolve;
-          setVisible(true);
-        }),
-      hide: () => setVisible(false),
-    });
-    return () => bindBiometricPromptScrim(null);
-  }, []);
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      statusBarTranslucent
-      navigationBarTranslucent
-      animationType="none"
-      onShow={() => {
-        const resolve = painted.current;
-        painted.current = null;
-        resolve?.();
-      }}
-      onRequestClose={() => {}}
-    >
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: Math.max(insets.top, 1),
-          backgroundColor: "rgba(0,0,0,0.5)",
-        }}
-      />
-    </Modal>
-  );
-}
-
-function ThemedStatusBar({ authScreenActive }: { authScreenActive: boolean }) {
+function ThemedStatusBar({ authScreenActive: _authScreenActive }: { authScreenActive: boolean }) {
   const { colors } = useFlareTheme();
-  if (authScreenActive && !colors.isDark) {
-    return <StatusBar style="light" />;
-  }
-  return <StatusBar style={colors.isDark ? "light" : "dark"} />;
+  // Transparent so the system fingerprint dim is one piece, including the status bar.
+  return <StatusBar style={colors.isDark ? "light" : "dark"} translucent backgroundColor="transparent" />;
 }
 
 const styles = StyleSheet.create({
@@ -5624,19 +5797,145 @@ const styles = StyleSheet.create({
   authCardPlain: { flex: 1, paddingHorizontal: 0 },
   /** Brand + method/email/code — mid-screen lockup (see `authLockupTopSpacer`). */
   authMethodPanel: { width: "100%" },
+  offScreen: { flex: 1 },
+  offBrand: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  offLogoSlot: {
+    width: PULSE_FILE.width * PULSE_WAVE_SCALE,
+    height: PULSE_WAVE_DP,
+    marginBottom: 16,
+    overflow: "hidden",
+  },
+  offLogo: {
+    width: "100%",
+    height: "100%",
+  },
+  offTitle: {
+    fontFamily: LANDING_TITLE_FONT,
+    fontSize: OFF_LANDING.titleSize,
+    lineHeight: OFF_LANDING.titleSize * 1.1,
+    letterSpacing: OFF_LANDING.titleSize * -0.01,
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  offTagline: {
+    fontFamily: LANDING_BODY_FONT,
+    fontSize: OFF_LANDING.taglineSize,
+    lineHeight: OFF_LANDING.taglineSize * 1.45,
+    textAlign: "center",
+  },
+  offActions: {
+    paddingHorizontal: OFF_LANDING.side,
+  },
+  returnVisitorTitle: {
+    fontFamily: LANDING_TITLE_FONT,
+    fontSize: RETURN_VISITOR_TITLE_SIZE,
+    lineHeight: RETURN_VISITOR_TITLE_SIZE * 1.1,
+    letterSpacing: RETURN_VISITOR_TITLE_SIZE * -0.01,
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  returnVisitorActions: {
+    alignItems: "center",
+    paddingHorizontal: OFF_LANDING.side,
+  },
+  returnVisitorFingerprint: {
+    width: RETURN_VISITOR_FINGERPRINT,
+    height: RETURN_VISITOR_FINGERPRINT,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  returnVisitorCaption: {
+    marginTop: 29.7,
+    fontFamily: TYPOGRAPHY.fontFamily.medium,
+    fontSize: RETURN_VISITOR_CAPTION_SIZE,
+    textAlign: "center",
+  },
+  returnVisitorSignOut: {
+    marginTop: 26.7,
+    marginBottom: 33.1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  returnVisitorSignOutLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.medium,
+    fontSize: RETURN_VISITOR_CAPTION_SIZE,
+    textAlign: "center",
+  },
+  offButtons: { gap: 14 },
+  offButton: {
+    height: OFF_LANDING.buttonHeight,
+    borderRadius: OFF_LANDING.radius,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    overflow: "hidden",
+  },
+  offEmailLabel: {
+    fontFamily: LANDING_BUTTON_FONT,
+    fontSize: OFF_LANDING.buttonLabel,
+  },
+  offGoogleLabel: {
+    fontFamily: LANDING_BUTTON_FONT,
+    fontSize: OFF_LANDING.buttonLabel,
+  },
+  offTerms: {
+    marginTop: 30,
+    fontFamily: LANDING_BODY_FONT,
+    fontSize: OFF_LANDING.termsSize,
+    lineHeight: OFF_LANDING.termsSize * 1.5,
+    textAlign: "center",
+  },
+  offTermsLine: {
+    fontFamily: LANDING_BODY_FONT,
+    fontSize: OFF_LANDING.termsSize,
+    lineHeight: OFF_LANDING.termsSize * 1.5,
+    textAlign: "center",
+  },
+  offTermsLink: { fontFamily: LANDING_BUTTON_FONT },
+  offField: {
+    height: OFF_LANDING.buttonHeight,
+    borderRadius: OFF_LANDING.radius,
+    paddingHorizontal: 16,
+    fontFamily: LANDING_BODY_FONT,
+    fontSize: OFF_LANDING.buttonLabel,
+  },
+  offFieldError: {
+    marginTop: 8,
+    textAlign: "center",
+    fontFamily: LANDING_BODY_FONT,
+    fontSize: OFF_LANDING.termsSize,
+  },
+  offBack: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  offBackLabel: {
+    fontFamily: LANDING_BUTTON_FONT,
+    fontSize: OFF_LANDING.buttonLabel,
+  },
+  offHint: {
+    textAlign: "center",
+    fontFamily: LANDING_BODY_FONT,
+    fontSize: OFF_LANDING.termsSize,
+    lineHeight: OFF_LANDING.termsSize * 1.5,
+  },
   authStepBody: { width: "100%", paddingHorizontal: LANDING_CTA_SIDE_PAD },
-  /** Shared brand lockup (splash + sign-in) — mascot stacked above the name. */
+  /** Shared brand lockup — pulse mark stacked above the name. */
   flareBrandLockup: {
     alignSelf: "center",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: SPACING.sm,
+    gap: 8,
   },
-  flareBrandMascot: {
-    width: PLAIN_GREETING_CARD.mascotSize * FLARE_BRAND_MASCOT_SCALE,
-    height: PLAIN_GREETING_CARD.mascotHeight * FLARE_BRAND_MASCOT_SCALE,
-  },
+  /** Splash only. The shared logo slot keeps its 16 dp margin for the sign-in screens. */
+  splashLogoSlot: { marginBottom: 0 },
   authStepBrand: {
     width: "100%",
     alignItems: "center",
@@ -5646,7 +5945,7 @@ const styles = StyleSheet.create({
   },
   flareBrandLockupName: {
     textAlign: "center",
-    fontSize: 28,
+    fontSize: 36,
     fontFamily: TYPOGRAPHY.fontFamily.semibold,
     flexShrink: 0,
   },
@@ -5675,19 +5974,6 @@ const styles = StyleSheet.create({
   /** Same metrics as lock-screen Sign out so fingerprint Y matches when that link isn’t present. */
   authQuickUnlockFooterSlot: { alignSelf: "center", marginTop: 14, paddingVertical: 6 },
   authQuickUnlockFooterSlotText: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.medium },
-  authSheetContent: { paddingTop: 8, paddingBottom: 8 },
-  /** Neutralize the full-screen panels' `flex: 1` centering when hosted in the slide-up sheet. */
-  authSheetPanel: { flex: 0, justifyContent: "flex-start" },
-  authLegalSheetBody: { paddingTop: 12, paddingBottom: 20, gap: 24 },
-  authLegalSheetTitle: { fontSize: 20, fontFamily: TYPOGRAPHY.fontFamily.semibold, textAlign: "center" },
-  authLegalSheetCopy: {
-    fontSize: 14,
-    lineHeight: 22,
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
-    textAlign: "center",
-    paddingHorizontal: 4,
-  },
-  authLegalLink: { fontFamily: TYPOGRAPHY.fontFamily.semibold },
   legalModalRoot: { flex: 1 },
   legalModalHeader: {
     flexDirection: "row",
@@ -5703,7 +5989,7 @@ const styles = StyleSheet.create({
   /** Same section air as tagline → CTAs. */
   authSecureNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 28 },
   authSecureNoteText: { fontSize: 13, lineHeight: 18, fontFamily: TYPOGRAPHY.fontFamily.regular },
-  /** Email / code / Almost there titles — real title weight, smaller than landing Flarecare (26). */
+  /** Email / code / Almost there titles — real title weight, smaller than landing Flare Care (26). */
   authPromptTitle: {
     textAlign: "center",
     fontSize: 22,
@@ -5990,6 +6276,9 @@ const styles = StyleSheet.create({
     paddingRight: Platform.OS === "ios" ? 6 : 4,
     minHeight: 44,
   },
+  androidBackEdge: {
+    flex: 1,
+  },
   bottomTabBarOverlay: {
     position: "absolute",
     left: 0,
@@ -6047,7 +6336,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
-  accountDeleteLink: { paddingVertical: 8 },
+  accountDeleteLink: {
+    minHeight: FLARE_BUTTON_MIN_HEIGHT,
+    paddingHorizontal: FLARE_BUTTON_PADDING_H,
+    justifyContent: "center",
+  },
   accountDeleteLinkText: { fontSize: FLARE_FONT_SIZE.subhead, fontFamily: FLARE_FONT_FAMILY.regular },
   accountDeleteHint: {
     fontSize: FLARE_FONT_SIZE.caption,
@@ -6359,21 +6652,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
   },
-  fieldRow: {
+  personalFields: {
+    gap: SPACING.lg,
+  },
+  personalDetailsStack: {
+    gap: SPACING.card,
+  },
+  legalLinks: {
+    gap: SPACING.card,
+  },
+  personalFieldRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: SPACING.md,
     gap: SPACING.md,
+    minHeight: 48,
   },
-  fieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-  },
-  fieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+  personalFieldText: {
     flex: 1,
-    textAlign: "right",
-    paddingLeft: SPACING.md,
+    minWidth: 0,
+    gap: SPACING.xs,
+  },
+  personalFieldLabel: {
+    fontSize: textRoles.meta.fontSize,
+    lineHeight: textRoles.meta.lineHeight,
+  },
+  personalFieldValue: {
+    fontSize: textRoles.row.fontSize,
+    lineHeight: textRoles.row.lineHeight,
   },
   settingRow: {
     flexDirection: "row",

@@ -1,0 +1,96 @@
+FLARECARE BUILD SPEC: WARM SAND PALETTE
+=======================================
+
+Files: apps/mobile/lib/slateSage.ts, plus wherever the Home and Care page shades are defined.
+Change colour values only. Keep token names, structure, layout, copy, states, interactions and logic as they are. Before replacing a value, confirm the current value in the file, and report anything that does not match.
+
+1. TYPOGRAPHY
+-------------
+- Fredoka for headings, titles and big numbers.
+- Nunito for body text, labels and captions.
+
+2. TEXT COLOURS (keep exactly as they are)
+------------------------------------------
+- Light: text #1A2226, textSecondary #56636A, muted #606D74
+- Dark:  text #EEF2F4, textSecondary #A9B4BA, textTertiary #8E9AA1
+
+3. SHARED ACCENT TOKENS
+-----------------------
+- SLATE_SAGE_ACCENT_TEXT_LIGHT = #7A5232   (button and accent, light)
+- SLATE_SAGE_ON_CHIP_LIGHT     = #7A5232   (icon on chip, light)
+- SLATE_SAGE_ON_CHIP           = #F6EBDC   (cream icon on discs and active pill)
+- SLATE_SAGE_STRIPE_LIGHT      = #8B7051   (icon disc, both modes, via TILE_CHIP)
+- SLATE_SAGE_STRIPE            = #CDB99A   (stripe, dark)
+- SLATE_SAGE_ACCENT_TEXT       = #ECDCC5   (accent text, dark)
+- SLATE_SAGE_PALE_OAT          = #F8F0E4   (Care header)
+- SLATE_SAGE_PROGRESS_LIGHT    = #A6511C   (hint, links, dots, active nav pill, light)
+- SLATE_SAGE_PROGRESS          = #C4672A   (hint, links, dots, active nav pill, dark)
+
+4. LIGHT MODE: SLATE_SAGE_LIGHT
+-------------------------------
+- screen         = #F8F5EF
+- screenMid      = #F3EEE6
+- screenBottom   = #F3EDE4
+- card           = #FFFFFF
+- greeting       = #FFFFFF
+- navBar         = #FFFFFF
+- medsFill       = #FFFFFF (top) to #F7F2EA (bottom)
+- hydrationFill  = #FFFFFF (top) to #F7F2EA (bottom)
+- border         = #EAE1D3
+- Page shade: top #F3ECE1 fading to #F5F1EA, bottom #F3EDE4
+
+5. DARK MODE: SLATE_SAGE
+------------------------
+- bg, bgMid, bgDeep, screen = #110E0A
+- card           = #241F19
+- medsFill       = #2B251E (top) to #1F1B15 (bottom), 180deg
+- hydrationFill  = #2B251E (top) to #1F1B15 (bottom), 180deg
+- navBar         = #2B251E
+- surfaceRaised  = #2B251E
+- trayRow        = #2B251E
+- Page shade: top #18140E, bottom #1A1610
+- Tiles and nav bar: no border; drop shadow 0 10px 24px rgba(0,0,0,0.45) plus 0 2px 6px rgba(0,0,0,0.32); inset top highlight rgba(255,255,255,0.045)
+
+6. SPACING
+----------
+- 10 gap above the greeting message line.
+- 16 gap between the greeting area and the Meds and Hydration tiles.
+- All other spacing stays as it is in the app.
+
+7. COMPONENTS
+-------------
+Greeting area (Home)
+- Date, "Good afternoon, <name>" title and message line, with the flame mascot on the right.
+- Sits directly on the page background.
+
+Meds and Hydration tiles (Home)
+- Two side-by-side tiles, same layout and copy as now (e.g. "Meds 1/6 taken today", "Water 3/4 cups today").
+- Fill and border as in sections 4 and 5. Icon disc #8B7051 with #F6EBDC icon, top right.
+
+Track tiles
+- Flat rounded pills in two columns, line icon on the left, label beside it, unread dot on the right.
+- Same fills, borders and shadows as the Home tiles. Icon colour #7A5232 light, #F6EBDC dark. Dot = hint colour.
+
+Still to do (Home)
+- "Still to do" heading with the "1 left today" link in the hint colour; rows with a hint-colour dot.
+
+Bottom nav
+- Floating bar: #FFFFFF light, #2B251E dark.
+- Active tab pill 42x28, borderRadius 12, #A6511C light / #C4672A dark, icon on pill #F6EBDC, in both modes.
+- Tabs: Today, Track, Care, Profile.
+
+8. STATES AND INTERACTIONS
+--------------------------
+- Keep all current states and interactions (tap targets, unread dots, overdue colours, progress fills, navigation).
+- Overdue reds, CARE_EMPHASIS (#DA3800) and SLATE_SAGE_FLAME_ICON (#C25921) stay as they are.
+
+9. ASSETS
+---------
+- Mascot: flarecare-mascot-new/flame-slim-{tough,mixed,good,new}-blink.webp, unchanged.
+- Icons: existing app icon set, recoloured by the tokens above.
+
+10. CHECK WHEN DONE
+-------------------
+- Text passes WCAG AA on every new surface (muted at least 4.55 light, 5.26 dark).
+- White label on the #7A5232 button: 6.82.
+- Cream icon on the dark pill: 3.35.

@@ -1,0 +1,113 @@
+FLARECARE BUILD SPEC: MUTED BLUE-GREY PALETTE
+============================================
+
+Files: apps/mobile/lib/slateSage.ts, plus wherever the Home and Care page shades are defined.
+Change colour values only. Keep token names, structure, layout, copy, states, interactions and logic as they are. Before replacing a value, confirm the current value in the file, and report anything that does not match.
+
+1. TYPOGRAPHY
+-------------
+- Fredoka for headings, titles and big numbers.
+- Nunito for body text, labels and captions.
+
+2. TEXT COLOURS (keep exactly as they are)
+------------------------------------------
+- Light: text #1A2226, textSecondary #56636A, muted #606D74
+- Dark:  text #EEF2F4, textSecondary #A9B4BA, textTertiary #8E9AA1
+
+3. SHARED ACCENT TOKENS
+-----------------------
+- SLATE_SAGE_ACCENT_TEXT_LIGHT = #3A5878   (button and accent, light)
+- SLATE_SAGE_ON_CHIP_LIGHT     = #3A5878   (icon on chip, light)
+- SLATE_SAGE_ON_CHIP           = #E6EEF6   (pale blue icon on discs and active pill)
+- SLATE_SAGE_STRIPE_LIGHT      = #5F7691   (icon disc, both modes, via TILE_CHIP)
+- SLATE_SAGE_STRIPE            = #B3C2D3   (stripe, dark)
+- SLATE_SAGE_ACCENT_TEXT       = #D0DCE9   (accent text, dark)
+- SLATE_SAGE_PALE_OAT          = #EEF3F8   (Care header)
+- SLATE_SAGE_PROGRESS_LIGHT    = #355B80   (hint, links, dots, active nav pill, light)
+- SLATE_SAGE_PROGRESS          = #5582AD   (hint, links, dots, active nav pill, dark)
+
+4. LIGHT MODE: SLATE_SAGE_LIGHT
+-------------------------------
+- screen         = #F3F6F9
+- screenMid      = #EDF1F5
+- screenBottom   = #EBF0F5
+- card           = #FFFFFF
+- greeting       = #FFFFFF
+- navBar         = #FFFFFF
+- medsFill       = #FFFFFF (top) to #F2F5F9 (bottom)
+- hydrationFill  = #FFFFFF (top) to #F2F5F9 (bottom)
+- border         = #DDE4EC
+- Page shade: top #E8EEF4 fading to #F0F3F7, bottom #EBF0F5
+
+5. DARK MODE: SLATE_SAGE
+------------------------
+- bg, bgMid, bgDeep, screen = #0A0E13
+- card           = #1A212A
+- medsFill       = #212933 (top) to #171D25 (bottom), 180deg
+- hydrationFill  = #212933 (top) to #171D25 (bottom), 180deg
+- navBar         = #212933
+- surfaceRaised  = #212933
+- trayRow        = #212933
+- Page shade: top #0F151C, bottom #10161E
+- Tiles and nav bar: no border; drop shadow 0 10px 24px rgba(0,0,0,0.45) plus 0 2px 6px rgba(0,0,0,0.32); inset top highlight rgba(255,255,255,0.045)
+
+6. SPACING
+----------
+- 10 gap above the greeting message line.
+- 16 gap between the greeting card and the Meds and Hydration tiles.
+- All other spacing stays as it is in the app.
+
+7. COMPONENTS
+-------------
+Greeting card (Home)
+- Card fill: card token (#FFFFFF light, #1A212A dark), same border and shadow rules as the tiles.
+- Date line, then the "Good afternoon, <name>" title spanning the full width of the card.
+- Message line below the title, ending with a clear gap before the mascot.
+- Flame mascot, size 100, in the bottom-right corner beside the message line, sitting low enough that the top of his head has room inside the card.
+
+Meds and Hydration tiles (Home)
+- Two side-by-side tiles, same layout and copy as now (e.g. "Meds 1/6 taken today", "Water 3/4 cups today").
+- Fill and border as in sections 4 and 5. Icon disc #5F7691 with #E6EEF6 icon, top right.
+
+Track tiles
+- Flat rounded pills (approved layout) in two columns, line icon on the left, label beside it, unread dot on the right.
+- Same fills, borders and shadows as the Home tiles. Icon colour #3A5878 light, #E6EEF6 dark. Dot = hint colour.
+
+Still to do (Home)
+- "Still to do" heading with the "1 left today" link in the hint colour; rows with a hint-colour dot.
+
+Bottom nav
+- Floating bar: #FFFFFF light, #212933 dark.
+- Active tab pill 42x28, borderRadius 12, #355B80 light / #5582AD dark, icon on pill #E6EEF6, in both modes.
+- Tabs: Today, Track, Care, Profile.
+
+8. STATES AND INTERACTIONS
+--------------------------
+- Keep all current states and interactions (tap targets, unread dots, overdue colours, progress fills, navigation).
+- Overdue reds, CARE_EMPHASIS (#DA3800) and SLATE_SAGE_FLAME_ICON (#C25921) stay as they are.
+
+9. ASSETS
+---------
+- Mascot: flarecare-mascot-new/flame-slim-{tough,mixed,good,new}-blink.webp, unchanged.
+- Icons: existing app icon set, recoloured by the tokens above.
+
+10. ACCESSIBILITY (health users)
+--------------------------------
+- Calm, low-saturation surfaces; the hint colour is the only strong accent and is used sparingly (actions, links, dots).
+- Never use colour alone for status: keep labels such as "taken today", "1 left today" and "5 meds not taken" next to dots and fills.
+- Tap targets at least 48dp.
+- Respect the system font size; do not lock text sizes.
+- Keep text colours at the values in section 2 so contrast stays AA.
+
+11. CHECK WHEN DONE
+-------------------
+- Text passes WCAG AA on every new surface (muted at least 4.56 light, 5.10 dark).
+- White label on the #3A5878 button: 7.38.
+- Pale icon on the dark pill: 3.46; on the light pill: 6.06.
+
+12. NOT DEFINED BY THE BLUE PALETTE (leave as they are; do not guess)
+--------------------------------------------------------------------
+- Greeting card gradient (no gradient defined; card uses the plain card colour).
+- Dark-mode button colour and dark-mode border.
+- Dark: surface, trayCard, iconDisc, greetingGlass, cardGlass, progressTrack.
+- Light: progressTrack, stillTrack, group, weatherChip, disc.

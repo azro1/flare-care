@@ -1,0 +1,22 @@
+---
+description: Run Arx Impeccable design standards before any visual or layout work
+alwaysApply: true
+---
+
+# HARD RULE — Arx Impeccable before design work
+
+From the **start of every session**: before styling, layout, spacing, component visuals, empty states, buttons, or cards, run the work through **Arx Impeccable** and follow those standards.
+
+## Do this first
+
+1. Read and follow the Impeccable skill (`SKILL.md`), including its setup. From the project root, run `impeccable context` for the file or screen you are about to change.
+2. Apply what it loads: spacing scale, type roles, button size and padding, card padding, touch targets, and the craft floor.
+3. Then implement. A small visual tweak is still design work.
+
+## Colour
+
+The project’s locked palette still wins on colour. Do not recolour screens from an older Impeccable `DESIGN.md` palette. Use Impeccable for layout, type, spacing, and component sizing. Use the live theme tokens for colour.
+
+## If the check cannot run
+
+Say so, then read the existing `PRODUCT.md` and `DESIGN.md` and follow the same standards. Do not skip the pass.

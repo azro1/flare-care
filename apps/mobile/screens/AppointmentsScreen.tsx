@@ -173,12 +173,6 @@ export function AppointmentSheet({
         saving={saving}
         onClose={onClose}
         onSave={handleSavePress}
-        dock={
-          <>
-            {datePickerOpen && pickerDraftDate ? <DateTimePicker value={pickerDraftDate} mode="date" display="default" minimumDate={editingId ? undefined : new Date()} onChange={handleDatePickerChange} /> : null}
-            {timePickerOpen && pickerDraftTime ? <DateTimePicker value={pickerDraftTime} mode="time" display="default" minuteInterval={TIME_PICKER_MINUTE_INTERVAL} onChange={handleTimePickerChange} /> : null}
-          </>
-        }
       >
               <View style={formSheetStyles.whenRow}>
                 <View style={formSheetStyles.whenCol}>
@@ -259,6 +253,25 @@ export function AppointmentSheet({
               {saveError ? <Text style={errTextStyle}>{saveError}</Text> : null}
       </FormSheet>
 
+      {datePickerOpen && pickerDraftDate ? (
+        <DateTimePicker
+          value={pickerDraftDate}
+          mode="date"
+          display="default"
+          minimumDate={editingId ? undefined : new Date()}
+          onChange={handleDatePickerChange}
+        />
+      ) : null}
+      {timePickerOpen && pickerDraftTime ? (
+        <DateTimePicker
+          value={pickerDraftTime}
+          mode="time"
+          display="default"
+          minuteInterval={TIME_PICKER_MINUTE_INTERVAL}
+          onChange={handleTimePickerChange}
+        />
+      ) : null}
+
       <OptionPickerModal
         visible={reminderPickerOpen}
         options={APPOINTMENT_REMINDER_PICKER_LABELS}
@@ -315,6 +328,14 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
     setSaveError("");
     setSheetOpen(true);
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!route.params?.add) return;
+      openAdd();
+      navigation.setParams({ add: undefined });
+    }, [navigation, openAdd, route.params?.add]),
+  );
 
   const registerOpenQuestionAdd = useCallback((fn: () => void) => {
     openQuestionAddRef.current = fn;

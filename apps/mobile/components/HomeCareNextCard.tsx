@@ -46,7 +46,7 @@ export function HomeCareNextCard({
   onPressReports,
 }: Props) {
   const c = useFlareColors();
-  const aptTitle = nextAppointment ? appointmentTitle(nextAppointment) : "No upcoming appointments";
+  const aptTitle = nextAppointment ? appointmentTitle(nextAppointment) : "No upcoming appointments.";
   const aptWhen = nextAppointment ? appointmentWhen(nextAppointment) : "";
   const supplyTitle = supplyCareStatusLabel(supplies);
 

@@ -1,0 +1,51 @@
+FLARECARE SOFT SAGE: FULL SPEC
+
+STATUS
+Soft Sage chosen 1 Dec 2026. Track approved as flat rounded pill rows in two columns, line icon on the left, no disc.
+
+SHARED ACCENTS
+- Button and accent, light: #3F6650 (replaces #60503E)
+- Icon on chip, light: #3F6650
+- Cream icon on discs and pill: #E8F1EA
+- Disc circle, light: #5C7D68
+- Stripe, dark: #B5CABC
+- Accent text, dark: #D3E5D8
+- Care header: #EEF5EF
+- Hint and active nav pill, light: #36664C
+- Hint and active nav pill, dark: #4E8766
+
+LIGHT MODE
+- Screen: #F2F6F2, mid #ECF2ED, bottom #EAF0EB
+- Meds and Hydration tiles: #FFFFFF fading to #F1F6F2
+- Border: #DCE6DE
+- Card, greeting and nav bar: #FFFFFF (unchanged)
+- Page shades: top #E7EFE8 fading to #EEF3EF, bottom #EAF0EB
+
+DARK MODE
+- Screen: #0B100D
+- Card: #1A231E
+- Meds and Hydration tiles: #212B25 fading to #171F1B
+- Nav bar: #212B25
+- Page shades: top #101813, bottom #111914
+- Tiles and nav bar: no border, drop shadow plus inset highlight of white at about 4%
+
+TEXT (same across all three palettes)
+- Light: #1A2226, #56636A, #606D74
+- Dark: #EEF2F4, #A9B4BA, #8E9AA1
+
+UNCHANGED
+Fredoka and Nunito, overdue reds, care emphasis #DA3800, flame icon #C25921, mascot assets.
+
+NOT DESIGNED YET
+- Dark: surface, raised surface, tray row, tray card, icon disc, the two glass effects, progress track, border
+- Light: progress track, still-to-do track, group, weather chip, disc
+
+ACCESSIBILITY
+- All text passes AA on every sage surface; muted text at 4.55 or above
+- White label on #3F6650 button: 6.51:1
+- Dark tiles against the page: 1.31:1
+
+RELATION TO OTHER PALETTES
+- Warm Sand and blue-grey are alternatives built the same way, with the same text colours.
+- Sage does not use cream #F5F4EE or the mint wash; sage's own light screen is #F2F6F2.
+- Deep slate (#141518 and #1F2125) is the earlier locked dark mode; sage's dark mode is a separate green-tinted set.
