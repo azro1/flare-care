@@ -48,6 +48,7 @@ export function HeaderOverflowMenu({
   routeName,
   edgePadding = 12,
   compact = false,
+  iconColor,
 }: {
   navigation: { navigate: (name: string) => void };
   routeName: string;
@@ -55,6 +56,8 @@ export function HeaderOverflowMenu({
   edgePadding?: number;
   /** Sit flush beside a leading header control (e.g. ? next to ⋮). */
   compact?: boolean;
+  /** Trigger glyph. Defaults to the screen text colour. */
+  iconColor?: string;
 }) {
   const [open, setOpen] = useState(false);
   const c = useFlareColors();
@@ -82,7 +85,7 @@ export function HeaderOverflowMenu({
         style={compact ? styles.triggerCompact : styles.trigger}
         hitSlop={compact ? 10 : { top: 10, bottom: 10, left: 20, right: 6 }}
       >
-        <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.overflow} size={HEADER_CHROME_ICON_SIZE} color={c.text} />
+        <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.overflow} size={HEADER_CHROME_ICON_SIZE} color={iconColor ?? c.text} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <View style={styles.modalRoot}>

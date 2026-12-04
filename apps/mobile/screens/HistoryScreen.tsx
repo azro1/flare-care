@@ -6,7 +6,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { Card } from "../components/MidnightLagoonCard";
 import { SPACING } from "../designTokens";
 import { type } from "../theme/typography";
-import { TILE_CHIP } from "../lib/slateSage";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
@@ -42,6 +42,7 @@ const ROW_CHEVRON = 18;
 export function HistoryScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
+  const m3 = todayMaterial3(colors.isDark);
   const insets = useSafeAreaInsets();
   const [counts, setCounts] = useState<HistoryCounts>({ symptom: null, medication: null, wellbeing: null });
 
@@ -59,12 +60,6 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
       void load();
     }, [load]),
   );
-
-  const chip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
-
-  const cardFill = {
-    marginBottom: 0,
-  };
 
   const rows = [
     {
@@ -91,39 +86,42 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
   ];
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.screen }]}>
+    <View style={[styles.screen, { backgroundColor: m3.surface }]}>
       <ScrollView
-        style={styles.scroll}
+        style={[styles.scroll, { backgroundColor: m3.surface }]}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: bottomTabBarScrollInset(insets.bottom) },
         ]}
       >
-        <Card noPadding style={[styles.listCard, cardFill]}>
+        <Card noPadding style={[styles.listCard, { marginBottom: 0 }]}>
           {rows.map((row) => {
             const value = entryCountLabel(row.count);
-            const valueColor = row.count === 0 ? colors.textMuted : colors.textSecondary;
             return (
               <Pressable
                 key={row.id}
                 accessibilityRole="button"
                 accessibilityLabel={value ? `${row.label}, ${value}` : row.label}
                 onPress={() => navigation.navigate(row.route)}
-                style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+                style={({ pressed }) => [
+                  styles.row,
+                  { backgroundColor: m3.surfaceContainerHighest },
+                  pressed && { opacity: 0.7 },
+                ]}
               >
-                <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+                <View style={[styles.disc, { backgroundColor: m3.primary }]}>
                   <FlareLucideIcon
                     icon={row.icon}
                     size={TRACK_TILES.iconSize}
-                    color={chip.icon}
+                    color={m3.onPrimary}
                     strokeWidth={FLARE_LUCIDE_STROKE}
                   />
                 </View>
-                <Text style={[styles.rowName, type.row, { color: colors.text }]} numberOfLines={1}>
+                <Text style={[styles.rowName, type.row, { color: m3.onSurface }]} numberOfLines={1}>
                   {row.label}
                 </Text>
                 <Text
-                  style={[styles.rowCount, type.meta, { color: valueColor, fontVariant: ["tabular-nums"] }]}
+                  style={[styles.rowCount, type.meta, { color: m3.onSurfaceVariant, fontVariant: ["tabular-nums"] }]}
                   numberOfLines={1}
                 >
                   {value}
@@ -131,7 +129,7 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
                 <FlareLucideIcon
                   icon={FLARE_CHROME_LUCIDE.forward}
                   size={ROW_CHEVRON}
-                  color={colors.textMuted}
+                  color={m3.onSurfaceVariant}
                   strokeWidth={FLARE_LUCIDE_STROKE}
                 />
               </Pressable>
@@ -144,7 +142,7 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
           onPress={() => navigation.navigate("Activity")}
           style={styles.activityLink}
         >
-          <Text style={[type.button, { color: colors.accent }]}>Your activity</Text>
+          <Text style={[type.button, { color: m3.primary }]}>Your activity</Text>
         </Pressable>
       </ScrollView>
     </View>

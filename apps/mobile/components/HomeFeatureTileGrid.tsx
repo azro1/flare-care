@@ -11,7 +11,6 @@ import {
   HOME_TILE_GAP,
 } from "../lib/layoutConstants";
 import { cardSurfaceStyle } from "./MidnightLagoonCard";
-import { SLATE_SAGE } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
 export type HomeFeatureGridTile = {
@@ -47,7 +46,6 @@ export function HomeFeatureTileGrid({ tiles, pageWidth, onPressTile }: Props) {
           style={[
             styles.tile,
             cardSurfaceStyle(c),
-            c.isDark ? { backgroundColor: SLATE_SAGE.medsFillTop } : null,
             { width: tileW },
           ]}
         >

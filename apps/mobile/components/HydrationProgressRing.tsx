@@ -83,7 +83,7 @@ export function HydrationProgressRing({
           cx={RING_SIZE / 2}
           cy={RING_SIZE / 2}
           r={RADIUS}
-          stroke={c.cardBorder}
+          stroke={c.isDark ? c.cardBorder : c.onCta}
           strokeWidth={STROKE_WIDTH}
           fill="none"
         />

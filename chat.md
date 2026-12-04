@@ -50,3 +50,19 @@ Screen: `apps/mobile/screens/TodayScreen.tsx`. Signed-in home. `App.tsx` starts 
 **If that list is empty.** No active medicines: card “Nothing to do” (20 / 26), body “Due meds, supplies, and upcoming appointments show up here.”, button “Add a supply”. That opens supply setup when the kit list is missing or still needs setup, otherwise the supplies list. If they have medicines but nothing is due: pulse mark and “All caught up.” No button.
 
 **Left alone.** Avatar size, splash title, Care buttons, and the general button-size notes are not part of this screen. No new work was started on them.
+
+### Today Material 3 (not started as a second commit)
+
+Commit `0161f49` — `Checkpoint the profile and Care card washes, the account link cards, and the plain weight list so this stretch is saved.` Author azro1 \<azro1.development@gmail.com\>. Not pushed.
+
+Spec file: `docs/flarecare-today-material3-spec.md` (the only Today Material spec in docs). Today only. Type stays as the live Today screen. Page is flat M3 surface `#FFF8F5` / `#151311`. No sage, no header or footer wash, no timeline. Weather sits in a putty pill. The first still-to-do item is a primary card (day, name, time underneath, all on-primary, radius 24, pad 20, no shadow). Later items are quiet rows. Meds and Water share one bar (radius 20) with 36dp primary discs. `/goal` stays lighter than the count (`#585452` / `#B4AEAB`). On the Today tab only, the nav bar, pill, and labels use the same putty tokens. Track, Care, and Profile keep sage. Press r.
+
+### Putty theme on the rest of the app
+
+TodayScreen.tsx was not edited. Appointment highlight cards use primary brown. Other cards use the Meds and Water surface (`surfaceContainerHighest`). Pages are flat surface. Titles that were swapped are Fredoka. Body stays Nunito.
+
+**Care, first card** (`CareScreen.tsx`). Brown only when an appointment is showing. Fill `primary`, no shadow. Title Fredoka, date line Nunito, both `onPrimary`. Today/Tomorrow chip is `onPrimary` with `primary` text. Empty state stays the lighter card: Fredoka title `onSurface`, Nunito body `onSurfaceVariant`.
+
+**Care, second card.** Appointments, Reports, Supplies. Same lighter surface and shadow as the Meds and Water bar. Dark mode keeps the 1px top highlight. Row titles Fredoka `onSurface`. Sublines Nunito `onSurfaceVariant`. Icon discs `primary` / `onPrimary`. Layout and copy unchanged.
+
+**Shared.** `slateSage.ts` tokens are the Material 3 putty set. `cardSurfaceStyle` is the lighter card. Tab bar on every tab uses the Today nav colours. Track tiles drop the green wash; icons are primary; labels Fredoka. Profile row titles follow `onSurface`. Separators use the outline variant. Press r.

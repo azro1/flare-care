@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authenticate } from "../lib/biometricLock";
 import { FLARE_FONT_FAMILY, FULL_WIDTH_CTA_EDGE_PADDING } from "../lib/layoutConstants";
 import { AuroraBackground } from "./AuroraBackground";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
 /**
@@ -25,6 +25,7 @@ export function BiometricLockScreen({
   onSignOut: () => void;
 }) {
   const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const onUnlockRef = useRef(onUnlock);
@@ -72,11 +73,11 @@ export function BiometricLockScreen({
       >
       <AuroraBackground light={!c.isDark} />
       <View style={styles.center} collapsable={false}>
-        <View style={[styles.lockDisc, { backgroundColor: c.isDark ? SLATE_SAGE.iconDisc : c.card }]}>
-          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.lock} size={34} color={c.primary} />
+        <View style={[styles.lockDisc, { backgroundColor: chip.circle }]}>
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.lock} size={34} color={chip.icon} />
         </View>
         <Text style={[styles.title, { color: c.text }]}>App is locked</Text>
-        <Text style={[styles.subtitle, { color: c.textMuted }]}>Unlock to access your account.</Text>
+        <Text style={[styles.subtitle, { color: c.textSecondary }]}>Unlock to access your account.</Text>
       </View>
       <View style={styles.actions} collapsable={false}>
         <Pressable
@@ -89,21 +90,21 @@ export function BiometricLockScreen({
           <View
             style={[
               styles.fingerprintDisc,
-              { backgroundColor: c.isDark ? SLATE_SAGE.iconDisc : c.card, opacity: busy ? 0.6 : 1 },
+              { backgroundColor: chip.circle, opacity: busy ? 0.6 : 1 },
             ]}
           >
             <FlareLucideIcon
               icon={FLARE_CHROME_LUCIDE.fingerprint}
               size={34}
-              color={c.primary}
+              color={chip.icon}
             />
           </View>
-          <Text style={[styles.unlockLabel, { color: c.textMuted }]}>
+          <Text style={[styles.unlockLabel, { color: c.textSecondary }]}>
             {busy ? "Unlocking…" : `Tap to unlock with ${label}`}
           </Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={onSignOut} hitSlop={8} style={styles.signOut}>
-          <Text style={[styles.signOutText, { color: c.textMuted }]}>Sign out</Text>
+          <Text style={[styles.signOutText, { color: c.textSecondary }]}>Sign out</Text>
         </Pressable>
       </View>
     </View>

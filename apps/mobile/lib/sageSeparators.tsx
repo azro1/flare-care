@@ -1,10 +1,15 @@
 import React, { useState } from "react";
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { Image, StyleSheet, View, type ViewStyle } from "react-native";
 import { SPACING } from "../designTokens";
+import { useFlareColors } from "../theme";
 
-/** Sage #5C7D68. Light 60%, dark 30%. Hairline only — no fill. */
-export const SAGE_SEPARATOR_LIGHT = "rgba(92, 125, 104, 0.60)";
-export const SAGE_SEPARATOR_DARK = "rgba(92, 125, 104, 0.30)";
+/** 1080×1. Light line #A9998E, dark line #514840. */
+const HAIRLINE_LIGHT = require("../assets/hairline/hareline-light.png");
+const HAIRLINE_DARK = require("../assets/hairline/hareline-dark.png");
+
+/** Outline variant. Light #CCC5C2, dark #4A4644. Hairline only. */
+export const SAGE_SEPARATOR_LIGHT = "#CCC5C2";
+export const SAGE_SEPARATOR_DARK = "#4A4644";
 
 /** Same inset on both sides. Legal rows use 18 for the icon plus the 12 gap. */
 export const SAGE_SEPARATOR_INSET = 18 + SPACING.md;
@@ -20,12 +25,15 @@ export const sageDivider: ViewStyle = {
   right: 0,
   top: 0,
   bottom: 0,
+  overflow: "hidden",
 };
 
 export const sageCardSeparator = sageDivider;
 export const sagePageSeparator = sageDivider;
 
-export function SageDivider({ color }: { color: string }) {
+/** Drawn from the hairline assets. Length is `SAGE_SEPARATOR_INSET` in from each side. */
+export function SageDivider(_props: { color?: string }) {
+  const { isDark } = useFlareColors();
   const [width, setWidth] = useState(0);
   const lineWidth = width > SAGE_SEPARATOR_INSET * 2 ? width - SAGE_SEPARATOR_INSET * 2 : 0;
   const left = (width - lineWidth) / 2;
@@ -41,15 +49,17 @@ export function SageDivider({ color }: { color: string }) {
       }}
     >
       {lineWidth > 0 ? (
-        <View
+        <Image
+          source={isDark ? HAIRLINE_DARK : HAIRLINE_LIGHT}
+          resizeMode="stretch"
+          accessibilityElementsHidden
+          importantForAccessibility="no"
           style={{
             position: "absolute",
             left,
             width: lineWidth,
             height: StyleSheet.hairlineWidth,
-            top: "50%",
-            marginTop: -StyleSheet.hairlineWidth / 2,
-            backgroundColor: color,
+            top: 0,
           }}
         />
       ) : null}

@@ -4,7 +4,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { useFlareColors } from "../theme";
-import { SLATE_SAGE, SLATE_SAGE_ACCENT_TEXT_LIGHT, SLATE_SAGE_ON_CHIP } from "../lib/slateSage";
+import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
 import { AuroraBackground } from "../components/AuroraBackground";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
@@ -64,6 +64,7 @@ function localDayRange(ymd: string): { start: string; end: string } {
 export function TrackScreen({ user }: TrackScreenProps) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
+  const m3 = todayMaterial3(colors.isDark);
   const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [logged, setLogged] = useState<TrackLogged>(() => loggedFromSnapshot(user.id));
@@ -163,19 +164,35 @@ export function TrackScreen({ user }: TrackScreenProps) {
                 onPress={tile.onPress}
                 style={[
                   styles.tile,
-                  cardSurfaceStyle(colors),
-                  colors.isDark ? { backgroundColor: SLATE_SAGE.medsFillTop } : null,
-                  { width: tileWidth },
+                  cardSurfaceStyle(colors, { padding: null }),
+                  {
+                    width: tileWidth,
+                    height: TRACK_TILES.height,
+                    paddingVertical: TRACK_TILES.discInset,
+                    paddingHorizontal: SPACING.lg,
+                    borderRadius: TODAY_M3_LAYOUT.metricsRadius,
+                    backgroundColor: m3.surfaceContainerHighest,
+                    gap: SPACING.sm,
+                    ...m3.metricsShadow,
+                  },
                 ]}
               >
-                <FlareLucideIcon
-                  icon={tile.icon}
-                  size={TRACK_TILES.iconSize}
-                  color={colors.isDark ? SLATE_SAGE_ON_CHIP : SLATE_SAGE_ACCENT_TEXT_LIGHT}
-                  strokeWidth={FLARE_LUCIDE_STROKE}
-                />
+                {m3.metricsTopHighlight ? (
+                  <View
+                    pointerEvents="none"
+                    style={[styles.highlight, { backgroundColor: m3.metricsTopHighlight }]}
+                  />
+                ) : null}
+                <View style={[styles.disc, { backgroundColor: m3.primary }]}>
+                  <FlareLucideIcon
+                    icon={tile.icon}
+                    size={TRACK_TILES.iconSize}
+                    color={m3.onPrimary}
+                    strokeWidth={FLARE_LUCIDE_STROKE}
+                  />
+                </View>
                 <View style={styles.labelRow}>
-                  <Text numberOfLines={1} style={[styles.tileLabel, { color: colors.text }]}>
+                  <Text numberOfLines={1} style={[styles.tileLabel, { color: m3.onSurface }]}>
                     {tile.label}
                   </Text>
                 </View>
@@ -268,7 +285,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-start",
-    gap: SPACING.sm,
+    overflow: "hidden",
+  },
+  highlight: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+  },
+  disc: {
+    width: TODAY_M3_LAYOUT.disc,
+    height: TODAY_M3_LAYOUT.disc,
+    borderRadius: TODAY_M3_LAYOUT.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   labelRow: {
     flexDirection: "row",
@@ -279,7 +310,7 @@ const styles = StyleSheet.create({
   tileLabel: {
     flexGrow: 0,
     flexShrink: 1,
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontFamily: TYPOGRAPHY.fontFamily.medium,
     fontSize: TYPOGRAPHY.fontSize.cardTitle,
     lineHeight: type.row.lineHeight,
   },
