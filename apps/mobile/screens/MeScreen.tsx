@@ -3,7 +3,7 @@ import { Pressable, View, Text, StyleSheet } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation } from "@react-navigation/native";
-import { CARE_EMPHASIS, TILE_CHIP } from "../lib/slateSage";
+import { TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { bottomTabBarScrollInset, FLARE_FONT_SIZE } from "../lib/layoutConstants";
@@ -35,7 +35,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
   const carePill = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const avatarFill = carePill.circle;
   const avatarLetter = colors.isDark ? carePill.icon : colors.onCta;
-  const rowTitle = colors.isDark ? CARE_EMPHASIS.title : colors.text;
+  const rowTitle = colors.text;
   const rowDisc = {
     plain: true as const,
     showChevron: true as const,
@@ -200,10 +200,11 @@ const styles = StyleSheet.create({
   },
   accountCardBody: {
     paddingVertical: SPACING.xxs,
-    paddingHorizontal: 18,
+    paddingLeft: SPACING.lg,
+    paddingRight: 18,
   },
   accountRow: {
-    paddingVertical: SPACING.lg,
+    paddingVertical: SPACING.card,
     paddingHorizontal: 0,
     marginVertical: 0,
     // Chevron glyph sits inside its 16 box, so the row reaches 4 further right and the glyph lines up with the title.

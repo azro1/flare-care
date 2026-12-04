@@ -8,7 +8,7 @@ import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, Text, View
 import Svg, { Rect } from "react-native-svg";
 import { SPACING } from "../designTokens";
 import { formatUkDateShort } from "../lib/formatUkDate";
-import { SLATE_SAGE_LIGHT, SLATE_SAGE_STRIPE, SLATE_SAGE_STRIPE_LIGHT, SLATE_SAGE_WEATHER } from "../lib/slateSage";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { type } from "../theme/typography";
 import {
   CARD_INNER_PADDING,
@@ -151,18 +151,19 @@ function trendsBarGap(dayCount: number): number {
 
 export function ActivityLogLegend({ summary }: { summary: ActivityLogSummary }) {
   const c = useFlareColors();
+  const m3 = todayMaterial3(c.isDark);
   return (
-    <View style={styles.legend}>
+    <View style={[styles.legend, { backgroundColor: m3.surfaceContainerHighest }]}>
       <View style={styles.todayKey}>
-        <View style={[styles.todaySwatch, { backgroundColor: c.progressFill }]} />
-        <Text style={[type.caption, { color: c.text }]}>Today</Text>
+        <View style={[styles.todaySwatch, { backgroundColor: m3.primary }]} />
+        <Text style={[type.caption, { color: m3.onSurface }]}>Today</Text>
       </View>
       {summary.types.map((id) => {
         const count = summary.counts[id] ?? 0;
         return (
           <View key={id} style={styles.legendItem}>
-            <Text style={[styles.legendCount, styles.tabular, { color: c.text }]}>{count}</Text>
-            <Text style={[type.caption, { color: c.textSecondary }]}>{trendsFilterLabel(id)}</Text>
+            <Text style={[styles.legendCount, styles.tabular, { color: m3.onSurface }]}>{count}</Text>
+            <Text style={[type.caption, { color: m3.onSurfaceVariant }]}>{trendsFilterLabel(id)}</Text>
           </View>
         );
       })}
@@ -288,22 +289,20 @@ export function TrendsLoggingGraph({
       : total === 1
         ? `entry · ${periodLabel.toLowerCase()}`
         : `entries · ${periodLabel.toLowerCase()}`;
-  const raised = c.isDark ? SLATE_SAGE_WEATHER : SLATE_SAGE_LIGHT.weatherChip;
-  const stripe = c.isDark ? SLATE_SAGE_STRIPE : SLATE_SAGE_STRIPE_LIGHT;
-  const todayYmd = localTodayYmd();
+  const m3 = todayMaterial3(c.isDark);
 
   return (
     <>
-      <View style={history ? styles.historyRoot : styles.root}>
+      <View style={history ? [styles.historyRoot, { backgroundColor: m3.surfaceContainerHighest }] : styles.root}>
         <View style={history ? styles.historyHero : styles.hero}>
           {loading && points.length === 0 ? (
-            <ActivityIndicator color={c.primary} style={styles.heroSpinner} />
+            <ActivityIndicator color={history ? m3.primary : c.primary} style={styles.heroSpinner} />
           ) : error ? (
-            <Text style={[styles.heroError, { color: c.textSecondary }]}>{error}</Text>
+            <Text style={[styles.heroError, { color: history ? m3.onSurfaceVariant : c.textSecondary }]}>{error}</Text>
           ) : history ? (
             <>
-              <Text style={[type.statNumber, styles.tabular, { color: c.text }]}>{total}</Text>
-              <Text style={[type.caption, styles.historyCaption, { color: c.textSecondary }]}>{caption}</Text>
+              <Text style={[type.statNumber, styles.tabular, { color: m3.onSurface }]}>{total}</Text>
+              <Text style={[type.caption, styles.historyCaption, { color: m3.onSurfaceVariant }]}>{caption}</Text>
             </>
           ) : (
             <>
@@ -321,19 +320,19 @@ export function TrendsLoggingGraph({
               onPress={() => setFilterPickerOpen(true)}
               style={({ pressed }) => [
                 styles.historyFilterRow,
-                { backgroundColor: raised },
+                { backgroundColor: m3.surface },
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[type.meta, { color: c.text }]}>Show</Text>
+              <Text style={[type.meta, { color: m3.onSurface }]}>Show</Text>
               <View style={styles.historyFilterValue}>
-                <Text style={[type.meta, { color: c.textSecondary }]} numberOfLines={1}>
+                <Text style={[type.meta, { color: m3.onSurfaceVariant }]} numberOfLines={1}>
                   {filterLabel}
                 </Text>
                 <FlareLucideIcon
                   icon={FLARE_CHROME_LUCIDE.down}
                   size={HISTORY_FILTER_CHEVRON}
-                  color={c.textMuted}
+                  color={m3.onSurfaceVariant}
                   strokeWidth={FLARE_LUCIDE_STROKE}
                 />
               </View>
@@ -344,19 +343,19 @@ export function TrendsLoggingGraph({
               onPress={() => setPeriodPickerOpen(true)}
               style={({ pressed }) => [
                 styles.historyFilterRow,
-                { backgroundColor: raised },
+                { backgroundColor: m3.surface },
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[type.meta, { color: c.text }]}>Period</Text>
+              <Text style={[type.meta, { color: m3.onSurface }]}>Period</Text>
               <View style={styles.historyFilterValue}>
-                <Text style={[type.meta, { color: c.textSecondary }]} numberOfLines={1}>
+                <Text style={[type.meta, { color: m3.onSurfaceVariant }]} numberOfLines={1}>
                   {periodLabel}
                 </Text>
                 <FlareLucideIcon
                   icon={FLARE_CHROME_LUCIDE.down}
                   size={HISTORY_FILTER_CHEVRON}
-                  color={c.textMuted}
+                  color={m3.onSurfaceVariant}
                   strokeWidth={FLARE_LUCIDE_STROKE}
                 />
               </View>
@@ -397,17 +396,17 @@ export function TrendsLoggingGraph({
         )}
 
         <View style={history ? styles.historyChartBlock : styles.chartBlock}>
-          <Text style={history ? [type.row, { color: c.text }] : [styles.chartTitle, { color: c.textMuted }]}>
+          <Text style={history ? [type.row, { color: m3.onSurface }] : [styles.chartTitle, { color: c.textMuted }]}>
             Entries per day
           </Text>
           {history ? (
             loading && points.length === 0 ? (
-              <View style={styles.historyPlot}>
-                <ActivityIndicator color={c.primary} />
+              <View style={[styles.historyPlot, { backgroundColor: m3.outlineVariant }]}>
+                <ActivityIndicator color={m3.primary} />
               </View>
             ) : empty ? (
-              <View style={styles.historyPlot}>
-                <Text style={[styles.emptyChartCopy, { color: c.textMuted }]}>
+              <View style={[styles.historyPlot, { backgroundColor: m3.outlineVariant }]}>
+                <Text style={[styles.emptyChartCopy, { color: m3.onSurfaceVariant }]}>
                   Log something and your days will show up here.
                 </Text>
               </View>
@@ -416,7 +415,7 @@ export function TrendsLoggingGraph({
                 <View style={styles.historyColumns} onLayout={onChartLayout}>
                   <View
                     pointerEvents="none"
-                    style={[styles.historyWell, { backgroundColor: c.progressTrack }]}
+                    style={[styles.historyWell, { backgroundColor: m3.outlineVariant }]}
                   />
                   {chartW > 0 ? (
                     <Svg width={chartW} height={HISTORY_CHART_HEIGHT}>
@@ -428,15 +427,15 @@ export function TrendsLoggingGraph({
                           width={bar.width}
                           height={bar.height}
                           rx={bar.rx}
-                          fill={bar.empty ? c.textMuted : bar.date === todayYmd ? c.progressFill : stripe}
+                          fill={bar.empty ? m3.surface : m3.primary}
                         />
                       ))}
                     </Svg>
                   ) : null}
                 </View>
                 <View style={styles.historyAxis}>
-                  <Text style={[type.caption, styles.historyAxisLabel, { color: c.textSecondary }]}>{startLabel}</Text>
-                  <Text style={[type.caption, styles.historyAxisLabel, { color: c.textSecondary }]}>{endLabel}</Text>
+                  <Text style={[type.caption, styles.historyAxisLabel, { color: m3.onSurfaceVariant }]}>{startLabel}</Text>
+                  <Text style={[type.caption, styles.historyAxisLabel, { color: m3.onSurfaceVariant }]}>{endLabel}</Text>
                 </View>
               </View>
             )

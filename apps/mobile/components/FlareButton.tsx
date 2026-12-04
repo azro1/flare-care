@@ -122,8 +122,11 @@ export function PrimaryButton({
             ? { backgroundColor: c.destructiveFill, opacity: inactive ? 0.5 : 1 }
             : dialog
               ? {
-                  backgroundColor:
-                    matchPagePrimary && c.isDark ? SLATE_SAGE.accent : TILE_CHIP.dark.circle,
+                  backgroundColor: c.isDark
+                    ? matchPagePrimary
+                      ? SLATE_SAGE.accent
+                      : TILE_CHIP.dark.circle
+                    : TILE_CHIP.light.circle,
                   opacity: inactive ? 0.5 : 1,
                 }
               : destructive
@@ -143,7 +146,13 @@ export function PrimaryButton({
               onPrimary
                 ? { color: inactive ? c.primaryHover : c.primary }
                 : dialog && !danger
-                  ? { color: matchPagePrimary && c.isDark ? SLATE_SAGE.onAccent : TILE_CHIP.dark.icon }
+                  ? {
+                      color: c.isDark
+                        ? matchPagePrimary
+                          ? SLATE_SAGE.onAccent
+                          : TILE_CHIP.dark.icon
+                        : TILE_CHIP.light.icon,
+                    }
                   : { color: inactive ? c.primaryHover : labelOnFill },
             ]}
           >

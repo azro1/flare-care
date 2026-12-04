@@ -12,14 +12,17 @@ import { Card } from "./MidnightLagoonCard";
 import { TrayRow } from "./MidnightLagoonTray";
 import { FlareLucideIcon } from "../lib/flareLucideIcons";
 import { formatLogWhenLine } from "../lib/logDisplay";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { useFlareColors } from "../theme";
 
 export type MidnightLagoonLogListItem = {
   id: string;
   label: string;
-  /** ISO timestamp, shown as the row's right-hand value. */
+  /** ISO timestamp, shown as the row's right-hand value when `value` is not set. */
   whenIso?: string | null;
+  /** Right-hand value. Symptom rows pass the time here and the date as `label`. */
+  value?: string;
 };
 
 type Props = {
@@ -29,6 +32,8 @@ type Props = {
   loading: boolean;
   loadingMore: boolean;
   icon: LucideIcon;
+  /** 36dp primary circle behind the row icon. Symptom logs use this as the row identifier. */
+  iconDisc?: boolean;
   emptyText: string;
   onPressItem: (id: string) => void;
   onLoadMore: () => void;
@@ -45,6 +50,7 @@ export function MidnightLagoonLogList({
   loading,
   loadingMore,
   icon,
+  iconDisc = false,
   emptyText,
   onPressItem,
   onLoadMore,
@@ -54,6 +60,7 @@ export function MidnightLagoonLogList({
   onToggleSelect,
 }: Props) {
   const colors = useFlareColors();
+  const m3 = todayMaterial3(colors.isDark);
   const insets = useSafeAreaInsets();
   const visible = items.slice(0, visibleCount);
   const showLoading = loading && items.length === 0;
@@ -84,8 +91,11 @@ export function MidnightLagoonLogList({
                 <TrayRow
                   key={item.id}
                   icon={icon}
+                  iconDisc={iconDisc}
+                  iconDiscFill={iconDisc ? m3.primary : undefined}
+                  iconDiscIcon={iconDisc ? m3.onPrimary : undefined}
                   label={item.label}
-                  value={formatLogWhenLine(item.whenIso)}
+                  value={item.value ?? formatLogWhenLine(item.whenIso)}
                   showChevron
                   selectionMode={selectionMode}
                   selected={!!selectedIds?.has(item.id)}

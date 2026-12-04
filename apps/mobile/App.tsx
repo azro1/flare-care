@@ -50,7 +50,8 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "./lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT } from "./lib/slateSage";
+import { todayMaterial3 } from "./lib/todayMaterial3";
 import { ScrollView } from "./lib/scrollViews";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -97,8 +98,8 @@ import { FlareThemeProvider, useFlareColors, useFlareTheme } from "./theme";
 import { DIMENSIONS, OPACITY, RADIUS, SPACING, TYPOGRAPHY, smallTextTracking } from "./designTokens";
 import { SageDivider, sageSeparatorColor } from "./lib/sageSeparators";
 import { type as textRoles } from "./theme/typography";
-import { formatUkDate, formatUkGreetingDate } from "./lib/formatUkDate";
-import { todayYmd } from "./lib/bowelMovementShared";
+import { formatUkDate, formatUkDateShort, formatUkGreetingDate } from "./lib/formatUkDate";
+import { formatUkTimeFromOccurred, todayYmd } from "./lib/bowelMovementShared";
 import { handleListExpansionNavigationRouteChange } from "./lib/listExpansionNavigation";
 import { prefetchHubListCaches } from "./lib/prefetchHubListCaches";
 import { ListSelectionChromeProvider, useListSelectionChrome } from "./lib/listSelectionChrome";
@@ -166,6 +167,7 @@ import {
   FULL_WIDTH_CTA_EDGE_PADDING,
   LANDING_CTA_SIDE_PAD,
   NAV_ROW_CHEVRON_SIZE,
+  TRACK_TILES,
   HEADER_CHROME_ICON_SIZE,
   CONFIRM_MODAL_STACK_GAP,
   CONFIRM_MODAL_ACTIONS_GAP,
@@ -331,13 +333,20 @@ try {
   // Expo Go on Android SDK53+ does not support remote push API.
 }
 
-/** Pulse mark. The file is the wave itself. */
-const OFF_LANDING_LOGO = require("./assets/putty logo/pulse.png");
+/** Cocoa Pulse on light pages. Sand Pulse on dark pages. Same 436×237 frame as the old mark. */
+const COCOA_PULSE = require("./assets/putty logo/coco-pulse.png");
+const SAND_PULSE = require("./assets/putty logo/sand-pulse.png");
+function pulseLogo(isDark: boolean) {
+  return isDark ? SAND_PULSE : COCOA_PULSE;
+}
 /**
  * Decode the mark before any screen paints it. expo-image loads the bitmap after the first
  * frame, so the wordmark was showing and the logo popped in a moment later.
  */
-const pulseLogoLoaded = ExpoImage.loadAsync(OFF_LANDING_LOGO).then(
+const pulseLogoLoaded = Promise.all([
+  ExpoImage.loadAsync(COCOA_PULSE),
+  ExpoImage.loadAsync(SAND_PULSE),
+]).then(
   () => undefined,
   () => undefined,
 );
@@ -362,11 +371,12 @@ const OFF_LANDING = {
 } as const;
 
 function BrandMascot({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { isDark } = useFlareColors();
   return (
     <View style={[styles.offLogoSlot, style]}>
       <ExpoImage
         pointerEvents="none"
-        source={OFF_LANDING_LOGO}
+        source={pulseLogo(isDark)}
         accessibilityElementsHidden
         importantForAccessibility="no"
         contentFit="fill"
@@ -541,21 +551,6 @@ function SplashScreen({ showBrand = true, nameSize = 36 }: { showBrand?: boolean
     <View style={[styles.splashScreen, { backgroundColor: c.screenSolid }]}>
       <FlareBrandLockup markColor={c.primary} nameColor={c.text} nameWeight="extrabold" nameSize={nameSize} />
     </View>
-  );
-}
-
-const PUTTY_CHECK = require("./assets/putty logo/putty-check-circle-transparent.png");
-const PUTTY_CHECK_SIZE = 110;
-
-function PuttyCheckMark() {
-  return (
-    <ExpoImage
-      source={PUTTY_CHECK}
-      contentFit="contain"
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-      style={{ width: PUTTY_CHECK_SIZE, height: PUTTY_CHECK_SIZE }}
-    />
   );
 }
 
@@ -757,7 +752,7 @@ function NewVisitorLanding({
       <View style={styles.offBrand}>
         <View style={styles.offLogoSlot}>
           <ExpoImage
-            source={OFF_LANDING_LOGO}
+            source={pulseLogo(colors.isDark)}
             accessibilityElementsHidden
             importantForAccessibility="no"
             contentFit="fill"
@@ -1925,13 +1920,11 @@ function SymptomHistoryScreen({ user }: { user: SessionUser }) {
       void refresh();
     }, [refresh, syncExpandedFromCache]),
   );
-  const symptomLogItems = rows.map((row) =>
-    buildTimestampLogRowItem({
-      id: String(row.id),
-      title: "Symptom Log",
-      whenIso: row.created_at,
-    }),
-  );
+  const symptomLogItems = rows.map((row) => ({
+    id: String(row.id),
+    label: formatUkDateShort(row.created_at),
+    value: formatUkTimeFromOccurred(row.created_at),
+  }));
 
   const handleBulkDeleteConfirm = useCallback(() => {
     void runBulkDelete(async (ids) => {
@@ -1949,7 +1942,8 @@ function SymptomHistoryScreen({ user }: { user: SessionUser }) {
   return (
     <>
       <MidnightLagoonLogList
-        items={symptomLogItems.map((item) => ({ id: item.id, label: item.title, whenIso: item.whenIso }))}
+        items={symptomLogItems}
+        iconDisc
         visibleCount={visibleCount}
         hasMore={hasMore}
         loading={loading}
@@ -2935,7 +2929,7 @@ function HelpSectionDropdown({
         accessibilityState={{ expanded }}
         accessibilityLabel={title}
         onPress={onToggle}
-        style={styles.helpSectionToggle}
+        style={[styles.helpSectionToggle, expanded && styles.helpSectionToggleExpanded]}
       >
         <Text style={[styles.helpSectionToggleTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
           {title}
@@ -3703,7 +3697,6 @@ function AccountPersonalDetailsScreen({
       >
         <Card>
           <View style={[styles.personalFields, styles.personalDetailsStack]}>
-          <SageDivider color={sageSeparatorColor(c.isDark)} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Edit full name"
@@ -3730,6 +3723,9 @@ function AccountPersonalDetailsScreen({
               </Text>
             </View>
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.textSecondary} />
+            <View pointerEvents="none" style={styles.personalNameDivider}>
+              <SageDivider color={sageSeparatorColor(c.isDark)} />
+            </View>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -4028,7 +4024,6 @@ function AccountSecurityScreen({
         <ConfirmModal
           visible={deleteAccountConfirmOpen}
           title="Delete account"
-          icon={<PuttyCheckMark />}
           message={
             <>
               <Text
@@ -4068,6 +4063,7 @@ function AccountSecurityScreen({
 function AccountLegalScreen() {
   const navigation = useNavigation<any>();
   const c = useFlareColors();
+  const m3 = todayMaterial3(c.isDark);
   const bottomScrollInset = useBottomTabScrollInset();
 
   return (
@@ -4078,14 +4074,15 @@ function AccountLegalScreen() {
       >
         <Card style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg }}>
           <View style={styles.legalLinks}>
-            <SageDivider color={sageSeparatorColor(c.isDark)} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Privacy Policy"
               onPress={() => navigation.navigate("LegalDocument", { document: "privacy" })}
               style={styles.personalFieldRow}
             >
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.shield} size={18} color={c.primary} />
+              <View style={[styles.legalIconDisc, { backgroundColor: m3.primary }]}>
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.shield} size={TRACK_TILES.iconSize} color={m3.onPrimary} />
+              </View>
               <Text
                 style={[
                   styles.settingCardTitle,
@@ -4095,6 +4092,9 @@ function AccountLegalScreen() {
                 Privacy Policy
               </Text>
               <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+              <View pointerEvents="none" style={styles.personalNameDivider}>
+                <SageDivider color={sageSeparatorColor(c.isDark)} />
+              </View>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -4102,7 +4102,9 @@ function AccountLegalScreen() {
               onPress={() => navigation.navigate("LegalDocument", { document: "terms" })}
               style={styles.personalFieldRow}
             >
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.card} size={18} color={c.primary} />
+              <View style={[styles.legalIconDisc, { backgroundColor: m3.primary }]}>
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.card} size={TRACK_TILES.iconSize} color={m3.onPrimary} />
+              </View>
               <Text
                 style={[
                   styles.settingCardTitle,
@@ -4450,7 +4452,6 @@ function AccountScreen({
         <ConfirmModal
           visible={deleteAccountConfirmOpen}
           title="Delete account"
-          icon={<PuttyCheckMark />}
           message={
             <>
               <Text
@@ -4544,19 +4545,20 @@ function MainBottomTabBar({
   const insets = useSafeAreaInsets();
   const { chrome } = useListSelectionChrome();
   const selectionChrome = chrome?.routeName === routeName ? chrome : null;
+  const m3 = todayMaterial3(c.isDark);
 
   const tabIcon = (icon: typeof FLARE_TAB_LUCIDE.today, active: boolean) => (
     <View
       style={[
         styles.bottomTabIconSlot,
         active ? styles.bottomTabActiveIcon : null,
-        active ? { backgroundColor: c.progressFill } : null,
+        active ? { backgroundColor: m3.primary } : null,
       ]}
     >
       <FlareLucideIcon
         icon={icon}
         size={TAB_BAR.iconSize}
-        color={active ? (c.isDark ? TILE_CHIP.dark.icon : TILE_CHIP.light.icon) : colors.navInactive}
+        color={active ? m3.onPrimary : m3.onSurfaceVariant}
       />
     </View>
   );
@@ -4601,7 +4603,7 @@ function MainBottomTabBar({
           routeName === "Activity" ||
           routeName === "Wellbeing")) ||
       (target === "Me" && routeName === "Account");
-    const tone = active ? colors.navActive : colors.navInactive;
+    const tone = active ? m3.onSurface : m3.onSurfaceVariant;
     return (
       <Pressable
         key={target}
@@ -4676,16 +4678,16 @@ function MainBottomTabBar({
         style={[
           styles.bottomTabBarWrap,
           {
-            backgroundColor: c.isDark ? SLATE_SAGE.trayRow : c.card,
+            backgroundColor: m3.surfaceContainerHighest,
             borderColor: c.cardBorder,
             height: TAB_BAR.height,
             borderRadius: TAB_BAR.borderRadius,
             borderWidth: TAB_BAR.borderWidth,
-            shadowColor: c.navShadow.shadowColor,
-            shadowOpacity: c.navShadow.shadowOpacity,
-            shadowRadius: c.navShadow.shadowRadius,
-            shadowOffset: c.navShadow.shadowOffset,
-            elevation: c.navShadow.elevation,
+            shadowColor: m3.navShadow.shadowColor,
+            shadowOpacity: m3.navShadow.shadowOpacity,
+            shadowRadius: m3.navShadow.shadowRadius,
+            shadowOffset: m3.navShadow.shadowOffset,
+            elevation: m3.navShadow.elevation,
             paddingTop: TAB_BAR.padTop,
             paddingHorizontal: TAB_BAR.padHorizontal,
             paddingBottom: TAB_BAR.padBottom,
@@ -6229,11 +6231,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  helpSectionToggleExpanded: { paddingBottom: 12 },
+  helpSectionToggleExpanded: { paddingBottom: SPACING.md },
   helpSectionToggleTitle: {
     flex: 1,
-    fontSize: FLARE_FONT_SIZE.body,
-    lineHeight: FLARE_LINE_HEIGHT.body,
+    fontSize: FLARE_FONT_SIZE.navTitle,
+    lineHeight: FLARE_LINE_HEIGHT.navTitle,
     fontFamily: FLARE_FONT_FAMILY.medium,
   },
   helpSectionToggleMark: {
@@ -6669,8 +6671,22 @@ const styles = StyleSheet.create({
   personalDetailsStack: {
     gap: SPACING.card,
   },
+  personalNameDivider: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    bottom: -(SPACING.card - StyleSheet.hairlineWidth) / 2,
+  },
   legalLinks: {
     gap: SPACING.card,
+  },
+  legalIconDisc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   personalFieldRow: {
     flexDirection: "row",

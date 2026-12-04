@@ -11,12 +11,14 @@ import {
 } from "../components/TrendsLoggingGraph";
 import { SPACING } from "../designTokens";
 import { bottomTabBarScrollInset } from "../lib/layoutConstants";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
 
 export function ActivityScreen({ user }: { user: SessionUser }) {
   const colors = useFlareColors();
+  const m3 = todayMaterial3(colors.isDark);
   const insets = useSafeAreaInsets();
   const [focused, setFocused] = useState(true);
   const [summary, setSummary] = useState<ActivityLogSummary | null>(null);
@@ -29,9 +31,9 @@ export function ActivityScreen({ user }: { user: SessionUser }) {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.screen }]}>
+    <View style={[styles.screen, { backgroundColor: m3.surface }]}>
       <ScrollView
-        style={[styles.scroll, { marginBottom: bottomTabBarScrollInset(insets.bottom) }]}
+        style={[styles.scroll, { marginBottom: bottomTabBarScrollInset(insets.bottom), backgroundColor: m3.surface }]}
         contentContainerStyle={styles.scrollContent}
       >
         <Card>

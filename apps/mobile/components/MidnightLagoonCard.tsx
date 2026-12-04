@@ -1,6 +1,6 @@
 ﻿import React from "react";
 import { View, ViewStyle, StyleSheet } from "react-native";
-import { SLATE_SAGE } from "../lib/slateSage";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors, type FlareColors } from "../theme";
 import { SPACING, RADIUS } from "../designTokens";
 
@@ -18,21 +18,20 @@ type CardSurfaceOptions = {
 };
 
 /**
- * Settings card chrome. One place for fill, radius, border, shadow, and padding.
- * Dark fill is the tray row. Light fill is the white card.
+ * Shared card chrome. Fill is the Today Meds and Water surface.
+ * No shadow: elevation plus overflow hidden paints a black frame on Android.
  */
 export function cardSurfaceStyle(colors: FlareColors, options?: CardSurfaceOptions): ViewStyle {
+  const m3 = todayMaterial3(colors.isDark);
   const padding = options?.padding === null ? undefined : (options?.padding ?? SPACING.lg);
   return {
-    backgroundColor: colors.isDark ? SLATE_SAGE.trayRow : colors.card,
+    backgroundColor: m3.surfaceContainerHighest,
     borderWidth: 0,
     borderRadius: RADIUS.card,
     ...(padding === undefined ? null : { padding }),
-    shadowColor: colors.cardShadow.shadowColor,
-    shadowOpacity: colors.isDark ? 0.2 : colors.cardShadow.shadowOpacity,
-    shadowRadius: colors.cardShadow.shadowRadius,
-    shadowOffset: colors.cardShadow.shadowOffset,
-    elevation: colors.cardShadow.elevation,
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
     overflow: "hidden",
   };
 }

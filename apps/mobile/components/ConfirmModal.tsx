@@ -71,7 +71,7 @@ export function ConfirmModal({
   matchPagePrimary?: boolean;
   confirmDanger?: boolean;
   notice?: boolean;
-  /** Optional mark above the title. Delete account passes the putty check. */
+  /** Optional mark above the title. */
   icon?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;

@@ -9,9 +9,13 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/putty logo/pulse.png",
+      "image": "./assets/putty logo/coco-pulse.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#FFF8F5",
+      "dark": {
+        "image": "./assets/putty logo/sand-pulse.png",
+        "backgroundColor": "#151311"
+      }
     },
     "ios": {
       "supportsTablet": true,

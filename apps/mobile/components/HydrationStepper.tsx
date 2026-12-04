@@ -108,9 +108,11 @@ export function HydrationStepper({
             symbol="−"
             disabled={!canDecrement}
             color={c.text}
-            mutedColor={c.textMuted}
-            backgroundColor={c.secondaryBtnBg}
-            borderColor={c.secondaryBtnBorder}
+            mutedColor={c.text}
+            backgroundColor={c.isDark ? c.secondaryBtnBg : c.onCta}
+            borderColor={c.isDark ? c.secondaryBtnBorder : c.onCta}
+            filled={!c.isDark}
+            dimDisabled={c.isDark}
             onPressIn={() => startHold(-1)}
             onPressOut={clearHold}
           />
@@ -142,6 +144,7 @@ function StepperButton({
   backgroundColor,
   borderColor,
   filled,
+  dimDisabled = true,
   onPressIn,
   onPressOut,
 }: {
@@ -153,6 +156,8 @@ function StepperButton({
   backgroundColor: string;
   borderColor: string;
   filled?: boolean;
+  /** Light minus stays solid white, same ink as the cup count. */
+  dimDisabled?: boolean;
   onPressIn: () => void;
   onPressOut: () => void;
 }) {
@@ -174,7 +179,7 @@ function StepperButton({
           backgroundColor,
           borderColor,
           borderWidth: filled ? 0 : 1,
-          opacity: disabled ? 0.45 : pressed ? 0.88 : 1,
+          opacity: disabled && dimDisabled ? 0.45 : pressed ? 0.88 : 1,
         },
       ]}
     >

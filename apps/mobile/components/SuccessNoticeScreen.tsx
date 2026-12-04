@@ -18,8 +18,10 @@ import {
 import { useFlareColors } from "../theme";
 import { type } from "../theme/typography";
 
-const PUTTY_CHECK = require("../assets/putty logo/putty-check-circle-transparent.png");
-const SUCCESS_MARK_SIZE = 110;
+const COCOA_PUTTY_CHECK = require("../assets/putty logo/coco-putty-check-circle-transparent.png");
+const SAND_PUTTY_CHECK = require("../assets/putty logo/sand-putty-check-circle-transparent.png");
+/** Square check. coco and sand files are 399×399. */
+const SUCCESS_MARK_SIZE = 80;
 
 /** Stable on first frame — avoids SafeAreaView inset updates that shift centered content. */
 const FULL_SCREEN_SAFE_INSETS = {
@@ -134,7 +136,7 @@ export function SuccessNoticeScreen({
   const card = (
     <View style={fullScreen ? styles.entryCard : styles.card}>
       <ExpoImage
-        source={PUTTY_CHECK}
+        source={c.isDark ? SAND_PUTTY_CHECK : COCOA_PUTTY_CHECK}
         contentFit="contain"
         accessibilityElementsHidden
         importantForAccessibility="no"

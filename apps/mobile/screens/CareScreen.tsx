@@ -3,7 +3,8 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { CARE_EMPHASIS, PAGE_EDGE_WASH, TILE_CHIP } from "../lib/slateSage";
+import { PAGE_EDGE_WASH } from "../lib/slateSage";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
@@ -99,24 +100,22 @@ export function CareScreen({ user }: CareScreenProps) {
   const [careReady, setCareReady] = useState(initialCare != null);
   const [nextAppointment, setNextAppointment] = useState<CareCardNext | null>(initialCare?.next ?? null);
   const [upcomingCount, setUpcomingCount] = useState(initialCare?.upcoming ?? 0);
-  const [apptCardSize, setApptCardSize] = useState({ width: 0, height: 0 });
-  const [listCardSize, setListCardSize] = useState({ width: 0, height: 0 });
   const initialSupplies = supplyDashboardSummaryFromKitListCache(user.id);
   const [suppliesSummary, setSuppliesSummary] = useState<SupplyDashboardSummary | null>(initialSupplies);
   const [suppliesReady, setSuppliesReady] = useState(initialSupplies != null);
+  const m3 = todayMaterial3(colors.isDark);
   const visitWhen = nextAppointment ? visitWhenLine(nextAppointment) : "";
   const visitChip = nextAppointment ? visitDayChip(nextAppointment.date) : null;
-  const rowTitle = colors.isDark ? CARE_EMPHASIS.title : colors.text;
-  const rowChip = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
-  const dayChipTone = { circle: rowChip.circle, icon: colors.onCta };
   const rowDisc = {
     bareIcon: true as const,
     iconDisc: true as const,
     plain: true as const,
     showChevron: true as const,
-    iconDiscFill: rowChip.circle,
-    iconDiscIcon: rowChip.icon,
-    labelColor: rowTitle,
+    iconDiscFill: m3.primary,
+    iconDiscIcon: m3.onPrimary,
+    labelColor: m3.onSurface,
+    labelFontFamily: TYPOGRAPHY.fontFamily.bold,
+    labelFontWeight: "600" as const,
     style: styles.careRow,
   };
 
@@ -208,87 +207,37 @@ export function CareScreen({ user }: CareScreenProps) {
 
         <View style={styles.list}>
         {careReady && nextAppointment ? (
-          colors.isDark ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigation.navigate("AppointmentDetail", { id: String(nextAppointment.id) })}
-              onLayout={(event) => {
-                const { width, height } = event.nativeEvent.layout;
-                setApptCardSize((current) =>
-                  current.width === width && current.height === height ? current : { width, height },
-                );
-              }}
-              style={[cardSurfaceStyle(colors, { padding: null }), styles.nextAppointmentBlock]}
-            >
-              {apptCardSize.width > 0 && apptCardSize.height > 0 ? (
-                <Svg
-                  pointerEvents="none"
-                  style={{ position: "absolute", left: 0, top: 0 }}
-                  width={apptCardSize.width}
-                  height={apptCardSize.height}
-                >
-                  <Defs>
-                    <LinearGradient id="careApptTileWash" x1="0" y1="0" x2="0" y2="1">
-                      <Stop offset="0" stopColor={colors.medsFillTop} />
-                      <Stop offset="1" stopColor={colors.medsFillBottom} />
-                    </LinearGradient>
-                  </Defs>
-                  <Rect
-                    x={0}
-                    y={0}
-                    width={apptCardSize.width}
-                    height={apptCardSize.height}
-                    fill="url(#careApptTileWash)"
-                  />
-                </Svg>
-              ) : null}
-              <View style={styles.nextAppointmentTitleRow}>
-                <Text style={[styles.nextAppointmentTitle, { color: colors.text }]}>
-                  {nextAppointment.type?.trim() || "Appointment"}
-                </Text>
-                {visitChip ? (
-                  <View style={[styles.dayChip, { backgroundColor: rowChip.circle }]}>
-                    <Text style={[styles.dayChipText, { color: rowChip.icon }]}>{visitChip}</Text>
-                  </View>
-                ) : null}
-              </View>
-              {visitWhen ? (
-                <Text style={[styles.nextAppointmentWhen, { color: colors.textSecondary }]}>{visitWhen}</Text>
-              ) : null}
-            </Pressable>
-          ) : (
           <Pressable
             accessibilityRole="button"
             onPress={() => navigation.navigate("AppointmentDetail", { id: String(nextAppointment.id) })}
-            style={[cardSurfaceStyle(colors, { padding: null }), styles.nextAppointmentBlock]}
+            style={styles.nextAppointmentBlock}
           >
             <View style={styles.nextAppointmentTitleRow}>
-              <Text style={[styles.nextAppointmentTitle, { color: rowTitle }]}>
+              <Text style={[styles.nextAppointmentTitle, { color: m3.onSurface }]}>
                 {nextAppointment.type?.trim() || "Appointment"}
               </Text>
               {visitChip ? (
-                <View style={[styles.dayChip, { backgroundColor: dayChipTone.circle }]}>
-                  <Text style={[styles.dayChipText, { color: dayChipTone.icon }]}>{visitChip}</Text>
+                <View style={[styles.dayChip, { backgroundColor: m3.primary }]}>
+                  <Text style={[styles.dayChipText, { color: m3.onPrimary }]}>{visitChip}</Text>
                 </View>
               ) : null}
             </View>
             {visitWhen ? (
-              <Text style={[styles.nextAppointmentWhen, { color: colors.textSecondary }]}>{visitWhen}</Text>
+              <Text style={[styles.nextAppointmentWhen, { color: m3.onSurfaceVariant }]}>{visitWhen}</Text>
             ) : null}
-            </Pressable>
-          )
+          </Pressable>
         ) : careReady ? (
           <View style={[cardSurfaceStyle(colors, { padding: SPACING.lg + 2 }), styles.emptyAppointments]}>
             <Text
               style={[
                 type.sectionHeading,
-                { color: rowTitle, fontSize: TYPOGRAPHY.fontSize.stat, lineHeight: 26 },
+                { color: m3.onSurface, fontSize: TYPOGRAPHY.fontSize.stat, lineHeight: 26 },
               ]}
             >
               No upcoming appointments
             </Text>
-            <Text style={[type.body, { color: colors.textSecondary }]}>
-              Your schedule is clear. Add one whenever you're ready.
+            <Text style={[type.body, { color: m3.onSurfaceVariant }]}>
+              Enjoy the break. You can add one whenever you're ready.
             </Text>
             <PrimaryButton
               title="Add appointment"
@@ -298,41 +247,17 @@ export function CareScreen({ user }: CareScreenProps) {
               onPress={openAddAppointment}
             />
           </View>
-        ) : (
+        ) : !careReady ? (
           <View style={styles.nextAppointmentBlock}>
-            <Text style={[type.body, { color: colors.textSecondary }]}> </Text>
+            <Text style={[type.body, { color: m3.onSurfaceVariant }]}> </Text>
           </View>
-        )}
-        <View
-          onLayout={(event) => {
-            const { width, height } = event.nativeEvent.layout;
-            setListCardSize((current) =>
-              current.width === width && current.height === height ? current : { width, height },
-            );
-          }}
-          style={[cardSurfaceStyle(colors, { padding: null }), styles.careListCard]}
-        >
-        {colors.isDark && listCardSize.width > 0 && listCardSize.height > 0 ? (
-          <Svg
+        ) : null}
+        <View style={[cardSurfaceStyle(colors, { padding: null }), styles.careListCard]}>
+        {m3.metricsTopHighlight ? (
+          <View
             pointerEvents="none"
-            style={{ position: "absolute", left: 0, top: 0 }}
-            width={listCardSize.width}
-            height={listCardSize.height}
-          >
-            <Defs>
-              <LinearGradient id="careListCardWash" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.medsFillTop} />
-                <Stop offset="1" stopColor={colors.medsFillBottom} />
-              </LinearGradient>
-            </Defs>
-            <Rect
-              x={0}
-              y={0}
-              width={listCardSize.width}
-              height={listCardSize.height}
-              fill="url(#careListCardWash)"
-            />
-          </Svg>
+            style={[styles.listHighlight, { backgroundColor: m3.metricsTopHighlight }]}
+          />
         ) : null}
         <View style={styles.careListCardBody}>
         <TrayRow
@@ -375,6 +300,13 @@ const styles = StyleSheet.create({
   careListCard: {
     marginBottom: SPACING.card,
   },
+  listHighlight: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+  },
   careListCardBody: {
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.lg,
@@ -416,17 +348,17 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   nextAppointmentBlock: {
-    padding: SPACING.lg + 1,
     marginBottom: SPACING.xl,
-  },
-  emptyAppointments: {
-    marginBottom: SPACING.xl,
-    gap: 10,
+    backgroundColor: "transparent",
   },
   nextAppointmentTitleRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.sm,
+  },
+  emptyAppointments: {
+    marginBottom: SPACING.xl,
+    gap: 10,
   },
   dayChip: {
     paddingHorizontal: CARE_DAY_CHIP.padH,
@@ -434,6 +366,7 @@ const styles = StyleSheet.create({
     borderRadius: CARE_DAY_CHIP.padV + TYPOGRAPHY.type.meta.lineHeight / 2,
     alignItems: "center",
     justifyContent: "center",
+    alignSelf: "flex-start",
   },
   dayChipText: {
     fontFamily: TYPOGRAPHY.fontFamily.medium,
