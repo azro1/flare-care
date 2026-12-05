@@ -236,16 +236,18 @@ export function CareScreen({ user }: CareScreenProps) {
             >
               No upcoming appointments
             </Text>
-            <Text style={[type.body, { color: m3.onSurfaceVariant }]}>
+            <Text style={[type.body, styles.emptyAppointmentSupport, { color: m3.onSurfaceVariant }]}>
               Enjoy the break. You can add one whenever you're ready.
             </Text>
-            <PrimaryButton
-              title="Add appointment"
-              fitContent
-              noTopMargin
-              evenPadding
-              onPress={openAddAppointment}
-            />
+            <View style={styles.emptyAppointmentAction}>
+              <PrimaryButton
+                title="Add appointment"
+                fitContent
+                noTopMargin
+                evenPadding
+                onPress={openAddAppointment}
+              />
+            </View>
           </View>
         ) : !careReady ? (
           <View style={styles.nextAppointmentBlock}>
@@ -358,7 +360,12 @@ const styles = StyleSheet.create({
   },
   emptyAppointments: {
     marginBottom: SPACING.xl,
-    gap: 10,
+  },
+  emptyAppointmentSupport: {
+    marginTop: 10,
+  },
+  emptyAppointmentAction: {
+    marginTop: SPACING.md,
   },
   dayChip: {
     paddingHorizontal: CARE_DAY_CHIP.padH,
