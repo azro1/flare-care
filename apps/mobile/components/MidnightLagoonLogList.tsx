@@ -13,6 +13,7 @@ import { TrayRow } from "./MidnightLagoonTray";
 import { FlareLucideIcon } from "../lib/flareLucideIcons";
 import { formatLogWhenLine } from "../lib/logDisplay";
 import { todayMaterial3 } from "../lib/todayMaterial3";
+import { TRACK_TILES } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { useFlareColors } from "../theme";
 
@@ -34,6 +35,8 @@ type Props = {
   icon: LucideIcon;
   /** 36dp primary circle behind the row icon. Symptom logs use this as the row identifier. */
   iconDisc?: boolean;
+  /** Symptom logs: same card padding and row height as My Meds. */
+  matchMedsCard?: boolean;
   emptyText: string;
   onPressItem: (id: string) => void;
   onLoadMore: () => void;
@@ -51,6 +54,7 @@ export function MidnightLagoonLogList({
   loadingMore,
   icon,
   iconDisc = false,
+  matchMedsCard = false,
   emptyText,
   onPressItem,
   onLoadMore,
@@ -86,7 +90,7 @@ export function MidnightLagoonLogList({
           </Card>
         ) : (
           <>
-            <Card noPadding style={styles.listCard}>
+            <Card noPadding style={matchMedsCard ? styles.medsCard : styles.listCard}>
               {visible.map((item) => (
                 <TrayRow
                   key={item.id}
@@ -97,6 +101,7 @@ export function MidnightLagoonLogList({
                   label={item.label}
                   value={item.value ?? formatLogWhenLine(item.whenIso)}
                   showChevron
+                  style={matchMedsCard ? styles.medsRow : undefined}
                   selectionMode={selectionMode}
                   selected={!!selectedIds?.has(item.id)}
                   onPress={() => {
@@ -147,6 +152,20 @@ const styles = StyleSheet.create({
   listCard: {
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
+  },
+  medsCard: {
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
+    paddingHorizontal: SPACING.xxs,
+    gap: 0,
+    marginBottom: 0,
+  },
+  medsRow: {
+    paddingLeft: TRACK_TILES.discInset,
+    paddingVertical: 0,
+    height: TRACK_TILES.height,
+    marginVertical: 0,
+    backgroundColor: "transparent",
   },
   emptyWrap: {
     alignItems: "center",

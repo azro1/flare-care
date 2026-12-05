@@ -1944,6 +1944,7 @@ function SymptomHistoryScreen({ user }: { user: SessionUser }) {
       <MidnightLagoonLogList
         items={symptomLogItems}
         iconDisc
+        matchMedsCard
         visibleCount={visibleCount}
         hasMore={hasMore}
         loading={loading}

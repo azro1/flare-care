@@ -35,6 +35,7 @@ import {
   FLARE_FONT_SIZE,
   NAV_ROW_CHEVRON_SIZE,
   SCREEN_EDGE_PADDING,
+  TRACK_TILES,
   TIME_PICKER_MINUTE_INTERVAL,
   bottomTabBarHeight,
 } from "../lib/layoutConstants";
@@ -479,7 +480,16 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
             </Card>
           ) : (
             <>
-              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+              <Card
+                noPadding
+                style={{
+                  paddingTop: SPACING.sm,
+                  paddingBottom: SPACING.sm,
+                  paddingHorizontal: SPACING.xxs,
+                  gap: 0,
+                  marginBottom: 0,
+                }}
+              >
                 {activeRows.map((row) => {
                   const timestamp = new Date(row.occurred_at).toLocaleDateString("en-GB", {
                     day: "numeric",
@@ -489,9 +499,17 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
                     <TrayRow
                       key={row.id}
                       icon={intakeKindIcon(row.kind)}
+                      iconDisc
                       label={row.body}
                       value={timestamp}
                       showChevron
+                      style={{
+                        paddingLeft: TRACK_TILES.discInset,
+                        paddingVertical: 0,
+                        height: TRACK_TILES.height,
+                        marginVertical: 0,
+                        backgroundColor: "transparent",
+                      }}
                       selectionMode={selectionMode}
                       selected={selectedIds.has(String(row.id))}
                       onPress={() => {
