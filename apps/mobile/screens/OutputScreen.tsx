@@ -39,6 +39,8 @@ import {
   SCREEN_EDGE_PADDING,
   TIME_PICKER_MINUTE_INTERVAL,
   bottomTabBarHeight,
+  TRACK_TILES,
+  UNDER_CARD_LINK,
 } from "../lib/layoutConstants";
 import {
   OUTPUT_FEATURE_ICON,
@@ -521,7 +523,16 @@ export function OutputScreen({ user }: { user: SessionUser }) {
             </Card>
           ) : (
             <>
-              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+              <Card
+                noPadding
+                style={{
+                  paddingTop: SPACING.sm,
+                  paddingBottom: SPACING.sm,
+                  paddingHorizontal: SPACING.xxs,
+                  gap: 0,
+                  marginBottom: 0,
+                }}
+              >
                 {activeRows.map((row) => {
                   const timestamp = new Date(row.occurred_at).toLocaleDateString("en-GB", {
                     day: "numeric",
@@ -531,9 +542,17 @@ export function OutputScreen({ user }: { user: SessionUser }) {
                     <TrayRow
                       key={row.id}
                       icon={FLARE_FEATURE_LUCIDE.output}
+                      iconDisc
                       label={formatOutputMl(row.amount_ml)}
                       value={timestamp}
                       showChevron
+                      style={{
+                        paddingLeft: TRACK_TILES.discInset,
+                        paddingVertical: 0,
+                        height: TRACK_TILES.height,
+                        marginVertical: 0,
+                        backgroundColor: "transparent",
+                      }}
                       selectionMode={selectionMode}
                       selected={selectedIds.has(String(row.id))}
                       onPress={() => {
@@ -552,7 +571,7 @@ export function OutputScreen({ user }: { user: SessionUser }) {
                   onPress={() => void loadMoreHistory()}
                   style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text style={[styles.loadMoreText, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                     {historyLoadingMore ? "loading…" : "load more"}
                   </Text>
                 </Pressable>
@@ -608,11 +627,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   loadMore: {
-    paddingVertical: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
     alignItems: "center",
   },
   loadMoreText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
   totalLabel: {
     fontSize: TYPOGRAPHY.fontSize.sm,
@@ -628,7 +650,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 8,
     paddingBottom: SCREEN_EDGE_PADDING,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   sheetClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   sheetTitle: { fontSize: FLARE_FONT_SIZE.navTitle, fontFamily: FLARE_FONT_FAMILY.bold },

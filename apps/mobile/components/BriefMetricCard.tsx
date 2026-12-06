@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { LucideIcon } from "../lib/flareLucideIcons";
 import { Card } from "./MidnightLagoonCard";
@@ -7,6 +7,7 @@ import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { SUMMARY_BRIEF } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 export type BriefMetricRow = {
   id: string;
@@ -60,27 +61,27 @@ export function BriefMetricCard({
               ) : null}
             </>
           );
-          const rowStyle = [
-            styles.row,
-            index > 0 ? { borderTopWidth: 1, borderTopColor: c.cardBorder } : null,
-          ];
+          const rowStyle = [styles.row];
           if (!row.onPress) {
             return (
-              <View key={row.id} style={rowStyle}>
-                {body}
+              <View key={row.id}>
+                {index > 0 ? <Brown_separator /> : null}
+                <View style={rowStyle}>{body}</View>
               </View>
             );
           }
           return (
-            <Pressable
-              key={row.id}
-              accessibilityRole="button"
-              accessibilityLabel={row.accessibilityLabel ?? row.label}
-              onPress={row.onPress}
-              style={rowStyle}
-            >
-              {body}
-            </Pressable>
+            <View key={row.id}>
+              {index > 0 ? <Brown_separator /> : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={row.accessibilityLabel ?? row.label}
+                onPress={row.onPress}
+                style={rowStyle}
+              >
+                {body}
+              </Pressable>
+            </View>
           );
         })}
       </Card>

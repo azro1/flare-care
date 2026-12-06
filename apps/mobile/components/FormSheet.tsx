@@ -1,4 +1,4 @@
-﻿import React, { useLayoutEffect, useRef } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import {
   Animated,
   KeyboardAvoidingView,
@@ -17,6 +17,7 @@ import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
 import { FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { APPOINTMENT_SHEET, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { useFlareColors, type FlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 const SHEET_DISMISS_DRAG = 120;
 const SHEET_DISMISS_FLICK = 0.8;
@@ -172,10 +173,11 @@ export function FormSheet({
             {children}
           </ScrollView>
 
+          <Brown_separator />
           <View
             style={[
               formSheetStyles.footer,
-              { borderTopColor: c.cardBorder, paddingBottom: Math.max(insets.bottom, APPOINTMENT_SHEET.footerBottom) },
+              { paddingBottom: Math.max(insets.bottom, APPOINTMENT_SHEET.footerBottom) },
             ]}
           >
             <Pressable
@@ -297,7 +299,6 @@ export const formSheetStyles = StyleSheet.create({
     textAlignVertical: "top",
   },
   footer: {
-    borderTopWidth: 1,
     paddingHorizontal: SPACING.card,
     paddingTop: SPACING.card,
   },

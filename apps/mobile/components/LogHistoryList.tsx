@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import type { LucideIcon } from "../lib/flareLucideIcons";
 import {
   ActivityIndicator,
@@ -10,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { Brown_separator } from "../lib/brown_separator";
 import { EmptyTrayMessage } from "./EmptyTrayMessage";
 import { cardSurfaceStyle } from "./MidnightLagoonCard";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
@@ -22,6 +23,8 @@ import {
 } from "../lib/logHistoryConstants";
 import {
   CARD_SECTION_INNER_GAP,
+  TRACK_TILES,
+  UNDER_CARD_LINK,
   FLARE_FONT_FAMILY,
   FLARE_FONT_SIZE,
   FLARE_INLINE_ACTION_LINK,
@@ -293,7 +296,14 @@ export function LogHistoryPreviewList({
           {loadingMore ? (
             <ActivityIndicator color={c.primary} size="small" />
           ) : (
-            <Text style={[logHistoryListStyles.loadMoreLabel, { color: c.link }]}>{loadMoreLabel}</Text>
+            <Text
+              style={[
+                logHistoryListStyles.loadMoreLabel,
+                { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight },
+              ]}
+            >
+              {loadMoreLabel}
+            </Text>
           )}
         </Pressable>
       ) : null}
@@ -464,10 +474,7 @@ export function LogHistoryList({
             {trailingNode ? <View style={logHistoryListStyles.logActions}>{trailingNode}</View> : null}
           </>
         );
-        const rowBorder =
-          rowSeparator === "hairline" && index !== items.length - 1
-            ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder }
-            : null;
+        const showRowDivider = rowSeparator === "hairline" && index !== items.length - 1;
         const rowPadStyle =
           rowPaddingHorizontal != null || rowPaddingVertical != null
             ? {
@@ -479,7 +486,6 @@ export function LogHistoryList({
           logHistoryListStyles.logRow,
           leadingNode ? logHistoryListStyles.logRowWithLeading : null,
           rowPadStyle,
-          rowBorder,
           extraRowStyle,
           pressed && { opacity: 0.7 },
         ];
@@ -488,24 +494,18 @@ export function LogHistoryList({
           item.accessibilityLabel ?? `${item.title}. ${whenLine}. View details`;
         const selectionA11y = `${item.title}. ${selectionLabel}`;
 
-        if (selectionMode && onToggleSelect) {
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={selectionA11y}
-              accessibilityState={{ selected: isSelected }}
-              onPress={() => onToggleSelect(item.id)}
-              style={rowPressStyle}
-            >
-              {rowContent}
-            </Pressable>
-          );
-        }
-
-        return onPressItem ? (
+        const row = selectionMode && onToggleSelect ? (
           <Pressable
-            key={item.id}
+            accessibilityRole="button"
+            accessibilityLabel={selectionA11y}
+            accessibilityState={{ selected: isSelected }}
+            onPress={() => onToggleSelect(item.id)}
+            style={rowPressStyle}
+          >
+            {rowContent}
+          </Pressable>
+        ) : onPressItem ? (
+          <Pressable
             accessibilityRole="button"
             accessibilityLabel={defaultA11y}
             onPress={() => onPressItem(item.id)}
@@ -517,17 +517,22 @@ export function LogHistoryList({
           </Pressable>
         ) : (
           <View
-            key={item.id}
             style={[
               logHistoryListStyles.logRow,
               leadingNode ? logHistoryListStyles.logRowWithLeading : null,
               rowPadStyle,
-              rowBorder,
               extraRowStyle,
             ]}
             accessibilityLabel={defaultA11y}
           >
             {rowContent}
+          </View>
+        );
+
+        return (
+          <View key={item.id}>
+            {row}
+            {showRowDivider ? <Brown_separator /> : null}
           </View>
         );
       })}
@@ -622,11 +627,13 @@ export const logHistoryListStyles = StyleSheet.create({
   loadMoreRow: {
     alignItems: "center",
     justifyContent: "center",
-    marginTop: CARD_SECTION_INNER_GAP,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
     marginBottom: CARD_SECTION_INNER_GAP,
   },
   loadMoreLabel: {
     ...FLARE_INLINE_ACTION_LINK,
+    fontSize: UNDER_CARD_LINK.fontSize,
     textDecorationLine: "underline",
   },
 });

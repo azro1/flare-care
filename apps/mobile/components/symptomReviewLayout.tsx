@@ -10,6 +10,7 @@ import {
 import { formatUkDate } from "../lib/formatUkDate";
 import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, FLARE_LINE_HEIGHT } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 export type WizardReviewField = {
   label: string;
@@ -123,14 +124,7 @@ export function WizardReviewMedicationSection({
     <LogDetailSectionCard title={title} onEdit={onEdit} editAccessibilityLabel={`Edit ${title}`} embedded={embedded}>
       <View>
         {entries.map((entry, index) => (
-          <View
-            key={`${index}-${entry.name}`}
-            style={
-              index < entries.length - 1
-                ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder }
-                : undefined
-            }
-          >
+          <View key={`${index}-${entry.name}`}>
             <Text
               style={[
                 styles.medName,
@@ -143,6 +137,7 @@ export function WizardReviewMedicationSection({
               {entry.name}
             </Text>
             <LogDetailFieldGroup fields={entry.fields} flush={embedded} hideFieldDividers />
+            {index < entries.length - 1 ? <Brown_separator /> : null}
           </View>
         ))}
       </View>

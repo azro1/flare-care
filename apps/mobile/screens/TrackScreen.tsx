@@ -5,7 +5,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { useFlareColors } from "../theme";
 import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
-import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
+import { bottomTabBarScrollInset, TRACK_TILES, UNDER_CARD_LINK } from "../lib/layoutConstants";
 import { AuroraBackground } from "../components/AuroraBackground";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
@@ -234,7 +234,17 @@ export function TrackScreen({ user }: TrackScreenProps) {
           onPress={() => navigation.navigate("History")}
           style={styles.historyButton}
         >
-          <Text style={[type.button, { color: colors.accent }]}>History</Text>
+          <Text
+            style={[
+              type.button,
+              {
+                color: colors.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight,
+                fontSize: UNDER_CARD_LINK.fontSize,
+              },
+            ]}
+          >
+            History
+          </Text>
         </Pressable>
       </ScrollView>
     </View>
@@ -269,7 +279,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: TRACK_TILES.historyGap,
+    marginTop: UNDER_CARD_LINK.gapFromPills,
     minHeight: TRACK_TILES.historyMinHeight,
   },
   grid: {

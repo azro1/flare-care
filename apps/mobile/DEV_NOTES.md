@@ -14,11 +14,16 @@ Long-lived conventions, “don’t forget / don’t duplicate,” SQL checklists
 
 Long results do not go in the chat transcript. Dumping them there spends Simon’s usage allowance.
 
-- Write detailed results, summaries, verdicts, briefs, and explanations to **`chat.md`** in the project root.
-- The chat transcript gets a short pointer only.
-- Do not wipe a request Simon left in `chat.md`. Add the write-up; keep his prompt.
+- Simon writes requests in **`chat.md`** under `### Simon`. A single letter in the chat means read that file and do the request. Do not wait for speech.
+- Every reply goes under `### Cursor` in `chat.md`. The chat window stays empty.
+- Keep only the latest Cursor reply. Save anything worth keeping in `docs/simon-chat-notes.md` before clearing the old one.
+- Do not wipe a request Simon has just left under `### Simon` until it has been done.
 
 ---
+
+## My IBD Card redesign is provisional (5 Dec 2026)
+
+Simon added `apps/mobile/off-screens/my ibd card` for a possible redesign of My IBD Card. He may keep it, or drop it and leave the live screen as it is. He is waiting on the full spec from Grok before he decides. Do not treat that folder as committed direction. Flag this whenever the task touches My IBD Card or that folder. Leave the live screen as it is unless he has decided.
 
 ## Test device
 

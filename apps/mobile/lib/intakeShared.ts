@@ -19,6 +19,22 @@ export const INTAKE_KIND_OPTIONS: { value: IntakeKind; label: string }[] = [
   { value: "drink", label: "Drink" },
 ];
 
+export const INTAKE_SIZE_OPTIONS = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+] as const;
+export type IntakeSize = (typeof INTAKE_SIZE_OPTIONS)[number]["value"];
+
+export function intakeSizeLabel(size: string | null | undefined): string {
+  const match = INTAKE_SIZE_OPTIONS.find((o) => o.value === size);
+  return match?.label ?? "";
+}
+
+export function normalizeIntakeQuantityInput(raw: string): string {
+  return raw.replace(/\D/g, "").slice(0, 2);
+}
+
 export function intakeKindLabel(kind: string | null | undefined): string {
   const match = INTAKE_KIND_OPTIONS.find((o) => o.value === kind);
   return match?.label ?? "";
@@ -40,6 +56,8 @@ export type IntakeRow = {
   kind: string;
   body: string;
   amount_ml: number | null;
+  quantity: number | null;
+  size: string | null;
   notes: string | null;
   occurred_at: string;
   created_at: string;
@@ -51,6 +69,8 @@ export type IntakeFormState = {
   time: string;
   body: string;
   amountMl: string;
+  quantity: string;
+  size: IntakeSize | "";
   notes: string;
 };
 
@@ -63,6 +83,8 @@ export function quickIntakeFormState(kind: IntakeKind | "" = ""): IntakeFormStat
     time: "",
     body: "",
     amountMl: "",
+    quantity: "",
+    size: "",
     notes: "",
   };
 }
@@ -75,6 +97,8 @@ export function intakeFormFromRow(row: IntakeRow): IntakeFormState {
     time,
     body: row.body || "",
     amountMl: row.amount_ml != null && Number.isFinite(Number(row.amount_ml)) ? String(row.amount_ml) : "",
+    quantity: row.quantity != null && Number.isFinite(Number(row.quantity)) ? String(row.quantity) : "",
+    size: INTAKE_SIZE_OPTIONS.some((o) => o.value === row.size) ? (row.size as IntakeSize) : "",
     notes: row.notes || "",
   };
 }
@@ -99,6 +123,11 @@ export function validateIntakeForm(form: IntakeFormState): string | null {
     const amount = parseFloat(form.amountMl);
     if (!Number.isFinite(amount) || amount <= 0) return "Please enter a valid amount in ml.";
   }
+  if (form.quantity.trim()) {
+    const quantity = Number(form.quantity);
+    if (!Number.isInteger(quantity) || quantity < 0 || quantity > 99) return "Quantity must be 99 or less.";
+  }
+  if (form.size && !INTAKE_SIZE_OPTIONS.some((o) => o.value === form.size)) return "Please choose a portion.";
   const occurred = buildOccurredAtIso(form.date, form.time);
   if (!occurred) return "Please enter a valid date and time.";
   if (occurred.getTime() > Date.now()) return "Can't be in the future";
@@ -112,10 +141,13 @@ export function intakePayloadFromForm(form: IntakeFormState) {
   if (form.kind === "drink") {
     amount_ml = parseFloat(form.amountMl);
   }
+  const quantity = form.quantity.trim() === "" ? null : Number(form.quantity);
   return {
     kind: form.kind as IntakeKind,
     body,
     amount_ml,
+    quantity,
+    size: form.size || null,
     notes: sanitizeNotesMobile(form.notes) || null,
     occurred_at: occurred.toISOString(),
   };

@@ -5,13 +5,18 @@ import { showFlareAlert } from "../components/FlareAlertHost";
 import { MidnightLagoonLogList } from "../components/MidnightLagoonLogList";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { formatUkDateShort } from "../lib/formatUkDate";
+import { formatUkTimeFromOccurred } from "../lib/bowelMovementShared";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import { usePaginatedLogList } from "../lib/paginatedLogList";
-import { LOG_HISTORY_LOAD_MORE_BATCH } from "../components/LogHistoryList";
 import {
-  WELLBEING_LOG_TITLE,
+  LOG_HISTORY_LOAD_MORE_BATCH,
+  LOG_HISTORY_RECENT_PREVIEW_COUNT,
+  LOG_HISTORY_WIZARD_LOAD_MORE_BATCH,
+} from "../lib/logHistoryConstants";
+import {
   deleteWellbeingEntriesForUser,
   getWellbeingListCache,
   invalidateWellbeingListCache,
@@ -23,6 +28,18 @@ import { TABLES } from "../lib/supabase";
 type SessionUser = { id: string };
 
 export function WellbeingScreen({ user }: { user: SessionUser }) {
+  const cachedList = getWellbeingListCache(user.id);
+  if (
+    cachedList &&
+    cachedList.visibleCount <= LOG_HISTORY_LOAD_MORE_BATCH &&
+    cachedList.visibleCount !== LOG_HISTORY_RECENT_PREVIEW_COUNT
+  ) {
+    setWellbeingListCache(user.id, {
+      ...cachedList,
+      visibleCount: LOG_HISTORY_RECENT_PREVIEW_COUNT,
+    });
+  }
+
   const navigation = useNavigation<any>();
 
   const {
@@ -40,7 +57,8 @@ export function WellbeingScreen({ user }: { user: SessionUser }) {
     select: "*",
     orderColumn: "date",
     ascending: false,
-    initialVisible: LOG_HISTORY_LOAD_MORE_BATCH,
+    initialVisible: LOG_HISTORY_RECENT_PREVIEW_COUNT,
+    loadMoreBatch: LOG_HISTORY_WIZARD_LOAD_MORE_BATCH,
     cache: {
       get: getWellbeingListCache,
       set: setWellbeingListCache,
@@ -98,12 +116,18 @@ export function WellbeingScreen({ user }: { user: SessionUser }) {
   return (
     <>
       <MidnightLagoonLogList
-        items={historyRows.map((row) => ({ id: String(row.id), label: WELLBEING_LOG_TITLE, whenIso: row.date }))}
+        items={historyRows.map((row) => ({
+          id: String(row.id),
+          label: formatUkDateShort(row.date),
+          value: formatUkTimeFromOccurred(row.created_at),
+        }))}
         visibleCount={historyVisibleCount}
         hasMore={historyHasMore}
         loading={historyLoading}
         loadingMore={historyLoadingMore}
         icon={FLARE_FEATURE_LUCIDE.wellbeing}
+        iconDisc
+        matchMedsCard
         emptyText="No wellbeing entries yet."
         onPressItem={(logId) => navigation.navigate("WellbeingLogDetail", { id: logId })}
         onLoadMore={() => void loadMoreHistory()}

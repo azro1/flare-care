@@ -71,6 +71,7 @@ export function PrimaryButton({
   leftIcon,
   noTopMargin,
   compact,
+  labelSize,
   roomy,
   dialog,
   evenPadding,
@@ -88,6 +89,8 @@ export function PrimaryButton({
   noTopMargin?: boolean;
   /** Keep label at 14 while using shared button height (e.g. auth landing). */
   compact?: boolean;
+  /** Label size for this button. Shared buttons stay at 15. */
+  labelSize?: number;
   /** Extra horizontal padding inside the button. */
   roomy?: boolean;
   /** Shared side padding on all four sides, instead of the tall fixed height. */
@@ -143,6 +146,7 @@ export function PrimaryButton({
             style={[
               flareButtonStyles.buttonText,
               compact ? { fontSize: FLARE_FONT_SIZE.body } : null,
+              labelSize != null ? { fontSize: labelSize } : null,
               onPrimary
                 ? { color: inactive ? c.primaryHover : c.primary }
                 : dialog && !danger

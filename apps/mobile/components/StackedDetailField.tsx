@@ -9,6 +9,7 @@ import {
   STACKED_LINE_GAP,
 } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 /** Vertical/horizontal inset for stacked detail rows; exported for grouped panels in screens. */
 export const STACKED_DETAIL_ROW_EDGE = 10;
@@ -53,9 +54,6 @@ export function StackedDetailField({
 }: Props) {
   const c = useFlareColors();
   const hasValue = value !== undefined && value !== "";
-  const bottomBorder = showDivider
-    ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder }
-    : undefined;
 
   const showFieldLabel = !hideLabel;
   const valueStyles: StyleProp<TextStyle> = [
@@ -66,10 +64,10 @@ export function StackedDetailField({
   ];
 
   return (
+    <>
     <View
       style={[
         styles.shell,
-        bottomBorder,
         insetRow && {
           backgroundColor: c.surfaceSubtle,
           borderRadius: FLARE_INPUT_BORDER_RADIUS,
@@ -100,6 +98,8 @@ export function StackedDetailField({
         ) : null}
       </View>
     </View>
+    {showDivider ? <Brown_separator /> : null}
+    </>
   );
 }
 

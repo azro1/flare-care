@@ -8,7 +8,7 @@ import { SPACING } from "../designTokens";
 import { type } from "../theme/typography";
 import { todayMaterial3 } from "../lib/todayMaterial3";
 import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
-import { bottomTabBarScrollInset, TRACK_TILES } from "../lib/layoutConstants";
+import { bottomTabBarScrollInset, TRACK_TILES, UNDER_CARD_LINK } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 
@@ -142,7 +142,17 @@ export function HistoryScreen({ user }: { user: SessionUser }) {
           onPress={() => navigation.navigate("Activity")}
           style={styles.activityLink}
         >
-          <Text style={[type.button, { color: m3.primary }]}>Your activity</Text>
+          <Text
+            style={[
+              type.button,
+              {
+                color: colors.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight,
+                fontSize: UNDER_CARD_LINK.fontSize,
+              },
+            ]}
+          >
+            Your activity
+          </Text>
         </Pressable>
       </ScrollView>
     </View>
@@ -189,7 +199,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: TRACK_TILES.historyGap,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
     minHeight: TRACK_TILES.historyMinHeight,
   },
 });

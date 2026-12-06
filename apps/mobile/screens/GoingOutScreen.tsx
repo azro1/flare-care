@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Going Out — short suggestions + custom items; then tick checklist when leaving.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SecondaryButton } from "../components/FlareButton";
 import { Card } from "../components/MidnightLagoonCard";
+import { Brown_separator } from "../lib/brown_separator";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
@@ -326,18 +327,13 @@ export function GoingOutScreen({ userId }: Props) {
                 const showBorder =
                   index < GOING_OUT_SUGGESTIONS.length - 1 || customCount > 0 || addingCustom;
                 return (
+                  <View key={item.id}>
                   <Pressable
-                    key={item.id}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on }}
                     accessibilityLabel={item.label}
                     onPress={() => toggleDraftId(item.id)}
-                    style={[
-                      styles.itemRow,
-                      showBorder
-                        ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder }
-                        : null,
-                    ]}
+                    style={styles.itemRow}
                   >
                     <View style={styles.itemIcon}>
                       <FlareLucideIcon
@@ -348,6 +344,8 @@ export function GoingOutScreen({ userId }: Props) {
                     </View>
                     <Text style={[styles.itemLabel, { color: c.text }]}>{item.label}</Text>
                   </Pressable>
+                  {showBorder ? <Brown_separator /> : null}
+                  </View>
                 );
               })}
 
@@ -355,12 +353,11 @@ export function GoingOutScreen({ userId }: Props) {
                 const on = draft.selectedIds.includes(item.id);
                 const isLast = index === customCount - 1 && !addingCustom;
                 const editing = editingCustomId === item.id;
-                const rowBorder = !isLast
-                  ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder }
-                  : null;
+                const showDivider = !isLast;
                 if (editing) {
                   return (
-                    <View key={item.id} style={[styles.addRow, rowBorder]}>
+                    <View key={item.id}>
+                    <View style={styles.addRow}>
                       <TextInput
                         value={editCustomLabel}
                         onChangeText={setEditCustomLabel}
@@ -390,10 +387,13 @@ export function GoingOutScreen({ userId }: Props) {
                         <Text style={[styles.addAction, { color: c.link }]}>Save</Text>
                       </Pressable>
                     </View>
+                    {showDivider ? <Brown_separator /> : null}
+                    </View>
                   );
                 }
                 return (
-                  <View key={item.id} style={[styles.itemRow, rowBorder]}>
+                  <View key={item.id}>
+                  <View style={styles.itemRow}>
                     <Pressable
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: on }}
@@ -440,6 +440,8 @@ export function GoingOutScreen({ userId }: Props) {
                         color={c.textMuted}
                       />
                     </Pressable>
+                  </View>
+                  {showDivider ? <Brown_separator /> : null}
                   </View>
                 );
               })}
@@ -526,18 +528,13 @@ export function GoingOutScreen({ userId }: Props) {
             const label = labelForGoingOutItem(profile, id);
             const on = checkedIds.has(id);
             return (
+              <View key={id}>
               <Pressable
-                key={id}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={label}
                 onPress={() => toggleChecked(id)}
-                style={[
-                  styles.itemRow,
-                  index < profile.selectedIds.length - 1
-                    ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder }
-                    : null,
-                ]}
+                style={styles.itemRow}
               >
                 <View style={styles.itemIcon}>
                   <FlareLucideIcon
@@ -556,6 +553,8 @@ export function GoingOutScreen({ userId }: Props) {
                   {label}
                 </Text>
               </Pressable>
+              {index < profile.selectedIds.length - 1 ? <Brown_separator /> : null}
+              </View>
             );
           })}
         </View>

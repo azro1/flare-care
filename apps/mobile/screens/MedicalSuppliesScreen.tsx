@@ -12,7 +12,7 @@ import { InfoHintButton } from "../components/InfoHintButton";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
 import { SLATE_SAGE } from "../lib/slateSage";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { NAV_ROW_CHEVRON_SIZE, bottomTabBarHeight } from "../lib/layoutConstants";
+import { NAV_ROW_CHEVRON_SIZE, TRACK_TILES, UNDER_CARD_LINK, bottomTabBarHeight } from "../lib/layoutConstants";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import {
   deleteMedicalSupplyKit,
@@ -202,7 +202,7 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
         >
           <ScreenHeader title="Supplies" />
           {c.isDark ? (
-            entries.map(({ kit: row, itemCount, status }) => {
+            entries.map(({ kit: row, itemCount, status }, index) => {
               const id = String(row.id);
               const isSelected = selectedIds.has(id);
               return (
@@ -213,6 +213,7 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
                     paddingVertical: SPACING.sm,
                     paddingHorizontal: SPACING.md,
                     backgroundColor: SLATE_SAGE.trayRow,
+                    marginBottom: index === entries.length - 1 ? 0 : undefined,
                   }}
                 >
                   <Pressable
@@ -264,7 +265,7 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
               );
             })
           ) : (
-            <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+            <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, marginBottom: 0 }}>
               {entries.map(({ kit: row, itemCount, status }) => {
                 const id = String(row.id);
                 const isSelected = selectedIds.has(id);
@@ -331,7 +332,10 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
             <Text
               style={[
                 styles.changeLinkText,
-                { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                {
+                  color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight,
+                  fontFamily: TYPOGRAPHY.fontFamily.regular,
+                },
               ]}
             >
               Send request
@@ -396,9 +400,14 @@ const styles = StyleSheet.create({
   orderDue: {
     fontSize: TYPOGRAPHY.fontSize.sm,
   },
-  changeLink: { paddingVertical: SPACING.md, alignItems: "center" },
+  changeLink: {
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   changeLinkDisabled: { opacity: 0.4 },
   changeLinkText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
 });
