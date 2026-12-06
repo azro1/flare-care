@@ -5064,8 +5064,8 @@ function AppTabs({
         fontFamily: FLARE_FONT_FAMILY.greeting,
         fontSize:
           isSummaryRestyle ||
-          isNextAppointment ||
-          route.name === "AppointmentDetail"
+            isNextAppointment ||
+            route.name === "AppointmentDetail"
             ? FLARE_FONT_SIZE.sectionTitle
             : FLARE_FONT_SIZE.navTitle,
         color: colors.text,

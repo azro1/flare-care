@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { View, StyleSheet, Text, Pressable } from "react-native";
-import { Image } from "expo-image";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
@@ -8,7 +7,7 @@ import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { SPACING, TYPOGRAPHY, smallTextTracking } from "../designTokens";
 import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
 import { type } from "../theme/typography";
-import { PrimaryButton } from "../components/FlareButton";
+import { FLARE_BUTTON_FONT_SIZE, PrimaryButton } from "../components/FlareButton";
 import { FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon, owmIconIdToLucide } from "../lib/flareLucideIcons";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
@@ -47,15 +46,10 @@ import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { formatUkCheckInDate } from "../lib/formatUkDate";
 import { getGreetingLine, peekGreetingLine } from "../lib/greetingLine";
 import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
-/** Cocoa Pulse on light pages. Sand Pulse on dark pages. */
-const COCOA_PULSE = require("../assets/putty logo/coco-pulse.png");
-const SAND_PULSE = require("../assets/putty logo/sand-pulse.png");
-const PULSE_FILE = { width: 436, height: 237 } as const;
-const PULSE_WAVE_DP = 80;
-const PULSE_WAVE_SCALE = PULSE_WAVE_DP / PULSE_FILE.height;
 import {
   FLARE_FONT_FAMILY,
   GREETING_SCENE,
+  MIN_TAP_TARGET,
   PLAIN_GREETING_CARD,
   TRACK_TILES,
   greetingPeriodForHour,
@@ -424,7 +418,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
               <Text
                 style={{
                   flex: 1,
-                  color: m3.onSurface,
+                  color: m3.primary,
                   fontFamily: TYPOGRAPHY.fontFamily.bold,
                   fontSize: TYPOGRAPHY.fontSize.stat,
                   lineHeight: 26,
@@ -531,7 +525,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
               </View>
             ) : null}
           </>
-        ) : medsTotal === 0 ? (
+        ) : (
           <View
             style={[
               styles.stillEmptyCard,
@@ -551,13 +545,15 @@ export function TodayScreen({ user }: TodayScreenProps) {
               Nothing to do
             </Text>
             <Text style={[type.body, { color: m3.onSurfaceVariant }]}>
-              Due meds, supplies, and upcoming appointments show up here.
+              There are no due medications, supplies, or upcoming appointments right now.
             </Text>
             <PrimaryButton
               title="Add a supply"
               fitContent
               noTopMargin
               evenPadding
+              minHeight={MIN_TAP_TARGET}
+              labelSize={FLARE_BUTTON_FONT_SIZE}
               onPress={() => {
                 const cached = getMedicalSupplyKitListCache(user.id);
                 if (cached == null || needsMedicalSuppliesSetup(cached.length)) {
@@ -567,25 +563,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 navigation.navigate("MedicalSupplies");
               }}
             />
-          </View>
-        ) : (
-          <View style={styles.caughtUp}>
-            <View style={styles.caughtUpPulse}>
-              <Image
-                pointerEvents="none"
-                source={colors.isDark ? SAND_PULSE : COCOA_PULSE}
-                accessibilityElementsHidden
-                importantForAccessibility="no"
-                contentFit="fill"
-                transition={0}
-                priority="high"
-                cachePolicy="memory-disk"
-                style={styles.caughtUpPulseImage}
-              />
-            </View>
-            <Text style={[type.body, styles.caughtUpLine, { color: m3.onSurfaceVariant }]}>
-              All caught up.
-            </Text>
           </View>
         )}
         <View
@@ -858,23 +835,6 @@ const styles = StyleSheet.create({
   metricsDivider: {
     width: 1,
     marginVertical: TODAY_M3_LAYOUT.cardPad,
-  },
-  caughtUp: {
-    alignItems: "center",
-    marginTop: TODAY_M3_LAYOUT.sectionGap,
-    gap: SPACING.lg,
-  },
-  caughtUpPulse: {
-    width: PULSE_FILE.width * PULSE_WAVE_SCALE,
-    height: PULSE_WAVE_DP,
-    overflow: "hidden",
-  },
-  caughtUpPulseImage: {
-    width: "100%",
-    height: "100%",
-  },
-  caughtUpLine: {
-    textAlign: "center",
   },
   screen: {
     flex: 1,
