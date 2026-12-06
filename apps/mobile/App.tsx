@@ -3725,7 +3725,9 @@ function AccountPersonalDetailsScreen({
               </Text>
             </View>
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.textSecondary} />
-            <Brown_separator />
+            <View pointerEvents="none" style={styles.personalNameDivider}>
+              <Brown_separator />
+            </View>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -4092,7 +4094,9 @@ function AccountLegalScreen() {
                 Privacy Policy
               </Text>
               <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
-              <Brown_separator />
+              <View pointerEvents="none" style={styles.personalNameDivider}>
+                <Brown_separator />
+              </View>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -6672,6 +6676,13 @@ const styles = StyleSheet.create({
   },
   personalDetailsStack: {
     gap: SPACING.card,
+  },
+  personalNameDivider: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    bottom: -(SPACING.card - StyleSheet.hairlineWidth) / 2,
   },
   legalLinks: {
     gap: SPACING.card,
