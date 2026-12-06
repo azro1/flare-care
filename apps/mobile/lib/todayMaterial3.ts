@@ -9,6 +9,7 @@ export type TodayMaterial3 = {
   surfaceContainerHighest: string;
   primary: string;
   onPrimary: string;
+  outline: string;
   outlineVariant: string;
   error: string;
   /** Lighter than the big count. Not an M3 token. Sampled /goal ink. */
@@ -38,6 +39,7 @@ const LIGHT: TodayMaterial3 = {
   surfaceContainerHighest: "#E8E1DD",
   primary: "#6F5A4A",
   onPrimary: "#FFFFFF",
+  outline: "#7B7673",
   outlineVariant: "#CCC5C2",
   error: "#BA1A1A",
   goal: "#585452",
@@ -65,6 +67,7 @@ const DARK: TodayMaterial3 = {
   surfaceContainerHighest: "#383432",
   primary: "#DCC2AE",
   onPrimary: "#3E2D1F",
+  outline: "#95908D",
   outlineVariant: "#4A4644",
   error: "#FFB4AB",
   goal: "#B4AEAB",

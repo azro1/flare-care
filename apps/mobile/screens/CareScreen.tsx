@@ -80,6 +80,22 @@ function countLabel(count: number, one: string, many: string): string {
   return count === 1 ? `1 ${one}` : `${count} ${many}`;
 }
 
+/** Today colours only the overdue word: error red, medium face. The rest of the line stays the support colour. */
+function suppliesCareLine(summary: SupplyDashboardSummary | null, overdueColor: string): React.ReactNode {
+  const line = supplyCareStatusLabel(summary);
+  const match = /overdue/i.exec(line);
+  if (!match || match.index == null) return line;
+  const start = match.index;
+  const end = start + match[0].length;
+  return (
+    <>
+      {line.slice(0, start)}
+      <Text style={{ color: overdueColor, fontFamily: TYPOGRAPHY.fontFamily.medium }}>{line.slice(start, end)}</Text>
+      {line.slice(end)}
+    </>
+  );
+}
+
 function careFromCaches(userId: string): { next: CareCardNext | null; upcoming: number; questions: number } | null {
   const appointments = getAppointmentsListCache(userId);
   const questions = getAppointmentQuestionsCache(userId);
@@ -116,6 +132,7 @@ export function CareScreen({ user }: CareScreenProps) {
     labelColor: m3.onSurface,
     labelFontFamily: TYPOGRAPHY.fontFamily.bold,
     labelFontWeight: "600" as const,
+    sublabelFontSize: TYPOGRAPHY.fontSize.sm,
     style: styles.careRow,
   };
 
@@ -282,7 +299,7 @@ export function CareScreen({ user }: CareScreenProps) {
           {...rowDisc}
           icon={FLARE_FEATURE_LUCIDE.supplies}
           label="Supplies"
-          sublabel={suppliesReady ? supplyCareStatusLabel(suppliesSummary) : " "}
+          sublabel={suppliesReady ? suppliesCareLine(suppliesSummary, m3.error) : " "}
           onPress={openSupplies}
         />
         </View>
@@ -358,6 +375,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: SPACING.sm,
   },
+  dayChip: {
+    paddingHorizontal: CARE_DAY_CHIP.padH,
+    paddingVertical: CARE_DAY_CHIP.padV,
+    borderRadius: CARE_DAY_CHIP.padV + TYPOGRAPHY.type.meta.lineHeight / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "flex-start",
+  },
   emptyAppointments: {
     marginBottom: SPACING.xl,
   },
@@ -366,14 +391,6 @@ const styles = StyleSheet.create({
   },
   emptyAppointmentAction: {
     marginTop: SPACING.md,
-  },
-  dayChip: {
-    paddingHorizontal: CARE_DAY_CHIP.padH,
-    paddingVertical: CARE_DAY_CHIP.padV,
-    borderRadius: CARE_DAY_CHIP.padV + TYPOGRAPHY.type.meta.lineHeight / 2,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "flex-start",
   },
   dayChipText: {
     fontFamily: TYPOGRAPHY.fontFamily.medium,

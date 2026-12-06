@@ -168,7 +168,6 @@ import {
   LANDING_CTA_SIDE_PAD,
   LANDING_BUTTON_LABEL_SIZE,
   NAV_ROW_CHEVRON_SIZE,
-  TRACK_TILES,
   HEADER_CHROME_ICON_SIZE,
   CONFIRM_MODAL_STACK_GAP,
   CONFIRM_MODAL_ACTIONS_GAP,
@@ -4065,7 +4064,6 @@ function AccountSecurityScreen({
 function AccountLegalScreen() {
   const navigation = useNavigation<any>();
   const c = useFlareColors();
-  const m3 = todayMaterial3(c.isDark);
   const bottomScrollInset = useBottomTabScrollInset();
 
   return (
@@ -4082,9 +4080,7 @@ function AccountLegalScreen() {
               onPress={() => navigation.navigate("LegalDocument", { document: "privacy" })}
               style={styles.personalFieldRow}
             >
-              <View style={[styles.legalIconDisc, { backgroundColor: m3.primary }]}>
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.shield} size={TRACK_TILES.iconSize} color={m3.onPrimary} />
-              </View>
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.shield} size={18} color={c.primary} />
               <Text
                 style={[
                   styles.settingCardTitle,
@@ -4093,7 +4089,6 @@ function AccountLegalScreen() {
               >
                 Privacy Policy
               </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
               <View pointerEvents="none" style={styles.personalNameDivider}>
                 <Brown_separator />
               </View>
@@ -4104,9 +4099,7 @@ function AccountLegalScreen() {
               onPress={() => navigation.navigate("LegalDocument", { document: "terms" })}
               style={styles.personalFieldRow}
             >
-              <View style={[styles.legalIconDisc, { backgroundColor: m3.primary }]}>
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.card} size={TRACK_TILES.iconSize} color={m3.onPrimary} />
-              </View>
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.card} size={18} color={c.primary} />
               <Text
                 style={[
                   styles.settingCardTitle,
@@ -4115,7 +4108,6 @@ function AccountLegalScreen() {
               >
                 Terms of Use
               </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
             </Pressable>
           </View>
         </Card>
@@ -6686,13 +6678,6 @@ const styles = StyleSheet.create({
   },
   legalLinks: {
     gap: SPACING.card,
-  },
-  legalIconDisc: {
-    width: TRACK_TILES.disc,
-    height: TRACK_TILES.disc,
-    borderRadius: TRACK_TILES.disc / 2,
-    alignItems: "center",
-    justifyContent: "center",
   },
   personalFieldRow: {
     flexDirection: "row",

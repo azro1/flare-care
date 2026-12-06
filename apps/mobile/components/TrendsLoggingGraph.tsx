@@ -6,7 +6,7 @@ import { FLARE_CHROME_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../li
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
-import { SPACING } from "../designTokens";
+import { RADIUS, SPACING } from "../designTokens";
 import { formatUkDateShort } from "../lib/formatUkDate";
 import { todayMaterial3 } from "../lib/todayMaterial3";
 import { type } from "../theme/typography";
@@ -40,7 +40,6 @@ import {
   HISTORY_FILTER_GAP,
   HISTORY_FILTER_PAD_LEFT,
   HISTORY_FILTER_PAD_RIGHT,
-  HISTORY_FILTER_RADIUS,
   HISTORY_FILTER_ROW_HEIGHT,
   HISTORY_FILTER_VALUE_GAP,
   HISTORY_FILTERS_GAP,
@@ -317,11 +316,11 @@ export function TrendsLoggingGraph({
           <View style={styles.historyFilters}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Show, ${filterLabel}`}
+              accessibilityLabel={`Show, ${filterLabel}. Double tap to change.`}
               onPress={() => setFilterPickerOpen(true)}
               style={({ pressed }) => [
                 styles.historyFilterRow,
-                { backgroundColor: m3.surface },
+                { borderColor: m3.outline },
                 pressed && { opacity: 0.7 },
               ]}
             >
@@ -340,11 +339,11 @@ export function TrendsLoggingGraph({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Time period, ${periodLabel}`}
+              accessibilityLabel={`Period, ${periodLabel}. Double tap to change.`}
               onPress={() => setPeriodPickerOpen(true)}
               style={({ pressed }) => [
                 styles.historyFilterRow,
-                { backgroundColor: m3.surface },
+                { borderColor: m3.outline },
                 pressed && { opacity: 0.7 },
               ]}
             >
@@ -402,21 +401,23 @@ export function TrendsLoggingGraph({
           </Text>
           {history ? (
             loading && points.length === 0 ? (
-              <View style={[styles.historyPlot, { backgroundColor: m3.outlineVariant }]}>
+              <View style={styles.historyPlot}>
                 <ActivityIndicator color={m3.primary} />
               </View>
-            ) : empty ? (
-              <View style={[styles.historyPlot, { backgroundColor: m3.outlineVariant }]}>
-                <Text style={[styles.emptyChartCopy, { color: m3.onSurfaceVariant }]}>
-                  Log something and your days will show up here.
-                </Text>
+            ) : points.length === 0 ? (
+              <View style={styles.historyPlot}>
+                {error ? null : (
+                  <Text style={[styles.emptyChartCopy, { color: m3.onSurfaceVariant }]}>
+                    Log something and your days will show up here.
+                  </Text>
+                )}
               </View>
             ) : (
               <View accessibilityLabel={historyChartSummary(points, periodLabel)}>
                 <View style={styles.historyColumns} onLayout={onChartLayout}>
                   <View
                     pointerEvents="none"
-                    style={[styles.historyWell, { backgroundColor: m3.outlineVariant }]}
+                    style={[styles.historyBaseline, { backgroundColor: m3.outlineVariant }]}
                   />
                   {chartW > 0 ? (
                     <Svg width={chartW} height={HISTORY_CHART_HEIGHT}>
@@ -428,7 +429,7 @@ export function TrendsLoggingGraph({
                           width={bar.width}
                           height={bar.height}
                           rx={bar.rx}
-                          fill={bar.empty ? m3.surface : m3.primary}
+                          fill={bar.empty ? m3.outline : m3.primary}
                         />
                       ))}
                     </Svg>
@@ -547,7 +548,9 @@ const styles = StyleSheet.create({
   },
   historyFilterRow: {
     height: HISTORY_FILTER_ROW_HEIGHT,
-    borderRadius: HISTORY_FILTER_RADIUS,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    backgroundColor: "transparent",
     paddingLeft: HISTORY_FILTER_PAD_LEFT,
     paddingRight: HISTORY_FILTER_PAD_RIGHT,
     flexDirection: "row",
@@ -572,9 +575,12 @@ const styles = StyleSheet.create({
   historyColumns: {
     height: HISTORY_CHART_HEIGHT,
   },
-  historyWell: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: TRENDS_INSET_TRAY_RADIUS,
+  historyBaseline: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 1,
   },
   historyAxis: {
     marginTop: HISTORY_AXIS_GAP,

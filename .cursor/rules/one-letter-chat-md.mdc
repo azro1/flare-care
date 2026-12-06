@@ -10,8 +10,9 @@ From the **start of every session**: a prompt that is a single letter (one chara
 ## Do this
 
 1. Read `chat.md` in the project root.
-2. Respond to the request Simon left there.
-3. Treat that as the real prompt.
+2. Simon writes the request under `### Simon` in that file. Do the request.
+3. Do not wait for a spoken request when that file has new content.
+4. Write the reply under `### Cursor` in `chat.md`. Leave the chat window empty.
 
 ## Example
 
