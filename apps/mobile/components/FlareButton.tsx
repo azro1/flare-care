@@ -75,6 +75,7 @@ export function PrimaryButton({
   roomy,
   dialog,
   evenPadding,
+  minHeight,
   matchPagePrimary,
 }: {
   title: string;
@@ -95,6 +96,8 @@ export function PrimaryButton({
   roomy?: boolean;
   /** Shared side padding on all four sides, instead of the tall fixed height. */
   evenPadding?: boolean;
+  /** Floor for the button height. Wins over the even-padding reset. */
+  minHeight?: number;
   /** Confirm and notice modals. 40 tall, not the 54 page CTA. */
   dialog?: boolean;
   /** Dark mode uses the page primary fill and label, same as Start now and Add appointment. */
@@ -117,6 +120,7 @@ export function PrimaryButton({
         dialog ? { minHeight: FLARE_BUTTON_DIALOG_MIN_HEIGHT } : null,
         roomy ? { paddingHorizontal: SPACING.xl } : null,
         evenPadding ? { padding: FLARE_BUTTON_PADDING_H, minHeight: 0 } : null,
+        minHeight != null ? { minHeight } : null,
         noTopMargin ? { marginTop: 0 } : null,
         fitContent ? { alignSelf: "flex-start" } : null,
         onPrimary

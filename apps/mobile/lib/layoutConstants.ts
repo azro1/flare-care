@@ -556,6 +556,9 @@ export const INSTRUCTION_CARD_BODY = {
 /** Native stack nav row height (below status bar). */
 export const NAV_HEADER_BAR_HEIGHT = Platform.select({ ios: 44, default: 56 }) ?? 56;
 
+/** Smallest tap target on Android. */
+export const MIN_TAP_TARGET = 48;
+
 /** Stable window height for first-frame layout math (wizard landing, logout success align). */
 export const APP_WINDOW_HEIGHT = Dimensions.get("window").height;
 

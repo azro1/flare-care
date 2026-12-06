@@ -9,6 +9,7 @@ export type TodayMaterial3 = {
   surfaceContainerHighest: string;
   primary: string;
   onPrimary: string;
+  primaryContainer: string;
   outline: string;
   outlineVariant: string;
   error: string;
@@ -39,6 +40,7 @@ const LIGHT: TodayMaterial3 = {
   surfaceContainerHighest: "#E8E1DD",
   primary: "#6F5A4A",
   onPrimary: "#FFFFFF",
+  primaryContainer: "#F9DDC9",
   outline: "#7B7673",
   outlineVariant: "#CCC5C2",
   error: "#BA1A1A",
@@ -67,6 +69,7 @@ const DARK: TodayMaterial3 = {
   surfaceContainerHighest: "#383432",
   primary: "#DCC2AE",
   onPrimary: "#3E2D1F",
+  primaryContainer: "#564334",
   outline: "#95908D",
   outlineVariant: "#4A4644",
   error: "#FFB4AB",

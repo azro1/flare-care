@@ -1,4 +1,5 @@
 ﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { useHeaderHeight } from "@react-navigation/elements";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, InteractionManager, Pressable, StyleSheet, Text, View } from "react-native";
@@ -12,7 +13,13 @@ import { InfoHintButton } from "../components/InfoHintButton";
 import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
 import { SLATE_SAGE } from "../lib/slateSage";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { NAV_ROW_CHEVRON_SIZE, TRACK_TILES, UNDER_CARD_LINK, bottomTabBarHeight } from "../lib/layoutConstants";
+import {
+  NAV_HEADER_BAR_HEIGHT,
+  NAV_ROW_CHEVRON_SIZE,
+  TRACK_TILES,
+  UNDER_CARD_LINK,
+  bottomTabBarHeight,
+} from "../lib/layoutConstants";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import {
   deleteMedicalSupplyKit,
@@ -25,6 +32,7 @@ import {
 import { rescheduleSupplyNotificationsForUser } from "../lib/medicationNotifications";
 import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
 import { useFlareColors } from "../theme";
+import { type } from "../theme/typography";
 
 type SessionUser = { id: string };
 
@@ -49,6 +57,12 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
+  const measuredHeaderHeight = useHeaderHeight();
+  const headerHeight = measuredHeaderHeight > 0 ? measuredHeaderHeight : insets.top + NAV_HEADER_BAR_HEIGHT;
+  // Care draws Blood Test under the status bar, a 40-tall menu, and an 8 gap (plus 6).
+  const careTitleFromTop = insets.top + 6 + 40 + SPACING.sm;
+  const titleFromContentTop = Math.max(0, careTitleFromTop - headerHeight);
+  const titleLift = SPACING.lg - titleFromContentTop;
   const tabBarClearance = bottomTabBarHeight(insets.bottom);
   const { scrollBottomPad } = useTrackerThumbFabLayout(tabBarClearance);
 
@@ -200,7 +214,9 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
           style={styles.scroll}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}
         >
-          <ScreenHeader title="Supplies" />
+          <View style={{ marginTop: -titleLift, marginBottom: titleLift }}>
+            <ScreenHeader title="Supplies" />
+          </View>
           {c.isDark ? (
             entries.map(({ kit: row, itemCount, status }, index) => {
               const id = String(row.id);
@@ -331,10 +347,10 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
           >
             <Text
               style={[
-                styles.changeLinkText,
+                type.button,
                 {
                   color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight,
-                  fontFamily: TYPOGRAPHY.fontFamily.regular,
+                  fontSize: UNDER_CARD_LINK.fontSize,
                 },
               ]}
             >
@@ -395,7 +411,9 @@ const styles = StyleSheet.create({
   },
   orderCopy: { flex: 1, gap: SPACING.xxs },
   orderName: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontFamily: TYPOGRAPHY.fontFamily.medium,
+    fontWeight: TYPOGRAPHY.fontWeight.medium,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
   },
   orderDue: {
     fontSize: TYPOGRAPHY.fontSize.sm,
@@ -407,7 +425,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   changeLinkDisabled: { opacity: 0.4 },
-  changeLinkText: {
-    fontSize: UNDER_CARD_LINK.fontSize,
-  },
 });

@@ -1,19 +1,20 @@
 import React, { useCallback, useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { PixelRatio, View, Text, Pressable, StyleSheet } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { PAGE_EDGE_WASH } from "../lib/slateSage";
 import { todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
-import { bottomTabBarHeight, bottomTabBarScrollInset, CARE_DAY_CHIP, TAB_BAR } from "../lib/layoutConstants";
-import { PrimaryButton } from "../components/FlareButton";
+import { bottomTabBarHeight, bottomTabBarScrollInset, MIN_TAP_TARGET, TAB_BAR } from "../lib/layoutConstants";
+import { FLARE_BUTTON_FONT_SIZE, PrimaryButton } from "../components/FlareButton";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
+import { Brown_separator } from "../lib/brown_separator";
 import { PageFooterWash } from "../components/PageFooterWash";
-import { FLARE_FEATURE_LUCIDE, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_FEATURE_LUCIDE, FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
@@ -34,7 +35,6 @@ import {
   type SupplyDashboardSummary,
 } from "../lib/medicalSuppliesShared";
 import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
-import { formatUkGreetingDate } from "../lib/formatUkDate";
 import { formatMedicationReminderTime } from "../lib/medicationShared";
 import { todayYmd } from "../lib/bowelMovementShared";
 import { addDaysToYmd } from "../lib/medicalSuppliesShared";
@@ -60,13 +60,6 @@ function HeaderWash({ isDark }: { isDark: boolean }) {
   );
 }
 
-function visitWhenLine(row: CareCardNext): string {
-  const date = row.date ? formatUkGreetingDate(row.date) : "";
-  const hm = row.time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
-  const time = hm ? formatMedicationReminderTime(hm) : "";
-  return [date, time && time !== "Not set" ? time : ""].filter((part) => part.length > 0).join(" · ");
-}
-
 function visitDayChip(date: string | null | undefined): "Today" | "Tomorrow" | null {
   if (!date) return null;
   const ymd = date.slice(0, 10);
@@ -74,6 +67,26 @@ function visitDayChip(date: string | null | undefined): "Today" | "Tomorrow" | n
   if (ymd === today) return "Today";
   if (ymd === addDaysToYmd(today, 1)) return "Tomorrow";
   return null;
+}
+
+function visitDateParts(date: string | null | undefined): { weekday: string; day: string; month: string; spoken: string } | null {
+  if (!date) return null;
+  const ymd = date.slice(0, 10);
+  const parsed = new Date(`${ymd}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return {
+    weekday: parsed.toLocaleDateString("en-GB", { weekday: "short" }).slice(0, 3).toUpperCase(),
+    day: String(parsed.getDate()),
+    month: parsed.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3).toUpperCase(),
+    spoken: parsed.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
+  };
+}
+
+function visitClock(time: string | null | undefined): string {
+  const hm = time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
+  if (!hm) return "";
+  const formatted = formatMedicationReminderTime(hm);
+  return formatted === "Not set" ? "" : formatted.toLowerCase();
 }
 
 function countLabel(count: number, one: string, many: string): string {
@@ -120,8 +133,7 @@ export function CareScreen({ user }: CareScreenProps) {
   const [suppliesSummary, setSuppliesSummary] = useState<SupplyDashboardSummary | null>(initialSupplies);
   const [suppliesReady, setSuppliesReady] = useState(initialSupplies != null);
   const m3 = todayMaterial3(colors.isDark);
-  const visitWhen = nextAppointment ? visitWhenLine(nextAppointment) : "";
-  const visitChip = nextAppointment ? visitDayChip(nextAppointment.date) : null;
+  const visitLines = PixelRatio.getFontScale() > 1 ? 2 : 1;
   const rowDisc = {
     bareIcon: true as const,
     iconDisc: true as const,
@@ -130,8 +142,8 @@ export function CareScreen({ user }: CareScreenProps) {
     iconDiscFill: m3.primary,
     iconDiscIcon: m3.onPrimary,
     labelColor: m3.onSurface,
-    labelFontFamily: TYPOGRAPHY.fontFamily.bold,
-    labelFontWeight: "600" as const,
+    labelFontFamily: TYPOGRAPHY.fontFamily.medium,
+    labelFontWeight: TYPOGRAPHY.fontWeight.medium,
     sublabelFontSize: TYPOGRAPHY.fontSize.sm,
     style: styles.careRow,
   };
@@ -224,37 +236,80 @@ export function CareScreen({ user }: CareScreenProps) {
 
         <View style={styles.list}>
         {careReady && nextAppointment ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => navigation.navigate("AppointmentDetail", { id: String(nextAppointment.id) })}
-            style={styles.nextAppointmentBlock}
-          >
-            <View style={styles.nextAppointmentTitleRow}>
-              <Text style={[styles.nextAppointmentTitle, { color: m3.onSurface }]}>
-                {nextAppointment.type?.trim() || "Appointment"}
-              </Text>
-              {visitChip ? (
-                <View style={[styles.dayChip, { backgroundColor: m3.primary }]}>
-                  <Text style={[styles.dayChipText, { color: m3.onPrimary }]}>{visitChip}</Text>
+          <View style={[styles.visitCard, { backgroundColor: m3.primaryContainer }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={(() => {
+                const typeName = nextAppointment.type?.trim() || "Appointment";
+                const when = visitDayChip(nextAppointment.date);
+                const whenWord = when === "Today" ? "today" : when === "Tomorrow" ? "tomorrow" : "";
+                const parts = visitDateParts(nextAppointment.date);
+                const clock = visitClock(nextAppointment.time);
+                return [typeName, whenWord, parts?.spoken, clock ? `at ${clock}` : ""]
+                  .filter((part) => part.length > 0)
+                  .join(", ")
+                  .replace(", at ", " at ");
+              })()}
+              onPress={() => navigation.navigate("AppointmentDetail", { id: String(nextAppointment.id) })}
+              style={styles.visitTop}
+            >
+              {visitDateParts(nextAppointment.date) ? (
+                <View style={[styles.dateTile, { backgroundColor: m3.primary }]}>
+                  <Text style={[styles.dateCaption, { color: m3.onPrimary }]}>
+                    {visitDateParts(nextAppointment.date)?.weekday}
+                  </Text>
+                  <Text style={[styles.dateDay, { color: m3.onPrimary }]}>
+                    {visitDateParts(nextAppointment.date)?.day}
+                  </Text>
+                  <Text style={[styles.dateCaption, { color: m3.onPrimary }]}>
+                    {visitDateParts(nextAppointment.date)?.month}
+                  </Text>
                 </View>
               ) : null}
-            </View>
-            {visitWhen ? (
-              <Text style={[styles.nextAppointmentWhen, { color: m3.onSurfaceVariant }]}>{visitWhen}</Text>
-            ) : null}
-          </Pressable>
+              <View style={styles.visitCopy}>
+                <Text style={[styles.visitTitle, { color: m3.onSurface }]} numberOfLines={visitLines}>
+                  {(() => {
+                    const typeName = nextAppointment.type?.trim() || "Appointment";
+                    const when = visitDayChip(nextAppointment.date);
+                    if (when === "Today") return `${typeName} today`;
+                    if (when === "Tomorrow") return `${typeName} tomorrow`;
+                    return typeName;
+                  })()}
+                </Text>
+                <Text style={[styles.visitSubtitle, { color: m3.onSurfaceVariant }]} numberOfLines={visitLines}>
+                  {visitClock(nextAppointment.time)
+                    ? `${visitClock(nextAppointment.time)} · You've got this!`
+                    : "You've got this!"}
+                </Text>
+              </View>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add questions for your doctor"
+              hitSlop={{ top: 4, bottom: 4 }}
+              onPress={() =>
+                navigation.navigate("AppointmentDetail", { id: String(nextAppointment.id), addQuestion: true })
+              }
+              style={[styles.visitButton, { backgroundColor: m3.primary }]}
+            >
+              <View accessible={false} importantForAccessibility="no-hide-descendants">
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={16} color={m3.onPrimary} />
+              </View>
+              <Text style={[styles.visitButtonLabel, { color: m3.onPrimary }]}>Add questions for your doctor</Text>
+            </Pressable>
+          </View>
         ) : careReady ? (
           <View style={[cardSurfaceStyle(colors, { padding: SPACING.lg + 2 }), styles.emptyAppointments]}>
             <Text
               style={[
                 type.sectionHeading,
-                { color: m3.onSurface, fontSize: TYPOGRAPHY.fontSize.stat, lineHeight: 26 },
+                { color: m3.onSurface, fontSize: TYPOGRAPHY.fontSize.stat, lineHeight: 22 },
               ]}
             >
               No upcoming appointments
             </Text>
             <Text style={[type.body, styles.emptyAppointmentSupport, { color: m3.onSurfaceVariant }]}>
-              Enjoy the break. You can add one whenever you're ready.
+              Take a breather, no hospital visits for now. Enjoy your time at home!
             </Text>
             <View style={styles.emptyAppointmentAction}>
               <PrimaryButton
@@ -262,6 +317,8 @@ export function CareScreen({ user }: CareScreenProps) {
                 fitContent
                 noTopMargin
                 evenPadding
+                minHeight={MIN_TAP_TARGET}
+                labelSize={FLARE_BUTTON_FONT_SIZE}
                 onPress={openAddAppointment}
               />
             </View>
@@ -288,6 +345,7 @@ export function CareScreen({ user }: CareScreenProps) {
           }
           onPress={() => navigation.navigate("Appointments", { tab: "appointments" })}
         />
+        <Brown_separator />
         <TrayRow
           {...rowDisc}
           icon={FLARE_FEATURE_LUCIDE.reports}
@@ -295,6 +353,7 @@ export function CareScreen({ user }: CareScreenProps) {
           sublabel="Share or email"
           onPress={() => navigation.navigate("Reports")}
         />
+        <Brown_separator />
         <TrayRow
           {...rowDisc}
           icon={FLARE_FEATURE_LUCIDE.supplies}
@@ -370,18 +429,65 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xl,
     backgroundColor: "transparent",
   },
-  nextAppointmentTitleRow: {
+  visitCard: {
+    marginBottom: SPACING.xl,
+    borderRadius: RADIUS.button,
+    padding: SPACING.lg,
+  },
+  visitTop: {
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACING.sm,
+    gap: SPACING.lg,
   },
-  dayChip: {
-    paddingHorizontal: CARE_DAY_CHIP.padH,
-    paddingVertical: CARE_DAY_CHIP.padV,
-    borderRadius: CARE_DAY_CHIP.padV + TYPOGRAPHY.type.meta.lineHeight / 2,
+  dateTile: {
+    width: 64,
+    height: 72,
+    borderRadius: RADIUS.tray,
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "flex-start",
+    gap: 2.5,
+  },
+  dateCaption: {
+    fontFamily: TYPOGRAPHY.fontFamily.display,
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    lineHeight: 16,
+    letterSpacing: 0.96,
+    includeFontPadding: false,
+  },
+  dateDay: {
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
+    fontSize: 26,
+    lineHeight: 28,
+    includeFontPadding: false,
+  },
+  visitCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: SPACING.xs,
+  },
+  visitTitle: {
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
+    fontSize: type.sectionHeading.fontSize,
+    lineHeight: type.sectionHeading.lineHeight,
+  },
+  visitSubtitle: {
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontSize: TYPOGRAPHY.fontSize.md,
+    lineHeight: 20,
+  },
+  visitButton: {
+    marginTop: SPACING.md,
+    height: 40,
+    borderRadius: RADIUS.card,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: SPACING.sm,
+  },
+  visitButtonLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: 20,
   },
   emptyAppointments: {
     marginBottom: SPACING.xl,
@@ -391,23 +497,5 @@ const styles = StyleSheet.create({
   },
   emptyAppointmentAction: {
     marginTop: SPACING.md,
-  },
-  dayChipText: {
-    fontFamily: TYPOGRAPHY.fontFamily.medium,
-    fontSize: TYPOGRAPHY.type.meta.fontSize,
-    lineHeight: TYPOGRAPHY.type.meta.lineHeight,
-    includeFontPadding: false,
-  },
-  nextAppointmentTitle: {
-    flex: 1,
-    fontFamily: TYPOGRAPHY.fontFamily.bold,
-    fontSize: 22,
-    lineHeight: 26,
-  },
-  nextAppointmentWhen: {
-    marginTop: SPACING.xs + 2,
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: TYPOGRAPHY.type.time.lineHeight,
   },
 });

@@ -1,7 +1,7 @@
 ﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { LucideIcon } from "../lib/flareLucideIcons";
-import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
@@ -46,6 +46,7 @@ type SessionUser = { id: string };
 
 export type AppointmentDetailParams = {
   id: string;
+  addQuestion?: boolean;
 };
 
 function DetailEditHeaderButton({ onPress, disabled }: { onPress: () => void; disabled?: boolean }) {
@@ -138,6 +139,16 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
   const [savingQuestion, setSavingQuestion] = useState(false);
   const [questionSaveError, setQuestionSaveError] = useState("");
   const deleteInFlight = useRef(false);
+
+  useEffect(() => {
+    const addQuestion = (route.params as AppointmentDetailParams | undefined)?.addQuestion;
+    if (!addQuestion || loading || !row) return;
+    setQuestionForm(emptyAppointmentQuestionForm());
+    setEditingQuestionId(null);
+    setQuestionSaveError("");
+    setQuestionSheetOpen(true);
+    navigation.setParams({ addQuestion: undefined });
+  }, [loading, navigation, route.params, row]);
 
   const load = useCallback(async () => {
     if (!id || Number.isNaN(aptId)) {

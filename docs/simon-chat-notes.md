@@ -99,4 +99,28 @@ My Meds leaves 12 between the disc and the writing. Track was 8. It is now 12. T
 
 ## Your activity spec (6 Dec 2026)
 
-The folder is a fix for the existing Your activity screen, not a new onboarding screen. The Today card under it was left as it is. The top card: Show and Period have no fill and a 1 point outline (#7B7673 light, #95908D dark). The grey chart box is gone. A 1 point line sits under the bars (#CCC5C2 light, #4A4644 dark). Empty days use the outline colour. Picker choices were briefly the brown #6F5A4A / #DCC2AE.
+The folder is a fix for the existing Your activity screen, not a new onboarding screen. The Today card under it was left as it is. The top card: Show and Period have no fill and a 1 point outline (#7B7673 light, #95908D dark). The grey chart box is gone. A 1 point line sits under the bars (#CCC5C2 light, #4A4644 dark). Empty days use the outline colour. Picker choices were briefly the brown #6F5A4A / #DCC2AE. Saved as a63a490, including the new folders. Not pushed.
+
+## Care card title weight (6 Dec 2026)
+
+Appointments, Reports, and Supplies were font weight 600. The appointment name at the top has no font weight set. Its face is Fredoka 600. The greeting at the top of Today is Fredoka 600 SemiBold, not bold 700. No group meeting title was found. Appointments, Reports, and Supplies were briefly switched to Nunito Medium 500 to match Meds and Water, put back to Fredoka 600, then set to Nunito Medium 500, size 16, again. Loaded faces: Nunito 400, 500, 600, 700. Fredoka 600 only.
+
+## Supplies page title (6 Dec 2026)
+
+The Supplies title stays on the page, not in the header bar. It is raised so it sits level with Blood Test on Care. The writing size and face were left as they were. The list under it was left where it was.
+
+Send request on Supplies now matches History on Track: Nunito SemiBold 600, size 15, line height 20. Light #6F5A4A, dark #DCC2AE. It had been Nunito Regular 400 at the same size and colour.
+
+Supply crate names on Supplies are Nunito Medium, weight 500, size 16. They were size 14. The due line was left as it is.
+
+Inside a crate, item icons sit in the same 36 circle as Appointments and My Meds. Light #6F5A4A / white icon. Dark #DCC2AE / #3E2D1F icon. The item list card is 8 above and below and 2 on the sides. Each row is 56 tall, circle 10 from the left.
+
+Tomorrow on Care is an outline. It was a solid brown pill. The line and the word are the brown primary, #6F5A4A light and #DCC2AE dark. Today uses the same chip.
+
+## Add a supply size (6 Dec 2026)
+
+Add a supply on Today now matches Add appointment on Care. Label is size 16. Height is at least 48. Padding stays 12 on every side. The words were left as Add a supply.
+
+## Still to do visit (6 Dec 2026)
+
+Still to do keeps one visit: the earliest dated today or tomorrow. A visit today drops once its start time is earlier than now. Care’s next card skips any visit whose start time has already passed.

@@ -365,7 +365,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
             </Card>
           ) : (
             <>
-              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, marginBottom: 0 }}>
+              <Card noPadding style={styles.itemList}>
                 {items.slice(0, visibleCount).map((row) => {
                   const id = String(row.id);
                   const isSelected = selectedIds.has(id);
@@ -373,6 +373,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
                     <TrayRow
                       key={id}
                       icon={FLARE_FEATURE_LUCIDE.supplies}
+                      iconDisc
                       label={row.name}
                       sublabel={row.notes?.trim() || undefined}
                       value={row.quantity}
@@ -387,6 +388,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
                         }
                       }}
                       onLongPress={selectionMode ? undefined : () => enterSelectionWith(id)}
+                      style={styles.itemRow}
                     />
                   );
                 })}
@@ -490,6 +492,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: SPACING.xl,
     gap: SPACING.md,
+  },
+  itemList: {
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
+    paddingHorizontal: SPACING.xxs,
+    gap: 0,
+    marginBottom: 0,
+  },
+  itemRow: {
+    paddingLeft: TRACK_TILES.discInset,
+    paddingVertical: 0,
+    height: TRACK_TILES.height,
+    marginVertical: 0,
+    backgroundColor: "transparent",
   },
   emptyText: {
     fontSize: TYPOGRAPHY.fontSize.md,
