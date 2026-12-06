@@ -11,11 +11,7 @@
     "splash": {
       "image": "./assets/putty logo/coco-pulse.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFF8F5",
-      "dark": {
-        "image": "./assets/putty logo/sand-pulse.png",
-        "backgroundColor": "#151311"
-      }
+      "backgroundColor": "#FFF8F5"
     },
     "ios": {
       "supportsTablet": true,
