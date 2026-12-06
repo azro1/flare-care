@@ -1,0 +1,16 @@
+---
+description: My IBD Card redesign folder is provisional until Simon decides
+alwaysApply: true
+---
+
+# My IBD Card redesign is provisional
+
+Simon added `apps/mobile/off-screens/my ibd card` for a possible redesign of My IBD Card. He may keep it, or drop it and leave the live screen as it is. He is waiting on the full spec from Grok before he decides.
+
+## When the task touches My IBD Card or that folder
+
+- Do not treat the folder as committed direction.
+- Say that it is still undecided before changing the live screen or building from those files.
+- Leave the live screen as it is unless Simon has decided.
+
+Other screens are unaffected.

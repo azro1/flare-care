@@ -36,7 +36,7 @@ type TrayRowProps = {
   slateRadius?: number;
   icon?: LucideIcon;
   label: string;
-  sublabel?: string;
+  sublabel?: React.ReactNode;
   /** Sits in front of the sublabel. Used for the reminder bell. */
   sublabelLeading?: React.ReactNode;
   /** Sits after the sublabel and before `sublabelAfter`. Past appointments put the bell here. */
@@ -78,6 +78,8 @@ type TrayRowProps = {
   /** Trailing value face. Still-to-do time uses the text font. */
   valueFontFamily?: string;
   valueFontSize?: number;
+  /** Support line under the title. Defaults to the shared 12. */
+  sublabelFontSize?: number;
   style?: ViewStyle;
 };
 
@@ -112,6 +114,7 @@ export function TrayRow({
   labelFontWeight,
   valueFontFamily,
   valueFontSize,
+  sublabelFontSize,
   style,
 }: TrayRowProps) {
   const colors = useFlareColors();
@@ -189,6 +192,7 @@ export function TrayRow({
                   style={[
                     styles.trayRowSublabel,
                     { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                    sublabelFontSize != null ? { fontSize: sublabelFontSize } : null,
                     sublabelMiddle ? { flexShrink: 0 } : null,
                   ]}
                 >
@@ -202,6 +206,7 @@ export function TrayRow({
                   style={[
                     styles.trayRowSublabel,
                     { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                    sublabelFontSize != null ? { fontSize: sublabelFontSize } : null,
                   ]}
                 >
                   {sublabelAfter}

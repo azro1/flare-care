@@ -1,21 +1,22 @@
 ---
-description: Detailed results go in chat.md, not the chat transcript
+description: Cursor replies go in chat.md under Cursor, never in the chat window
 alwaysApply: true
 ---
 
-# HARD RULE — detailed output goes in chat.md
+# HARD RULE — replies go in chat.md only
 
-From the **start of every session**: long results do not go in the chat transcript. Dumping them there spends Simon’s usage allowance.
+From the **start of every session**: Simon reads `chat.md`. The chat window stays empty.
 
 ## Do this
 
-1. Write detailed results, summaries, verdicts, briefs, and explanations to `chat.md` in the project root.
-2. In the chat transcript, leave only a short pointer (what was written, and where).
-3. A one-line spoken or chat confirmation is enough when the detail is already in `chat.md`.
+1. Write every reply under the `### Cursor` heading in `chat.md`.
+2. Leave the chat window empty when the work is done. Simon sees the result in `chat.md`.
+3. Before replacing an old Cursor entry, save anything worth keeping in `docs/simon-chat-notes.md`. Then keep only the latest reply under `### Cursor`.
+4. Leave `### Simon` for Simon’s request. Do not wipe a request he has just left there until it has been done.
 
 ## Do not
 
-- Paste a long brief, list, or explanation into the chat when `chat.md` can hold it.
-- Replace a request Simon left in `chat.md` without reading it first. Add the new write-up; do not wipe his prompt.
+- Write the reply in the chat window or transcript.
+- Stack old Cursor entries in `chat.md`.
 
 Also recorded in `apps/mobile/DEV_NOTES.md`.

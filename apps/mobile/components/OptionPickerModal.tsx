@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { FLARE_FONT_FAMILY } from "../lib/layoutConstants";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { MOBILE_BRAND_PRIMARY } from "../theme";
 import { Brown_separator } from "../lib/brown_separator";
 
@@ -102,7 +103,7 @@ export function OptionPickerModal({
                   <Text
                     style={[
                       styles.actionLabel,
-                      { color: lightBrandChrome ? BRAND_CANCEL_BG : system.action },
+                      { color: todayMaterial3(!lightBrandChrome).onSurface },
                     ]}
                   >
                     {opt}

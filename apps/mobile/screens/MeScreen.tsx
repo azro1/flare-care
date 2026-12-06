@@ -36,15 +36,6 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
   const avatarFill = carePill.circle;
   const avatarLetter = colors.isDark ? carePill.icon : colors.onCta;
   const rowTitle = colors.text;
-  const rowDisc = {
-    plain: true as const,
-    showChevron: true as const,
-    iconDisc: true as const,
-    iconDiscFill: avatarFill,
-    iconDiscIcon: avatarLetter,
-    labelColor: rowTitle,
-    style: styles.accountRow,
-  };
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.screen }]}>
@@ -122,8 +113,14 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         ).map(([label, route, icon], index, rows) => (
           <View key={route}>
             <TrayRow
-              {...rowDisc}
+              plain
+              bareIcon
+              showChevron
+              iconDisc={false}
               icon={icon}
+              iconColor={colors.primary}
+              labelColor={rowTitle}
+              style={styles.accountRow}
               label={label}
               onPress={() => navigation.navigate(route)}
             />

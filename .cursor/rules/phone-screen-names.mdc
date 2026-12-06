@@ -1,0 +1,22 @@
+---
+description: Reports to Simon use the names on the phone, never code names
+alwaysApply: true
+---
+
+# HARD RULE — talk to Simon in phone-screen names
+
+Simon only sees the phone app. He cannot map file names, component names, token names, or code identifiers to what is on screen. He has been frustrated by that jargon more than once.
+
+## Do this
+
+In every spoken reply and every write-up in `chat.md`:
+
+- Name screens, links, and sections with the exact words on his phone. Examples: History, Symptom Logs, Your Activity, Load More Logs, Medications, My Meds, Bowel Movements, My Weight, Food & Drink, Fluid Output, Appointments, Supplies, Latest News, Track, Wellbeing Logs, Medication Logs.
+- Describe a change by the screen he opens and the words he reads.
+
+## Do not
+
+- Use internal file names, component names, token names, or code identifiers in anything Simon reads or hears, unless he explicitly asks for the code name.
+- Explain a screen by the file that draws it.
+
+Code and edits still use the real names. Only the report changes.

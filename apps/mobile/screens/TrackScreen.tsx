@@ -172,7 +172,7 @@ export function TrackScreen({ user }: TrackScreenProps) {
                     paddingHorizontal: SPACING.lg,
                     borderRadius: TODAY_M3_LAYOUT.metricsRadius,
                     backgroundColor: m3.surfaceContainerHighest,
-                    gap: SPACING.sm,
+                    gap: SPACING.md,
                     ...m3.metricsShadow,
                   },
                 ]}
