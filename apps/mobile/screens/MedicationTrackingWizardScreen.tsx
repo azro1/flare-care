@@ -1,4 +1,5 @@
-﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { Brown_separator } from "../lib/brown_separator";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
@@ -443,7 +444,9 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
         <Text style={[styles.stepTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{title}</Text>
         <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
           {list.map((item, i) => (
-            <View key={i} style={[styles.mealFoodRow, i > 0 && styles.mealFoodRowBorder, { borderTopColor: c.cardBorder }]}>
+            <View key={i}>
+              {i > 0 ? <Brown_separator /> : null}
+            <View style={styles.mealFoodRow}>
               <View style={styles.mealRowContent}>
                 <View style={styles.mealRowTop}>
                   <FlareTextInput
@@ -498,6 +501,7 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
                   <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.delete} size={20} color={c.textMuted} />
                 </Pressable>
               ) : null}
+            </View>
             </View>
           ))}
         </Card>
@@ -658,18 +662,24 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
       </ScrollView>
 
       {currentStep > 0 && !(currentStep === MEDICATION_REVIEW_STEP && !editingReviewSection) ? (
-        <View style={[styles.footer, { backgroundColor: c.screen, borderTopColor: c.cardBorder }]}>
+        <>
+        <Brown_separator />
+        <View style={[styles.footer, { backgroundColor: c.screen }]}>
           <SecondaryButton title="Back" onPress={goBackInternal} />
           {currentStep !== 1 && currentStep !== 3 && currentStep !== 5 && (!editingReviewSection || currentStep < getMedicationReviewSectionLastStep(editingReviewSection, form)) ? (
             <PrimaryButton title="Next" onPress={applyAdvance} />
           ) : null}
         </View>
+        </>
       ) : null}
 
       {currentStep === MEDICATION_REVIEW_STEP && !editingReviewSection ? (
-        <View style={[styles.fixedFooter, { backgroundColor: c.screen, borderTopColor: c.cardBorder }]}>
+        <>
+        <Brown_separator />
+        <View style={[styles.fixedFooter, { backgroundColor: c.screen }]}>
           <PrimaryButton title={submitting ? "Saving..." : "Save log"} onPress={submit} disabled={submitting || !reviewHasData} />
         </View>
+        </>
       ) : null}
 
       <OptionPickerModal visible={timePicker != null} options={TIME_OF_DAY_OPTIONS} onSelect={selectTimeOfDay} onCancel={closeTimePicker} />
@@ -769,9 +779,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: SPACING.md,
     gap: SPACING.md,
-  },
-  mealFoodRowBorder: {
-    borderTopWidth: 1,
   },
   mealRowContent: {
     flex: 1,
@@ -885,12 +892,10 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingHorizontal: SPACING.screen,
     paddingVertical: SPACING.lg,
-    borderTopWidth: 1,
   },
   fixedFooter: {
     paddingHorizontal: SPACING.screen,
     paddingVertical: SPACING.lg,
-    borderTopWidth: 1,
   },
   helpLink: {
     marginTop: SPACING.lg,

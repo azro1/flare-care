@@ -862,7 +862,7 @@ const styles = StyleSheet.create({
   caughtUp: {
     alignItems: "center",
     marginTop: TODAY_M3_LAYOUT.sectionGap,
-    gap: SPACING.md,
+    gap: SPACING.lg,
   },
   caughtUpPulse: {
     width: PULSE_FILE.width * PULSE_WAVE_SCALE,

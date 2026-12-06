@@ -7,11 +7,9 @@ import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { Card } from "../components/MidnightLagoonCard";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
+import { Brown_separator } from "../lib/brown_separator";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
-import { formatAddedAtHeader } from "../lib/logDisplay";
-import { formatUkDate } from "../lib/formatUkDate";
-import { formatUkTimeFromOccurred, occurredAtToFormParts } from "../lib/bowelMovementShared";
+import { formatUkTimeFromOccurred } from "../lib/bowelMovementShared";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
 import {
@@ -29,6 +27,27 @@ import { useFlareColors } from "../theme";
 import { OutputLogSheet } from "./OutputScreen";
 
 type SessionUser = { id: string };
+
+const ROW_CENTER_PAD = 13;
+
+/** "Thu 3 Dec 2026" — same date line as Bowel Log. */
+function formatOutputLogDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Not set";
+  const weekday = d.toLocaleDateString("en-GB", { weekday: "short" });
+  const month = d.toLocaleDateString("en-GB", { month: "short" });
+  return `${weekday} ${d.getDate()} ${month} ${d.getFullYear()}`;
+}
+
+/** "Logged Sat 5 Dec at 15:13" — when the entry was saved. */
+function formatLoggedLine(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const weekday = d.toLocaleDateString("en-GB", { weekday: "short" });
+  const month = d.toLocaleDateString("en-GB", { month: "short" });
+  const time = formatUkTimeFromOccurred(iso);
+  return `Logged ${weekday} ${d.getDate()} ${month} at ${time}`;
+}
 
 export type OutputLogDetailParams = {
   id: string;
@@ -194,55 +213,34 @@ export function OutputLogDetailScreen({ user }: { user: SessionUser }) {
     );
   }
 
-  const { date } = occurredAtToFormParts(row.occurred_at);
-
   return (
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}>
-          <Text style={[styles.addedHeader, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-            {formatAddedAtHeader(row.created_at)}
-          </Text>
-
-          <Card>
-            <View style={styles.fieldList}>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Type</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {outputKindLabel(row.kind)}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Date</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {formatUkDate(date) || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Time</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {formatUkTimeFromOccurred(row.occurred_at) || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Amount</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {formatOutputMl(row.amount_ml)}
-                </Text>
-              </View>
-            </View>
+          <Card noPadding style={styles.logCard}>
+            {(
+              [
+                { label: "Type", value: outputKindLabel(row.kind) },
+                { label: "Date", value: formatOutputLogDate(row.occurred_at) },
+                { label: "Time", value: formatUkTimeFromOccurred(row.occurred_at) || "Not set" },
+                { label: "Amount", value: formatOutputMl(row.amount_ml) },
+                ...(notes ? [{ label: "Notes", value: notes }] : []),
+              ] as const
+            ).map((item, index, items) => {
+              const rowStyle =
+                index === 0 ? styles.rowFirst : index === items.length - 1 ? styles.rowLast : styles.rowMid;
+              return (
+                <View key={item.label}>
+                  {index > 0 ? <Brown_separator /> : null}
+                  <View style={rowStyle}>
+                    <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>{item.label}</Text>
+                    <Text style={[styles.fieldValue, { color: c.text }]}>{item.value}</Text>
+                  </View>
+                </View>
+              );
+            })}
           </Card>
-
-          {notes ? (
-            <>
-              <SectionLabel>Notes</SectionLabel>
-              <Card>
-                <Text style={[styles.notesText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {notes}
-                </Text>
-              </Card>
-            </>
-          ) : null}
+          <Text style={[styles.loggedLine, { color: c.textSecondary }]}>{formatLoggedLine(row.created_at)}</Text>
         </ScrollView>
       </View>
 
@@ -266,7 +264,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: SPACING.screen,
-    paddingTop: SPACING.lg,
+    paddingTop: 0,
   },
   centered: {
     flex: 1,
@@ -277,27 +275,39 @@ const styles = StyleSheet.create({
   mutedText: {
     fontSize: TYPOGRAPHY.fontSize.md,
   },
-  addedHeader: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    marginBottom: SPACING.lg,
+  logCard: {
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    marginTop: SPACING.sm,
+    marginBottom: 0,
   },
-  fieldList: {
-    gap: SPACING.md,
+  rowMid: {
+    minHeight: 72,
+    justifyContent: "center",
   },
-  fieldRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  rowFirst: {
+    paddingBottom: ROW_CENTER_PAD,
+  },
+  rowLast: {
+    paddingTop: ROW_CENTER_PAD,
   },
   fieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.sm,
+    lineHeight: 18,
   },
   fieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    marginTop: 4,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.button,
+    lineHeight: 24,
   },
-  notesText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
+  loggedLine: {
+    marginTop: 20,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.sm,
+    lineHeight: 18,
   },
   headerEditDeleteRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   headerIconBtn: { width: HEADER_ACTION_BTN_WIDTH, height: 44, alignItems: "center", justifyContent: "center" },

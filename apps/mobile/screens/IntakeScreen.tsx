@@ -1,4 +1,4 @@
-﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useMemo, useRef, useState } from "react";
@@ -36,19 +36,23 @@ import {
   NAV_ROW_CHEVRON_SIZE,
   SCREEN_EDGE_PADDING,
   TRACK_TILES,
+  UNDER_CARD_LINK,
   TIME_PICKER_MINUTE_INTERVAL,
   bottomTabBarHeight,
 } from "../lib/layoutConstants";
 import {
   INTAKE_KIND_OPTIONS,
+  INTAKE_SIZE_OPTIONS,
   deleteIntakesForUser,
   getIntakeListCache,
   intakeKindIcon,
   intakeKindLabel,
+  intakeSizeLabel,
   intakePayloadFromForm,
   invalidateIntakeListCache,
   normalizeIntakeKind,
   normalizeIntakeMlInput,
+  normalizeIntakeQuantityInput,
   quickIntakeFormState,
   setIntakeListCache,
   validateIntakeForm,
@@ -59,6 +63,7 @@ import {
 import { LOG_HISTORY_LOAD_MORE_BATCH } from "../components/LogHistoryList";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 type SessionUser = { id: string };
 
@@ -114,6 +119,7 @@ export function IntakeLogSheet({
   const [timePickerOpen, setTimePickerOpen] = useState(false);
   const [pickerDraftTime, setPickerDraftTime] = useState<Date | null>(null);
   const [kindPickerOpen, setKindPickerOpen] = useState(false);
+  const [portionPickerOpen, setPortionPickerOpen] = useState(false);
 
   React.useEffect(() => {
     if (visible) {
@@ -122,6 +128,7 @@ export function IntakeLogSheet({
       setDatePickerOpen(false);
       setTimePickerOpen(false);
       setKindPickerOpen(false);
+      setPortionPickerOpen(false);
       setPickerDraftDate(null);
       setPickerDraftTime(null);
     }
@@ -170,6 +177,7 @@ export function IntakeLogSheet({
   };
 
   const kindLabel = intakeKindLabel(form.kind);
+  const portionLabel = intakeSizeLabel(form.size);
 
   return (
     <>
@@ -205,6 +213,7 @@ export function IntakeLogSheet({
             onPress={() => {
               setDatePickerOpen(false);
               setTimePickerOpen(false);
+              setPortionPickerOpen(false);
               setPickerDraftDate(null);
               setPickerDraftTime(null);
               setKindPickerOpen(true);
@@ -226,6 +235,7 @@ export function IntakeLogSheet({
               accessibilityLabel="Date"
               onPress={() => {
                 setKindPickerOpen(false);
+                setPortionPickerOpen(false);
                 setTimePickerOpen(false);
                 setPickerDraftTime(null);
                 setPickerDraftDate(form.date ? parseYmd(form.date) : new Date());
@@ -246,6 +256,7 @@ export function IntakeLogSheet({
               accessibilityLabel="Time"
               onPress={() => {
                 setKindPickerOpen(false);
+                setPortionPickerOpen(false);
                 setDatePickerOpen(false);
                 setPickerDraftDate(null);
                 setPickerDraftTime(formDateTimeToDate(form.date, form.time));
@@ -271,6 +282,48 @@ export function IntakeLogSheet({
             autoCapitalize="sentences"
             style={fieldStyle}
           />
+        </View>
+
+        <View style={formSheetStyles.whenRow}>
+          <View style={formSheetStyles.whenCol}>
+            <SheetFieldLabel>Portion</SheetFieldLabel>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={portionLabel ? `Portion, ${portionLabel}` : "Choose portion"}
+              onPress={() => {
+                setKindPickerOpen(false);
+                setDatePickerOpen(false);
+                setTimePickerOpen(false);
+                setPickerDraftDate(null);
+                setPickerDraftTime(null);
+                setPortionPickerOpen(true);
+              }}
+              style={[formSheetStyles.whenPill, fieldStyle]}
+            >
+              <Text
+                style={[
+                  formSheetStyles.whenPillText,
+                  { color: portionLabel ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                ]}
+                numberOfLines={1}
+              >
+                {portionLabel || "Select"}
+              </Text>
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
+            </Pressable>
+          </View>
+          <View style={formSheetStyles.whenCol}>
+            <SheetFieldLabel>Qty</SheetFieldLabel>
+            <FlareTextInput
+              value={form.quantity}
+              onChangeText={(quantity) => setField("quantity", normalizeIntakeQuantityInput(quantity))}
+              placeholder="0–99"
+              placeholderTextColor={c.sheetPlaceholder}
+              keyboardType="number-pad"
+              maxLength={2}
+              style={fieldStyle}
+            />
+          </View>
         </View>
 
         {form.kind === "drink" ? (
@@ -317,6 +370,16 @@ export function IntakeLogSheet({
           setKindPickerOpen(false);
         }}
         onCancel={() => setKindPickerOpen(false)}
+      />
+      <OptionPickerModal
+        visible={portionPickerOpen}
+        options={INTAKE_SIZE_OPTIONS.map((o) => o.label)}
+        onSelect={(label) => {
+          const match = INTAKE_SIZE_OPTIONS.find((o) => o.label === label);
+          if (match) setField("size", match.value);
+          setPortionPickerOpen(false);
+        }}
+        onCancel={() => setPortionPickerOpen(false)}
       />
     </>
   );
@@ -490,14 +553,14 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
                   marginBottom: 0,
                 }}
               >
-                {activeRows.map((row) => {
+                {activeRows.map((row, index) => {
                   const timestamp = new Date(row.occurred_at).toLocaleDateString("en-GB", {
                     day: "numeric",
                     month: "short",
                   });
                   return (
+                    <View key={row.id}>
                     <TrayRow
-                      key={row.id}
                       icon={intakeKindIcon(row.kind)}
                       iconDisc
                       label={row.body}
@@ -522,6 +585,8 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
                       }}
                       onLongPress={selectionMode ? undefined : () => enterSelectionWith(String(row.id))}
                     />
+                    {index < activeRows.length - 1 ? <Brown_separator /> : null}
+                    </View>
                   );
                 })}
               </Card>
@@ -532,7 +597,7 @@ export function IntakeScreen({ user }: { user: SessionUser }) {
                   onPress={() => void loadMoreHistory()}
                   style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text style={[styles.loadMoreText, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                     {historyLoadingMore ? "loading…" : "load more"}
                   </Text>
                 </Pressable>
@@ -588,11 +653,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   loadMore: {
-    paddingVertical: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
     alignItems: "center",
   },
   loadMoreText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
   sheetRoot: { flex: 1 },
   sheetHeader: {
@@ -601,7 +669,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 8,
     paddingBottom: SCREEN_EDGE_PADDING,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   sheetClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   sheetTitle: { fontSize: FLARE_FONT_SIZE.navTitle, fontFamily: FLARE_FONT_FAMILY.bold },

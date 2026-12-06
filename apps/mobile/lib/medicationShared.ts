@@ -1,4 +1,3 @@
-import { LOG_HISTORY_LOAD_MORE_BATCH } from "./logHistoryConstants";
 import { TIME_PICKER_MINUTE_INTERVAL } from "./layoutConstants";
 import { sanitizeNotesMobile } from "./symptomWizardShared";
 import { supabase, TABLES } from "./supabase";
@@ -212,11 +211,16 @@ export function isMedsSectionRoute(routeName: string | undefined): boolean {
   return (MEDS_SECTION_ROUTE_NAMES as readonly string[]).includes(routeName ?? "");
 }
 
+/** My Meds: show every medication up to this count. The first page is the same number. The load more link appears once there are more. */
+export const MEDS_LIST_INITIAL_VISIBLE = 10;
+/** My Meds: how many more medications each load more tap reveals. */
+export const MEDS_LIST_LOAD_MORE_INCREMENT = 5;
+
 const medsListExpandedCountByUserId: Record<string, number> = {};
 
 export function getMedsListExpandedCount(
   userId: string,
-  initialVisible = LOG_HISTORY_LOAD_MORE_BATCH,
+  initialVisible = MEDS_LIST_INITIAL_VISIBLE,
 ): number {
   return medsListExpandedCountByUserId[userId] ?? initialVisible;
 }
@@ -225,7 +229,7 @@ export function setMedsListExpandedCount(userId: string, count: number) {
   medsListExpandedCountByUserId[userId] = count;
 }
 
-export function resetMedsListExpansion(userId: string, initialVisible = LOG_HISTORY_LOAD_MORE_BATCH) {
+export function resetMedsListExpansion(userId: string, initialVisible = MEDS_LIST_INITIAL_VISIBLE) {
   medsListExpandedCountByUserId[userId] = initialVisible;
 }
 

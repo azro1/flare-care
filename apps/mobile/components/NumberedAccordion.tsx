@@ -11,6 +11,7 @@ import {
   STACKED_LINE_GAP,
 } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 export type NumberedAccordionSection = {
   id: string;
@@ -55,15 +56,7 @@ export function NumberedAccordion({
           const n = index + 1;
           const label = numbered ? `${n}. ${section.title}` : section.title;
           return (
-            <View
-              key={section.id}
-              style={[
-                styles.accordionItem,
-                index < sections.length - 1
-                  ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder }
-                  : null,
-              ]}
-            >
+            <View key={section.id} style={styles.accordionItem}>
               {collapsible ? (
                 <Pressable
                   accessibilityRole="button"
@@ -88,6 +81,7 @@ export function NumberedAccordion({
                 </View>
               )}
               {open ? <View style={styles.accordionBody}>{section.body}</View> : null}
+              {index < sections.length - 1 ? <Brown_separator /> : null}
             </View>
           );
         })}

@@ -1,4 +1,4 @@
-﻿import "react-native-gesture-handler";
+import "react-native-gesture-handler";
 import { Image as ExpoImage } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
@@ -96,7 +96,7 @@ import { MidnightLagoonLogList } from "./components/MidnightLagoonLogList";
 import { SectionLabel } from "./components/MidnightLagoonSectionLabel";
 import { FlareThemeProvider, useFlareColors, useFlareTheme } from "./theme";
 import { DIMENSIONS, OPACITY, RADIUS, SPACING, TYPOGRAPHY, smallTextTracking } from "./designTokens";
-import { SageDivider, sageSeparatorColor } from "./lib/sageSeparators";
+import { Brown_separator } from "./lib/brown_separator";
 import { type as textRoles } from "./theme/typography";
 import { formatUkDate, formatUkDateShort, formatUkGreetingDate } from "./lib/formatUkDate";
 import { formatUkTimeFromOccurred, todayYmd } from "./lib/bowelMovementShared";
@@ -166,6 +166,7 @@ import {
   SCREEN_EDGE_PADDING,
   FULL_WIDTH_CTA_EDGE_PADDING,
   LANDING_CTA_SIDE_PAD,
+  LANDING_BUTTON_LABEL_SIZE,
   NAV_ROW_CHEVRON_SIZE,
   TRACK_TILES,
   HEADER_CHROME_ICON_SIZE,
@@ -196,7 +197,6 @@ import {
   LogHistoryCard,
   LogHistoryEmptyState,
   buildBrowseLogRowItem,
-  buildTimestampLogRowItem,
   logHistoryCardStyles,
   logHistoryListStyles,
 } from "./components/LogHistoryList";
@@ -293,7 +293,7 @@ import { MedicalSuppliesSetupRoute } from "./screens/MedicalSuppliesSetupScreen"
 import { OutAboutScreen } from "./screens/OutAboutScreen";
 import { GoingOutScreen } from "./screens/GoingOutScreen";
 import { FindToiletScreen } from "./screens/FindToiletScreen";
-import { MyCardScreen } from "./screens/MyCardScreen";
+import { MyIbdCardRedesignScreen } from "./screens/MyIbdCardRedesignScreen";
 import { MyToolsScreen } from "./screens/MyToolsScreen";
 import { MY_TOOLS_HINT } from "./lib/myToolsShared";
 import {
@@ -366,7 +366,7 @@ const OFF_LANDING = {
   radius: 16,
   side: 24,
   icon: 22,
-  buttonLabel: 17,
+  buttonLabel: LANDING_BUTTON_LABEL_SIZE,
   termsSize: 12.5,
 } as const;
 
@@ -406,7 +406,7 @@ function FlareBrandLockup({
 }) {
   return (
     <View style={[styles.flareBrandLockup, style]}>
-      <BrandMascot style={styles.splashLogoSlot} />
+      <BrandMascot />
       {/* Brand wordmark = logo; don't scale with OS display size or it clips on small phones. */}
       <Text
         allowFontScaling={false}
@@ -1371,7 +1371,7 @@ function AuthScreen({
       onRequestClose={closeLegalSheet}
     >
       <View style={[styles.legalModalRoot, { backgroundColor: cAuth.screen, paddingTop: insets.top }]}>
-        <View style={[styles.legalModalHeader, { borderBottomColor: cAuth.cardBorder }]}>
+        <View style={styles.legalModalHeader}>
           <Text style={[styles.legalModalTitle, { color: cAuth.text }]}>Terms of Use</Text>
           <Pressable
             accessibilityRole="button"
@@ -1382,6 +1382,7 @@ function AuthScreen({
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={HEADER_CHROME_ICON_SIZE} color={cAuth.text} />
           </Pressable>
         </View>
+        <Brown_separator />
         <ScrollView
           style={styles.legalModalScroll}
           contentContainerStyle={[styles.legalModalScrollContent, { paddingBottom: Math.max(insets.bottom, 24) }]}
@@ -2303,13 +2304,11 @@ function MedicationTrackingHistoryScreen({ user }: { user: SessionUser }) {
       void refresh();
     }, [refresh, syncExpandedFromCache]),
   );
-  const medicationLogItems = rows.map((row) =>
-    buildTimestampLogRowItem({
-      id: String(row.id),
-      title: "Medication Log",
-      whenIso: row.created_at,
-    }),
-  );
+  const medicationLogItems = rows.map((row) => ({
+    id: String(row.id),
+    label: formatUkDateShort(row.created_at),
+    value: formatUkTimeFromOccurred(row.created_at),
+  }));
 
   const handleBulkDeleteConfirm = useCallback(() => {
     void runBulkDelete(async (ids) => {
@@ -2327,12 +2326,14 @@ function MedicationTrackingHistoryScreen({ user }: { user: SessionUser }) {
   return (
     <>
       <MidnightLagoonLogList
-        items={medicationLogItems.map((item) => ({ id: item.id, label: item.title, whenIso: item.whenIso }))}
+        items={medicationLogItems}
         visibleCount={visibleCount}
         hasMore={hasMore}
         loading={loading}
         loadingMore={loadingMore}
         icon={FLARE_FEATURE_LUCIDE.meds}
+        iconDisc
+        matchMedsCard
         emptyText="No medication logs yet."
         onPressItem={(logId) => navigation.navigate("MedicationLogDetail", { id: logId })}
         onLoadMore={() => void loadMore()}
@@ -3724,9 +3725,7 @@ function AccountPersonalDetailsScreen({
               </Text>
             </View>
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.textSecondary} />
-            <View pointerEvents="none" style={styles.personalNameDivider}>
-              <SageDivider color={sageSeparatorColor(c.isDark)} />
-            </View>
+            <Brown_separator />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -4093,9 +4092,7 @@ function AccountLegalScreen() {
                 Privacy Policy
               </Text>
               <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
-              <View pointerEvents="none" style={styles.personalNameDivider}>
-                <SageDivider color={sageSeparatorColor(c.isDark)} />
-              </View>
+              <Brown_separator />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -5010,10 +5007,11 @@ function AppTabs({
       </View>
     ) : headerHidesOverflowMenu ? null : (
       <HeaderOverflowMenu
-        navigation={navigation}
-        routeName={route.name}
-        edgePadding={SCREEN_EDGE_PADDING}
-      />
+          navigation={navigation}
+          routeName={route.name}
+          edgePadding={SCREEN_EDGE_PADDING}
+          tap48={route.name === "MyCard"}
+        />
     );
 
     return {
@@ -5065,7 +5063,7 @@ function AppTabs({
       headerTitleAlign: "center",
       headerLargeTitleEnabled: false,
       headerLargeTitleShadowVisible: false,
-      headerStyle: { backgroundColor: colors.screenSolid },
+      headerStyle: { backgroundColor: route.name === "MyCard" ? todayMaterial3(colors.isDark).surface : colors.screenSolid },
       headerTitleStyle: {
         fontFamily: FLARE_FONT_FAMILY.greeting,
         fontSize:
@@ -5078,7 +5076,7 @@ function AppTabs({
       },
       headerTintColor: colors.textMuted,
       headerShadowVisible: false,
-      contentStyle: { backgroundColor: colors.screenSolid },
+      contentStyle: { backgroundColor: route.name === "MyCard" ? todayMaterial3(colors.isDark).surface : colors.screenSolid },
       headerBackVisible: false,
       /** Match `styles.screen` horizontal inset so header controls line up with cards. */
       headerRightContainerStyle: { paddingRight: SCREEN_EDGE_PADDING, paddingLeft: 0 },
@@ -5097,12 +5095,12 @@ function AppTabs({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Back"
-                hitSlop={{ top: 10, bottom: 10, left: 8, right: 20 }}
+                hitSlop={route.name === "MyCard" ? undefined : { top: 10, bottom: 10, left: 8, right: 20 }}
                 onPress={() => {
                   if (navigation.canGoBack()) navigation.goBack();
                   else navigation.navigate("Today");
                 }}
-                style={styles.headerBackButton}
+                style={route.name === "MyCard" ? styles.headerBackButton48 : styles.headerBackButton}
               >
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.back} size={HEADER_CHROME_ICON_SIZE} color={colors.text} />
               </Pressable>
@@ -5196,7 +5194,7 @@ function AppTabs({
             <AppStack.Screen name="OutAbout">{() => <OutAboutScreen />}</AppStack.Screen>
             <AppStack.Screen name="GoingOut">{() => <GoingOutScreen userId={user.id} />}</AppStack.Screen>
             <AppStack.Screen name="FindToilet">{() => <FindToiletScreen />}</AppStack.Screen>
-            <AppStack.Screen name="MyCard">{() => <MyCardScreen userId={user.id} />}</AppStack.Screen>
+            <AppStack.Screen name="MyCard">{() => <MyIbdCardRedesignScreen userId={user.id} />}</AppStack.Screen>
             <AppStack.Screen name="MyTools">{() => <MyToolsScreen />}</AppStack.Screen>
             <AppStack.Screen name="LatestNews">{() => <LatestNewsScreen user={user} />}</AppStack.Screen>
             <AppStack.Screen name="Account">
@@ -5946,10 +5944,7 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
   },
-  /** Splash only. The shared logo slot keeps its 16 dp margin for the sign-in screens. */
-  splashLogoSlot: { marginBottom: 0 },
   authStepBrand: {
     width: "100%",
     alignItems: "center",
@@ -5995,7 +5990,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   legalModalTitle: { fontSize: 17, fontFamily: TYPOGRAPHY.fontFamily.semibold },
   legalModalScroll: { flex: 1 },
@@ -6282,6 +6276,14 @@ const styles = StyleSheet.create({
     paddingRight: 10,
     minHeight: 44,
   },
+  /** My IBD Card only. 48dp box; the arrow stays on the leading edge. */
+  headerBackButton48: {
+    width: 48,
+    height: 48,
+    justifyContent: "center",
+    alignItems: "flex-start",
+    paddingLeft: Platform.OS === "ios" ? 6 : 4,
+  },
   headerDeleteButton: {
     justifyContent: "center",
     alignItems: "flex-end",
@@ -6541,7 +6543,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   /** After today’s list — away from Daily Check-in title band. */
-  activityNoteRowDivider: { borderBottomWidth: 1 },
   aboutTagline: {
     fontFamily: TYPOGRAPHY.fontFamily.regular,
     fontSize: 13,
@@ -6671,13 +6672,6 @@ const styles = StyleSheet.create({
   },
   personalDetailsStack: {
     gap: SPACING.card,
-  },
-  personalNameDivider: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    height: StyleSheet.hairlineWidth,
-    bottom: -(SPACING.card - StyleSheet.hairlineWidth) / 2,
   },
   legalLinks: {
     gap: SPACING.card,

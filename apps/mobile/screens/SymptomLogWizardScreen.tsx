@@ -1,4 +1,5 @@
-﻿import { FLARE_FEATURE_LUCIDE, FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_FEATURE_LUCIDE, FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
+import { Brown_separator } from "../lib/brown_separator";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
@@ -99,6 +100,10 @@ function drinkAmountInputValue(quantity: string): string {
 function drinkQuantityFromInput(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, "");
   return digits ? `${digits} ml` : "";
+}
+
+function foodQuantityFromInput(raw: string): string {
+  return raw.replace(/[^0-9]/g, "").slice(0, 2);
 }
 
 const SYMPTOM_REVIEW_STEP = SYMPTOM_WIZARD_REVIEW_STEP;
@@ -650,10 +655,9 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
               ) : (
                 foodEntries.map(({ item, index }, originalIndex) => {
                   return (
-                    <View
-                      key={index}
-                      style={[styles.mealFoodRow, originalIndex > 0 && styles.mealFoodRowBorder, { borderTopColor: c.cardBorder }]}
-                    >
+                    <View key={index}>
+                      {originalIndex > 0 ? <Brown_separator /> : null}
+                    <View style={styles.mealFoodRow}>
                       <View style={styles.mealRowContent}>
                         <View style={styles.mealRowTop}>
                           <FlareTextInput
@@ -664,8 +668,10 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
                           />
                           <FlareTextInput
                             value={item.quantity && !["Small", "Medium", "Large"].includes(item.quantity) ? item.quantity : item.quantity || ""}
-                            onChangeText={(t) => patchRow(index, { quantity: t, kind: "food" })}
-                            placeholder="Amount"
+                            onChangeText={(t) => patchRow(index, { quantity: foodQuantityFromInput(t), kind: "food" })}
+                            placeholder="Qty"
+                            keyboardType="number-pad"
+                            maxLength={["Small", "Medium", "Large"].includes(item.quantity) ? undefined : 2}
                             style={styles.mealAmountInputSmall}
                           />
                         </View>
@@ -698,6 +704,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
                         </Pressable>
                       ) : null}
                     </View>
+                    </View>
                   );
                 })
               )}
@@ -723,10 +730,9 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
               ) : (
                 drinkEntries.map(({ item, index }, originalIndex) => {
                   return (
-                    <View
-                      key={index}
-                      style={[styles.mealFoodRow, originalIndex > 0 && styles.mealFoodRowBorder, { borderTopColor: c.cardBorder }]}
-                    >
+                    <View key={index}>
+                      {originalIndex > 0 ? <Brown_separator /> : null}
+                    <View style={styles.mealFoodRow}>
                       <View style={styles.mealRowContent}>
                         <View style={styles.mealRowTop}>
                           <FlareTextInput
@@ -771,6 +777,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
                           <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.delete} size={20} color={c.textMuted} />
                         </Pressable>
                       ) : null}
+                    </View>
                     </View>
                   );
                 })
@@ -1196,20 +1203,26 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
       </ScrollView>
 
       {currentStep > 0 && currentStep !== SYMPTOM_REVIEW_STEP ? (
-        <View style={[styles.footer, { backgroundColor: c.screen, borderTopColor: c.cardBorder }]}>
+        <>
+        <Brown_separator />
+        <View style={[styles.footer, { backgroundColor: c.screen }]}>
           <SecondaryButton title="Back" onPress={goBackInternal} />
           {currentStep >= 13 && currentStep <= 16 ? <PrimaryButton title="Next" onPress={applyAdvance} /> : null}
         </View>
+        </>
       ) : null}
 
       {currentStep === SYMPTOM_REVIEW_STEP && !editingReviewSection ? (
-        <View style={[styles.fixedFooter, { backgroundColor: c.screen, borderTopColor: c.cardBorder }]}>
+        <>
+        <Brown_separator />
+        <View style={[styles.fixedFooter, { backgroundColor: c.screen }]}>
           <PrimaryButton
             title={submitting ? "Saving..." : "Save log"}
             onPress={submit}
             disabled={submitting}
           />
         </View>
+        </>
       ) : null}
 
       {picker && (
@@ -1349,9 +1362,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: SPACING.md,
     gap: SPACING.md,
-  },
-  mealFoodRowBorder: {
-    borderTopWidth: 1,
   },
   mealFoodRowLeft: {
     flex: 1,
@@ -1514,12 +1524,10 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingHorizontal: SPACING.screen,
     paddingVertical: SPACING.lg,
-    borderTopWidth: 1,
   },
   fixedFooter: {
     paddingHorizontal: SPACING.screen,
     paddingVertical: SPACING.lg,
-    borderTopWidth: 1,
   },
   modalOverlay: {
     ...StyleSheet.absoluteFillObject,

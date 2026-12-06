@@ -7,7 +7,7 @@ import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { NewsFeedCard, newsFeedListStyles } from "../components/NewsFeed";
 import { dashboardSnapshotByUserId } from "../lib/dashboardSnapshotCache";
 import { LOG_HISTORY_LOAD_MORE_BATCH } from "../lib/logHistoryConstants";
-import { bottomTabBarScrollInset } from "../lib/layoutConstants";
+import { bottomTabBarScrollInset, UNDER_CARD_LINK } from "../lib/layoutConstants";
 import { mapNewsItems, newsApiBase } from "../lib/newsShared";
 import { logHistoryListStyles } from "../components/LogHistoryList";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
@@ -137,11 +137,10 @@ export function LatestNewsScreen({ user }: { user: SessionUser }) {
                 onPress={loadMore}
                 style={({ pressed }) => [
                   logHistoryListStyles.loadMoreRow,
-                  { paddingBottom: SPACING.sm },
                   pressed && { opacity: 0.7 },
                 ]}
               >
-                <Text style={[logHistoryListStyles.loadMoreLabel, { color: c.link }]}>load more</Text>
+                <Text style={[logHistoryListStyles.loadMoreLabel, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight }]}>load more</Text>
               </Pressable>
             ) : null}
           </>

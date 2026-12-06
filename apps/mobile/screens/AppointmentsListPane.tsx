@@ -29,7 +29,7 @@ import {
   type AppointmentsTab,
 } from "../lib/appointmentShared";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { NAV_ROW_CHEVRON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
+import { NAV_ROW_CHEVRON_SIZE, TRACK_TILES, UNDER_CARD_LINK } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
@@ -189,7 +189,7 @@ export function AppointmentsListPane({
 
           {hasMore ? (
             <Pressable accessibilityRole="button" onPress={loadMore} style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}>
-              <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>load more</Text>
+              <Text style={[styles.loadMoreText, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>load more</Text>
             </Pressable>
           ) : null}
         </>
@@ -197,7 +197,17 @@ export function AppointmentsListPane({
 
       {onSummaryPress && !selectionMode ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Appointment Summary" onPress={onSummaryPress} style={({ pressed }) => [styles.summaryLink, pressed && { opacity: 0.85 }]}>
-          <Text style={[styles.summaryLinkText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Appointment Summary</Text>
+          <Text
+            style={[
+              styles.summaryLinkText,
+              {
+                color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight,
+                fontFamily: TYPOGRAPHY.fontFamily.regular,
+              },
+            ]}
+          >
+            Appointment Summary
+          </Text>
           <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
         </Pressable>
       ) : null}
@@ -262,21 +272,25 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   loadMore: {
-    paddingVertical: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
     alignItems: "center",
   },
   loadMoreText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
   summaryLink: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "center",
     gap: SPACING.xs,
-    paddingVertical: SPACING.md,
-    marginTop: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
   },
   summaryLinkText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
 });

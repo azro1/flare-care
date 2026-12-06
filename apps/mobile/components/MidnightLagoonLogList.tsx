@@ -13,9 +13,10 @@ import { TrayRow } from "./MidnightLagoonTray";
 import { FlareLucideIcon } from "../lib/flareLucideIcons";
 import { formatLogWhenLine } from "../lib/logDisplay";
 import { todayMaterial3 } from "../lib/todayMaterial3";
-import { TRACK_TILES } from "../lib/layoutConstants";
+import { TRACK_TILES, UNDER_CARD_LINK } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { useFlareColors } from "../theme";
+import { type } from "../theme/typography";
 
 export type MidnightLagoonLogListItem = {
   id: string;
@@ -120,12 +121,25 @@ export function MidnightLagoonLogList({
                 accessibilityLabel="load more logs"
                 onPress={onLoadMore}
                 disabled={loadingMore}
-                style={({ pressed }) => [styles.loadMore, pressed && !loadingMore && { opacity: 0.7 }]}
+                style={({ pressed }) => [
+                  styles.loadMore,
+                  matchMedsCard ? styles.loadMoreSymptom : styles.loadMoreToWords,
+                  pressed && !loadingMore && { opacity: 0.7 },
+                ]}
               >
                 {loadingMore ? (
                   <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <Text style={[styles.loadMoreText, { color: colors.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text
+                    style={[
+                      styles.loadMoreText,
+                      {
+                        color: colors.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight,
+                        fontFamily: TYPOGRAPHY.fontFamily.medium,
+                        lineHeight: type.button.lineHeight,
+                      },
+                    ]}
+                  >
                     load more logs
                   </Text>
                 )}
@@ -152,6 +166,7 @@ const styles = StyleSheet.create({
   listCard: {
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
+    marginBottom: 0,
   },
   medsCard: {
     paddingTop: SPACING.sm,
@@ -177,10 +192,23 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   loadMore: {
-    paddingVertical: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    paddingBottom: SPACING.md,
     alignItems: "center",
   },
+  /** Symptom logs only. Same 44px centred hit box as Your activity, so the words sit the same distance under the card. */
+  loadMoreSymptom: {
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
+  },
+  /** Medication Logs and Wellbeing Logs. Same 24px gap and centred words as Symptom Logs. */
+  loadMoreToWords: {
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
+  },
   loadMoreText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
 });

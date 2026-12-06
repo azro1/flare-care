@@ -33,6 +33,8 @@ import {
   FLARE_FONT_FAMILY,
   FLARE_FONT_SIZE,
   CARD_SECTION_INNER_GAP,
+  TRACK_TILES,
+  UNDER_CARD_LINK,
   SCREEN_EDGE_PADDING,
   bottomTabBarHeight,
 } from "../lib/layoutConstants";
@@ -351,7 +353,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
             </Card>
           ) : (
             <>
-              <Card noPadding>
+              <Card noPadding style={{ marginBottom: 0 }}>
                 {historyRows.map((row) => {
                   const timestamp = new Date(row.date).toLocaleDateString("en-GB", {
                     day: "numeric",
@@ -362,6 +364,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
                       key={row.id}
                       plain
                       icon={FLARE_FEATURE_LUCIDE.weight}
+                      iconDisc
                       label={formatWeightKg(row.value_kg)}
                       value={timestamp}
                       showChevron
@@ -384,7 +387,7 @@ export function WeightScreen({ user }: { user: SessionUser }) {
                   onPress={() => void loadMoreHistory()}
                   style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text style={[styles.loadMoreText, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                     {historyLoadingMore ? "loading…" : "load more"}
                   </Text>
                 </Pressable>
@@ -438,11 +441,14 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   loadMore: {
-    paddingVertical: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
     alignItems: "center",
   },
   loadMoreText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
   sheetRoot: { flex: 1 },
   sheetHeader: {
@@ -451,7 +457,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 8,
     paddingBottom: SCREEN_EDGE_PADDING,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   sheetClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   sheetTitle: { fontSize: FLARE_FONT_SIZE.navTitle, fontFamily: FLARE_FONT_FAMILY.bold },

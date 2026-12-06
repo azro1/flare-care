@@ -6,7 +6,7 @@ import { TrayRow } from "../components/MidnightLagoonTray";
 import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { BRIEF_WEEK_PRESETS } from "../lib/appointmentBriefShared";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { TRACK_TILES } from "../lib/layoutConstants";
+import { TRACK_TILES, UNDER_CARD_LINK } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 
 export function AppointmentBriefContent() {
@@ -61,7 +61,15 @@ export function AppointmentBriefContent() {
           onPress={() => navigation.navigate("AccountHelp", { expandSection: "appointmentSummary" })}
           style={({ pressed }) => [styles.needHelpLink, pressed && { opacity: 0.7 }]}
         >
-          <Text style={[styles.needHelpLinkLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+          <Text
+            style={[
+              styles.needHelpLinkLabel,
+              {
+                color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight,
+                fontFamily: TYPOGRAPHY.fontFamily.regular,
+              },
+            ]}
+          >
             Still need help?
           </Text>
         </Pressable>
@@ -87,15 +95,16 @@ const styles = StyleSheet.create({
   },
   needHelpBlock: {
     alignItems: "center",
-    marginTop: TRACK_TILES.sectionGap - SPACING.card,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
     paddingHorizontal: SPACING.lg,
   },
   needHelpLink: {
     alignSelf: "center",
-    paddingVertical: SPACING.sm,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
   },
   needHelpLinkLabel: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
     textDecorationLine: "underline",
   },
 });

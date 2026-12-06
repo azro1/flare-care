@@ -36,6 +36,8 @@ import {
   medicationHasReminder,
   fetchTakenMedicationIdsForToday,
   getMedsListExpandedCount,
+  MEDS_LIST_INITIAL_VISIBLE,
+  MEDS_LIST_LOAD_MORE_INCREMENT,
   getTakenMedicationIdsCache,
   setTakenMedicationIdsCache,
   medicationPayloadFromForm,
@@ -47,7 +49,7 @@ import {
 } from "../lib/medicationShared";
 import { useMedicationsList } from "../lib/useMedicationsList";
 import { snapTimeHmFromDate } from "../lib/bowelMovementShared";
-import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, TRACK_TILES, bottomTabBarHeight, bottomTabBarScrollInset } from "../lib/layoutConstants";
+import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, TRACK_TILES, UNDER_CARD_LINK, bottomTabBarHeight, bottomTabBarScrollInset } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
@@ -55,7 +57,6 @@ import { useFlareColors } from "../theme";
 type SessionUser = { id: string };
 
 const FREQUENCY_PICKER_OPTIONS = [...MEDICATION_FREQUENCY_PRESETS, "Custom frequency…"] as const;
-const LOAD_MORE_BATCH = 15;
 
 function parseTimeHm(s: string): Date {
   if (/^\d{2}:\d{2}$/.test(s)) {
@@ -365,8 +366,8 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   }, [medications, takenIds]);
 
   const visibleCount = useMemo(() => {
-    if (orderedMeds.length === 0) return LOAD_MORE_BATCH;
-    if (orderedMeds.length <= LOAD_MORE_BATCH) return orderedMeds.length;
+    if (orderedMeds.length === 0) return MEDS_LIST_INITIAL_VISIBLE;
+    if (orderedMeds.length <= MEDS_LIST_INITIAL_VISIBLE) return orderedMeds.length;
     return Math.min(expandedCount, orderedMeds.length);
   }, [expandedCount, orderedMeds.length]);
 
@@ -382,7 +383,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   const hasMore = orderedMeds.length > visibleCount;
 
   const loadMore = useCallback(() => {
-    const newCount = Math.min(expandedCount + LOAD_MORE_BATCH, orderedMeds.length);
+    const newCount = Math.min(expandedCount + MEDS_LIST_LOAD_MORE_INCREMENT, orderedMeds.length);
     setExpandedCount(newCount);
     setMedsListExpandedCount(user.id, newCount);
   }, [expandedCount, orderedMeds.length, user.id]);
@@ -586,7 +587,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
                 onPress={loadMore}
                 style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
               >
-                <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                <Text style={[styles.loadMoreText, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                   load more
                 </Text>
               </Pressable>
@@ -647,11 +648,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   loadMore: {
-    paddingVertical: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
     alignItems: "center",
   },
   loadMoreText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
   sheetRoot: {
     flex: 1,
@@ -662,7 +666,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: SPACING.lg,
     paddingBottom: SPACING.md,
-    borderBottomWidth: 1,
   },
   sheetClose: {
     width: 34,

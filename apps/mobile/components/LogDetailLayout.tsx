@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { flareCardSectionStyles, FlareScreenSectionTitle } from "./FlareScreenSectionTitle";
 import { cardSurfaceStyle } from "./MidnightLagoonCard";
@@ -11,6 +11,7 @@ import {
   SCREEN_EDGE_PADDING,
 } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 /** Horizontal inset when fields sit flush inside a headed tray. */
 export const REVIEW_TRAY_HORIZONTAL_PADDING = 12;
@@ -109,12 +110,7 @@ export function LogDetailSectionCard({
   if (embedded) {
     return (
       <View style={[logDetailStyles.fieldGroup, { backgroundColor: c.surfaceSubtle }]}>
-        <View
-          style={[
-            logDetailStyles.reviewSectionHeader,
-            { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.cardBorder },
-          ]}
-        >
+        <View style={logDetailStyles.reviewSectionHeader}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <FlareScreenSectionTitle inCard style={{ color: c.link }}>
               {title}
@@ -127,6 +123,7 @@ export function LogDetailSectionCard({
             />
           ) : null}
         </View>
+        <Brown_separator />
         {children}
       </View>
     );

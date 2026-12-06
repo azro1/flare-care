@@ -1,6 +1,7 @@
-﻿import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
+import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
+import { Brown_separator } from "../lib/brown_separator";
 import {
   ActivityIndicator,
   BackHandler,
@@ -553,22 +554,28 @@ export function WellbeingWizardScreen({ user }: { user: SessionUser }) {
         </ScrollView>
 
         {currentStep > 0 && !(currentStep === WELLBEING_WIZARD_REVIEW_STEP && !editingReviewSection) ? (
-          <View style={[styles.footer, { backgroundColor: c.screen, borderTopColor: c.cardBorder }]}>
+          <>
+          <Brown_separator />
+          <View style={[styles.footer, { backgroundColor: c.screen }]}>
             <SecondaryButton title="Back" onPress={goBackInternal} />
             {currentStep === 11 || (currentStep === 8 && form.exercised === true) ? (
               <PrimaryButton title="Next" onPress={applyAdvance} />
             ) : null}
           </View>
+          </>
         ) : null}
 
         {currentStep === WELLBEING_WIZARD_REVIEW_STEP && !editingReviewSection ? (
-          <View style={[styles.fixedFooter, { backgroundColor: c.screen, borderTopColor: c.cardBorder }]}>
+          <>
+          <Brown_separator />
+          <View style={[styles.fixedFooter, { backgroundColor: c.screen }]}>
             <PrimaryButton
               title={submitting ? "Saving..." : "Save log"}
               onPress={submit}
               disabled={submitting}
             />
           </View>
+          </>
         ) : null}
       </View>
     </KeyboardAvoidingView>
@@ -703,11 +710,9 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingHorizontal: SPACING.screen,
     paddingVertical: SPACING.lg,
-    borderTopWidth: 1,
   },
   fixedFooter: {
     paddingHorizontal: SPACING.screen,
     paddingVertical: SPACING.lg,
-    borderTopWidth: 1,
   },
 });

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FLARE_FONT_FAMILY, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFlareColors } from "../theme";
-import { SageDivider, sageSeparatorColor } from "../lib/sageSeparators";
+import { Brown_separator } from "../lib/brown_separator";
 
 type OverflowItem = {
   id: string;
@@ -49,6 +49,7 @@ export function HeaderOverflowMenu({
   edgePadding = 12,
   compact = false,
   iconColor,
+  tap48 = false,
 }: {
   navigation: { navigate: (name: string) => void };
   routeName: string;
@@ -58,6 +59,8 @@ export function HeaderOverflowMenu({
   compact?: boolean;
   /** Trigger glyph. Defaults to the screen text colour. */
   iconColor?: string;
+  /** 48dp tap box. Icon stays on the trailing edge. */
+  tap48?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const c = useFlareColors();
@@ -82,8 +85,8 @@ export function HeaderOverflowMenu({
         accessibilityLabel="More options"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(true)}
-        style={compact ? styles.triggerCompact : styles.trigger}
-        hitSlop={compact ? 10 : { top: 10, bottom: 10, left: 20, right: 6 }}
+        style={compact ? styles.triggerCompact : tap48 ? styles.trigger48 : styles.trigger}
+        hitSlop={tap48 ? undefined : compact ? 10 : { top: 10, bottom: 10, left: 20, right: 6 }}
       >
         <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.overflow} size={HEADER_CHROME_ICON_SIZE} color={iconColor ?? c.text} />
       </Pressable>
@@ -115,15 +118,7 @@ export function HeaderOverflowMenu({
                 >
                   <Text style={[styles.label, { color: c.text }]}>{item.label}</Text>
                 </Pressable>
-                {index < items.length - 1 ? (
-                  <View
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={styles.dividerSlot}
-                  >
-                    <SageDivider color={sageSeparatorColor(c.isDark)} />
-                  </View>
-                ) : null}
+                {index < items.length - 1 ? <Brown_separator /> : null}
               </View>
             ))}
           </View>
@@ -137,6 +132,12 @@ const styles = StyleSheet.create({
   trigger: {
     height: 40,
     minWidth: 44,
+    alignItems: "flex-end",
+    justifyContent: "center",
+  },
+  trigger48: {
+    width: 48,
+    height: 48,
     alignItems: "flex-end",
     justifyContent: "center",
   },
@@ -160,13 +161,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 12,
     elevation: 8,
-  },
-  dividerSlot: {
-    alignSelf: "stretch",
-    width: "100%",
-    height: StyleSheet.hairlineWidth,
-    marginTop: -StyleSheet.hairlineWidth / 2,
-    marginBottom: -StyleSheet.hairlineWidth / 2,
   },
   row: {
     paddingHorizontal: 16,

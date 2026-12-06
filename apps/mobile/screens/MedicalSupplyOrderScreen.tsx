@@ -14,7 +14,7 @@ import { TrayRow } from "../components/MidnightLagoonTray";
 import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
 import { ScrollView } from "../lib/scrollViews";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { bottomTabBarHeight } from "../lib/layoutConstants";
+import { bottomTabBarHeight, TRACK_TILES, UNDER_CARD_LINK } from "../lib/layoutConstants";
 import { LOG_HISTORY_LOAD_MORE_BATCH } from "../lib/logHistoryConstants";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import {
@@ -365,7 +365,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
             </Card>
           ) : (
             <>
-              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md }}>
+              <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, marginBottom: 0 }}>
                 {items.slice(0, visibleCount).map((row) => {
                   const id = String(row.id);
                   const isSelected = selectedIds.has(id);
@@ -398,7 +398,7 @@ export function MedicalSupplyOrderScreen({ user }: { user: SessionUser }) {
                   onPress={loadMore}
                   style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[styles.loadMoreText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  <Text style={[styles.loadMoreText, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
                     load more
                   </Text>
                 </Pressable>
@@ -496,10 +496,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   loadMore: {
-    paddingVertical: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
     alignItems: "center",
   },
   loadMoreText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
 });

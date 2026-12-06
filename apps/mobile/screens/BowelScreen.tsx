@@ -1,4 +1,5 @@
-﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { Brown_separator } from "../lib/brown_separator";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -48,7 +49,7 @@ import { bowelLogFormSchema } from "../lib/bowelLogFormSchema";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { useLogListSelection } from "../lib/useLogListSelection";
-import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, FLARE_LINE_HEIGHT, CARD_SECTION_INNER_GAP, NAV_ROW_CHEVRON_SIZE, SCREEN_EDGE_PADDING, TIME_PICKER_MINUTE_INTERVAL, bottomTabBarHeight } from "../lib/layoutConstants";
+import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, FLARE_LINE_HEIGHT, CARD_SECTION_INNER_GAP, NAV_ROW_CHEVRON_SIZE, SCREEN_EDGE_PADDING, TIME_PICKER_MINUTE_INTERVAL, TRACK_TILES, UNDER_CARD_LINK, bottomTabBarHeight } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { formatUkDate } from "../lib/formatUkDate";
 import { supabase, TABLES } from "../lib/supabase";
@@ -336,14 +337,12 @@ export function BowelLogSheet({
             <Text style={[errTextStyle, styles.fieldErrorBelowSection]}>{errors.bristolType.message}</Text>
           ) : null}
 
+          <Brown_separator />
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: showOptional }}
             onPress={() => setShowOptional(!showOptional)}
-            style={[
-              styles.optionalToggle,
-              { borderTopColor: c.cardBorder, borderBottomColor: c.cardBorder },
-            ]}
+            style={styles.optionalToggle}
           >
             <Text style={[styles.optionalToggleText, { color: c.text }]}>
               {showOptional ? "Hide optional details" : "Add optional details"}
@@ -354,6 +353,7 @@ export function BowelLogSheet({
               color={c.textMuted}
             />
           </Pressable>
+          <Brown_separator />
 
           {showOptional ? (
             <View style={styles.optionalBlock}>
@@ -400,7 +400,6 @@ export function BowelScreen({ user }: { user: SessionUser }) {
   const [form, setForm] = useState<BowelFormState>(() => quickBowelFormState());
   const {
     rows: historyRows,
-    totalCount: historyTotalCount,
     visibleCount: historyVisibleCount,
     loading: historyLoading,
     loadingMore: historyLoadingMore,
@@ -558,7 +557,8 @@ export function BowelScreen({ user }: { user: SessionUser }) {
 
   const listInitialLoad = historyLoading && historyRows.length === 0;
   const showListLoading = useDeferredListLoading(listInitialLoad);
-  const historyEmpty = !historyLoading && historyTotalCount === 0;
+  const visibleHistoryRows = historyRows.slice(0, historyVisibleCount);
+  const historyEmpty = visibleHistoryRows.length === 0;
   const scrollBottomPadTotal = selectionMode ? Math.max(insets.bottom, 16) + 24 : scrollBottomPad;
 
   return (
@@ -587,8 +587,17 @@ export function BowelScreen({ user }: { user: SessionUser }) {
             </Card>
           ) : (
             <>
-              <Card noPadding style={{ paddingVertical: 12, paddingHorizontal: 14 }}>
-                {historyRows.slice(0, historyVisibleCount).map((row) => {
+              <Card
+                noPadding
+                style={{
+                  paddingTop: SPACING.sm,
+                  paddingBottom: SPACING.sm,
+                  paddingHorizontal: SPACING.xxs,
+                  gap: 0,
+                  marginBottom: 0,
+                }}
+              >
+                {visibleHistoryRows.map((row) => {
                   const meta = getBristolTypeMeta(row.bristol_type);
                   const label = meta?.shortLabel ?? formatBristolTypeOnly(row.bristol_type);
                   const timestamp = new Date(row.created_at).toLocaleTimeString("en-GB", {
@@ -599,9 +608,17 @@ export function BowelScreen({ user }: { user: SessionUser }) {
                     <TrayRow
                       key={row.id}
                       icon={BOWEL_FEATURE_ICON}
+                      iconDisc
                       label={label}
                       value={timestamp}
                       showChevron
+                      style={{
+                        paddingLeft: TRACK_TILES.discInset,
+                        paddingVertical: 0,
+                        height: TRACK_TILES.height,
+                        marginVertical: 0,
+                        backgroundColor: "transparent",
+                      }}
                       selectionMode={selectionMode}
                       selected={selectedIds.has(String(row.id))}
                       onPress={() => {
@@ -620,7 +637,7 @@ export function BowelScreen({ user }: { user: SessionUser }) {
                   onPress={() => void loadMoreHistory()}
                   style={({ pressed }) => [stylesScreen.loadMore, pressed && { opacity: 0.7 }]}
                 >
-                  <Text style={[stylesScreen.loadMoreText, { color: c.link, fontFamily: FLARE_FONT_FAMILY.medium }]}>
+                  <Text style={[stylesScreen.loadMoreText, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight, fontFamily: FLARE_FONT_FAMILY.medium }]}>
                     {historyLoadingMore ? "loading…" : "load more"}
                   </Text>
                 </Pressable>
@@ -674,7 +691,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 8,
     paddingBottom: SCREEN_EDGE_PADDING,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   sheetClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   sheetTitle: { fontSize: FLARE_FONT_SIZE.navTitle, fontFamily: FLARE_FONT_FAMILY.bold },
@@ -747,8 +763,6 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: SCREEN_EDGE_PADDING,
     marginBottom: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   optionalToggleText: { fontSize: FLARE_FONT_SIZE.body, fontFamily: FLARE_FONT_FAMILY.regular },
   optionalBlock: { gap: 14, marginBottom: 14 },
@@ -792,10 +806,13 @@ const stylesScreen = StyleSheet.create({
     textAlign: "center",
   },
   loadMore: {
-    paddingVertical: SPACING.md,
+    marginTop: UNDER_CARD_LINK.gapFromCard,
+    minHeight: TRACK_TILES.historyMinHeight,
+    justifyContent: "center",
+    paddingBottom: 0,
     alignItems: "center",
   },
   loadMoreText: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
+    fontSize: UNDER_CARD_LINK.fontSize,
   },
 });

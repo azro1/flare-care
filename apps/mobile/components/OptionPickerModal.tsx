@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { FLARE_FONT_FAMILY } from "../lib/layoutConstants";
 import { MOBILE_BRAND_PRIMARY } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 const LIGHT_OPTIONS_PANEL = "#F2F2F7";
 const BRAND_CANCEL_BG = MOBILE_BRAND_PRIMARY;
@@ -92,9 +93,7 @@ export function OptionPickerModal({
           >
             {options.map((opt, index) => (
               <View key={opt}>
-                {index > 0 && !lightBrandChrome ? (
-                  <View style={[styles.separator, { backgroundColor: system.separator }]} />
-                ) : null}
+                {index > 0 && !lightBrandChrome ? <Brown_separator /> : null}
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => onSelect(opt)}
@@ -159,7 +158,6 @@ const styles = StyleSheet.create({
   },
   optionsBlock: { width: "100%" },
   cancelBlock: { width: "100%" },
-  separator: { height: StyleSheet.hairlineWidth },
   actionRow: {
     minHeight: 52,
     alignItems: "center",

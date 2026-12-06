@@ -299,6 +299,22 @@ export const APPOINTMENT_SHEET = {
   footerBottom: 26,
 } as const;
 
+/**
+ * Small text links under a block.
+ * Size and colour match Track’s History link. The gap under a card matches
+ * Your activity. The gap under the daily log pills matches Track’s History link.
+ */
+export const UNDER_CARD_LINK = {
+  fontSize: 15,
+  gapFromPills: 24,
+  /** Top margin when the words are centred in a 44px box. History and Symptom Logs. Leaves the words at gapToWords. */
+  gapFromCard: 24,
+  /** Card edge to the top of the words. History “Your activity” and Symptom Logs “load more logs”. */
+  gapToWords: 36,
+  colorLight: "#6F5A4A",
+  colorDark: "#DCC2AE",
+} as const;
+
 /** Track hub tiles. */
 export const TRACK_TILES = {
   gap: 12,
@@ -312,7 +328,7 @@ export const TRACK_TILES = {
   dotInset: 16,
   sectionGap: 24,
   titleGap: 16,
-  historyGap: 24,
+  historyGap: UNDER_CARD_LINK.gapFromPills,
   historyMinHeight: 44,
 } as const;
 
@@ -579,6 +595,9 @@ export const FULL_WIDTH_CTA_EDGE_PADDING = 16;
  * Applied inside `FULL_WIDTH_CTA_EDGE_PADDING` so those surfaces match when sliding.
  */
 export const LANDING_CTA_SIDE_PAD = 10;
+
+/** Landing button label, and Sign in on the logged-out screen. */
+export const LANDING_BUTTON_LABEL_SIZE = 17;
 
 /**
  * App questionnaire step chrome — Symptoms / Meds / Wellbeing wizard steps only.

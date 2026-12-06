@@ -10,6 +10,7 @@ import { SPACING, TYPOGRAPHY } from "../designTokens";
 import type { AppointmentBriefRouteParams } from "../lib/appointmentBriefShared";
 import { useAppointmentBrief } from "../lib/useAppointmentBrief";
 import { useFlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 
 type SessionUser = { id: string };
 
@@ -72,16 +73,13 @@ export function AppointmentBriefChangesScreen({ user }: { user: SessionUser }) {
         ) : (
           <Card noPadding>
             {talkingPointItems.map((item, index) => (
-              <View
-                key={item.id}
-                style={[
-                  styles.pointRow,
-                  index > 0 ? { borderTopWidth: 1, borderTopColor: c.cardBorder } : null,
-                ]}
-              >
-                <Text style={[styles.pointText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {item.title}
-                </Text>
+              <View key={item.id}>
+                {index > 0 ? <Brown_separator /> : null}
+                <View style={styles.pointRow}>
+                  <Text style={[styles.pointText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                    {item.title}
+                  </Text>
+                </View>
               </View>
             ))}
           </Card>

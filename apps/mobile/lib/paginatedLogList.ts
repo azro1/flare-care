@@ -124,7 +124,6 @@ export function usePaginatedLogList<T>({
         .select("id", { count: "exact", head: true })
         .eq("user_id", userId);
       const total = count ?? 0;
-      setTotalCount(total);
 
       const nextExpanded =
         total <= initialVisible
@@ -140,6 +139,8 @@ export function usePaginatedLogList<T>({
         .range(0, fetchCount - 1);
 
       const nextRows = (data ?? []) as T[];
+      // Count and rows land together so the list card never mounts empty and then grows.
+      setTotalCount(total);
       setRows(nextRows);
       setExpandedCount(nextExpanded);
       persistCache({ rows: nextRows, totalCount: total, visibleCount: nextExpanded });

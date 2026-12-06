@@ -7,8 +7,8 @@ import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { Card } from "../components/MidnightLagoonCard";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { formatBristolLine } from "../lib/bristolStoolChart";
+import { Brown_separator } from "../lib/brown_separator";
+import { getBristolTypeMeta } from "../lib/bristolStoolChart";
 import {
   boolToTri,
   invalidateBowelListCache,
@@ -22,9 +22,7 @@ import {
   type BowelFormState,
 } from "../lib/bowelMovementShared";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
-import { formatAddedAtHeader } from "../lib/logDisplay";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
-import { formatUkDate } from "../lib/formatUkDate";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
@@ -43,6 +41,33 @@ export type BowelLogDetailParams = {
 function triStateFromBool(value: boolean | null): string {
   return triStateDisplayLabel(boolToTri(value));
 }
+
+/** "Thu 3 Dec 2026" — the date row on Bowel Log. */
+function formatBowelLogDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Not set";
+  const weekday = d.toLocaleDateString("en-GB", { weekday: "short" });
+  const month = d.toLocaleDateString("en-GB", { month: "short" });
+  return `${weekday} ${d.getDate()} ${month} ${d.getFullYear()}`;
+}
+
+/** "Logged Sat 5 Dec at 15:13" — when the entry was saved. */
+function formatLoggedLine(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const weekday = d.toLocaleDateString("en-GB", { weekday: "short" });
+  const month = d.toLocaleDateString("en-GB", { month: "short" });
+  const time = formatUkTimeFromOccurred(iso);
+  return `Logged ${weekday} ${d.getDate()} ${month} at ${time}`;
+}
+
+function formatBristolValue(type: number): string {
+  const meta = getBristolTypeMeta(type);
+  if (!meta) return `Type ${type}`;
+  return `Type ${meta.type}, ${meta.shortLabel}`;
+}
+
+const ROW_CENTER_PAD = 13;
 
 function DetailEditHeaderButton({ onPress, disabled }: { onPress: () => void; disabled?: boolean }) {
   const c = useFlareColors();
@@ -276,60 +301,35 @@ export function BowelLogDetailScreen({ user }: { user: SessionUser }) {
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}>
-          <Text style={[styles.addedHeader, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-            {formatAddedAtHeader(row.created_at)}
-          </Text>
-
-          <Card>
-            <View style={styles.fieldList}>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Date</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {formatUkDate(row.occurred_at) || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Time</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {formatUkTimeFromOccurred(row.occurred_at) || "Not set"}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Bristol type</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {formatBristolLine(row.bristol_type)}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Blood visible?</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {triStateFromBool(row.blood)}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Pain or straining?</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {triStateFromBool(row.strain)}
-                </Text>
-              </View>
-              <View style={styles.fieldRow}>
-                <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Urgent need to go?</Text>
-                <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  {triStateFromBool(row.urgency)}
-                </Text>
-              </View>
-            </View>
+          <Card noPadding style={styles.logCard}>
+            {(
+              [
+                { label: "Date", value: formatBowelLogDate(row.occurred_at) },
+                { label: "Time", value: formatUkTimeFromOccurred(row.occurred_at) || "Not set" },
+                { label: "Bristol type", value: formatBristolValue(row.bristol_type) },
+                { label: "Blood visible?", value: triStateFromBool(row.blood) },
+                { label: "Pain or straining?", value: triStateFromBool(row.strain) },
+                { label: "Urgent need to go?", value: triStateFromBool(row.urgency) },
+              ] as const
+            ).map((item, index, items) => {
+              const rowStyle =
+                index === 0 ? styles.rowFirst : index === items.length - 1 ? styles.rowLast : styles.rowMid;
+              return (
+                <View key={item.label}>
+                  {index > 0 ? <Brown_separator /> : null}
+                  <View style={rowStyle}>
+                    <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>{item.label}</Text>
+                    <Text style={[styles.fieldValue, { color: c.text }]}>
+                      {item.value}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
           </Card>
-
+          <Text style={[styles.loggedLine, { color: c.textSecondary }]}>{formatLoggedLine(row.created_at)}</Text>
           {notes ? (
-            <>
-              <SectionLabel>Notes</SectionLabel>
-              <Card>
-                <Text style={[styles.notesText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {notes}
-                </Text>
-              </Card>
-            </>
+            <Text style={[styles.notesText, { color: c.text }]}>{notes}</Text>
           ) : null}
         </ScrollView>
       </View>
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: SPACING.screen,
-    paddingTop: SPACING.lg,
+    paddingTop: 0,
   },
   centered: {
     flex: 1,
@@ -376,27 +376,45 @@ const styles = StyleSheet.create({
   mutedText: {
     fontSize: TYPOGRAPHY.fontSize.md,
   },
-  addedHeader: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    marginBottom: SPACING.lg,
+  logCard: {
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    marginTop: SPACING.sm,
+    marginBottom: 0,
   },
-  fieldList: {
-    gap: SPACING.md,
+  rowMid: {
+    minHeight: 72,
+    justifyContent: "center",
   },
-  fieldRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  rowFirst: {
+    paddingBottom: ROW_CENTER_PAD,
+  },
+  rowLast: {
+    paddingTop: ROW_CENTER_PAD,
   },
   fieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.sm,
+    lineHeight: 18,
   },
   fieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    marginTop: 4,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.button,
+    lineHeight: 24,
+  },
+  loggedLine: {
+    marginTop: 20,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.sm,
+    lineHeight: 18,
   },
   notesText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
+    marginTop: 12,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.button,
+    lineHeight: 24,
   },
   headerEditDeleteRow: {
     flexDirection: "row",

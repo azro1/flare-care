@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { Pressable, View, Text, StyleSheet } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
@@ -11,7 +11,7 @@ import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowM
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { TrayRow } from "../components/MidnightLagoonTray";
-import { SageDivider, sageSeparatorColor } from "../lib/sageSeparators";
+import { Brown_separator } from "../lib/brown_separator";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type MeUser = {
@@ -127,15 +127,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
               label={label}
               onPress={() => navigation.navigate(route)}
             />
-            {index < rows.length - 1 ? (
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={styles.profileDividerSlot}
-              >
-                <SageDivider color={sageSeparatorColor(colors.isDark)} />
-              </View>
-            ) : null}
+            {index < rows.length - 1 ? <Brown_separator /> : null}
           </View>
         ))}
         </View>
@@ -210,13 +202,6 @@ const styles = StyleSheet.create({
     // Chevron glyph sits inside its 16 box, so the row reaches 4 further right and the glyph lines up with the title.
     marginRight: -SPACING.xs,
     backgroundColor: "transparent",
-  },
-  profileDividerSlot: {
-    alignSelf: "stretch",
-    width: "100%",
-    height: StyleSheet.hairlineWidth,
-    marginTop: -StyleSheet.hairlineWidth / 2,
-    marginBottom: -StyleSheet.hairlineWidth / 2,
   },
   logoutRow: {
     alignSelf: "center",

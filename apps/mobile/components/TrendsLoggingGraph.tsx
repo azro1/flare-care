@@ -83,6 +83,7 @@ import {
   type TrendsPeriod,
 } from "../lib/trendsLoggingShared";
 import { useFlareColors } from "../theme";
+import { Brown_separator } from "../lib/brown_separator";
 import { OptionPickerModal } from "./OptionPickerModal";
 
 function localTodayYmd(): string {
@@ -377,7 +378,7 @@ export function TrendsLoggingGraph({
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={NAV_ROW_CHEVRON_SIZE} color={c.textMuted} />
               </View>
             </Pressable>
-            <View style={[styles.controlRule, { backgroundColor: c.cardBorder }]} />
+            <Brown_separator />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Time period, ${periodLabel}`}
@@ -642,10 +643,6 @@ const styles = StyleSheet.create({
     gap: CARD_SECTION_INNER_GAP,
     paddingVertical: TRENDS_CONTROL_ROW_PAD_Y,
     paddingHorizontal: TRENDS_CONTROL_ROW_PAD_H,
-  },
-  controlRule: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: TRENDS_CONTROL_ROW_PAD_H,
   },
   controlKey: {
     fontFamily: FLARE_FONT_FAMILY.regular,

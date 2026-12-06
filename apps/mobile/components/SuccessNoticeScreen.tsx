@@ -9,6 +9,7 @@ import {
   FLARE_FONT_SIZE,
   FLARE_LINE_HEIGHT,
   FULL_WIDTH_CTA_EDGE_PADDING,
+  LANDING_BUTTON_LABEL_SIZE,
   LANDING_CTA_SIDE_PAD,
   wizardLandingMinHeight,
   WIZARD_LANDING_BELOW_SAFE_TOP,
@@ -146,7 +147,12 @@ export function SuccessNoticeScreen({
       <Text style={[fullScreen ? styles.entryMessage : styles.message, { color: c.textMuted }]}>{message}</Text>
       <View style={styles.actions}>
         {fullScreen ? (
-          <PrimaryButton title={buttonTitle} onPress={onPress} noTopMargin />
+          <PrimaryButton
+            title={buttonTitle}
+            onPress={onPress}
+            noTopMargin
+            labelSize={LANDING_BUTTON_LABEL_SIZE}
+          />
         ) : (
           <PrimaryButton title={buttonTitle} onPress={onPress} />
         )}
