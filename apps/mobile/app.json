@@ -9,9 +9,10 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/putty logo/coco-pulse.png",
+      "image": "./assets/putty logo/flarecare-launch.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFF8F5"
+      "backgroundColor": "#FFF8F5",
+      "imageWidth": 183
     },
     "ios": {
       "supportsTablet": true,
