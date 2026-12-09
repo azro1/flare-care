@@ -15,6 +15,8 @@ export type MedicationRow = {
   time_of_day: string | null;
   frequency: string | null;
   reminders_enabled: boolean | null;
+  paused?: boolean | null;
+  archived?: boolean | null;
   notes: string | null;
   created_at: string;
   updated_at?: string | null;

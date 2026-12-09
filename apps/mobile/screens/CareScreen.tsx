@@ -4,11 +4,11 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { PAGE_EDGE_WASH } from "../lib/slateSage";
-import { todayMaterial3 } from "../lib/todayMaterial3";
+import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
-import { bottomTabBarHeight, bottomTabBarScrollInset, MIN_TAP_TARGET, TAB_BAR } from "../lib/layoutConstants";
+import { bottomTabBarHeight, bottomTabBarScrollInset, FLARE_FONT_SIZE, MIN_TAP_TARGET, TAB_BAR } from "../lib/layoutConstants";
 import { FLARE_BUTTON_FONT_SIZE, PrimaryButton } from "../components/FlareButton";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
@@ -21,6 +21,7 @@ import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import {
   fetchAppointmentsForUser,
   findNextUpcomingAppointment,
+  getAppointmentDateTime,
   getAppointmentsListCache,
   splitAppointmentsByTab,
 } from "../lib/appointmentShared";
@@ -121,11 +122,21 @@ function careFromCaches(userId: string): { next: CareCardNext | null; upcoming: 
   };
 }
 
+/** The saved card can outlive its visit (app reopened after the start time). Drop it so first paint matches the fetch. */
+function savedCare(userId: string): { next: CareCardNext | null; upcoming: number; questions: number } | null {
+  const saved = getCareCardSnapshot(userId);
+  if (!saved?.next) return saved;
+  const startMs = getAppointmentDateTime(saved.next)?.getTime();
+  if (startMs != null && startMs >= Date.now()) return saved;
+  if (saved.upcoming > 1) return null;
+  return { ...saved, next: null, upcoming: 0, questions: 0 };
+}
+
 export function CareScreen({ user }: CareScreenProps) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
   const insets = useSafeAreaInsets();
-  const initialCare = getCareCardSnapshot(user.id) ?? careFromCaches(user.id);
+  const initialCare = savedCare(user.id) ?? careFromCaches(user.id);
   const [careReady, setCareReady] = useState(initialCare != null);
   const [nextAppointment, setNextAppointment] = useState<CareCardNext | null>(initialCare?.next ?? null);
   const [upcomingCount, setUpcomingCount] = useState(initialCare?.upcoming ?? 0);
@@ -236,7 +247,7 @@ export function CareScreen({ user }: CareScreenProps) {
 
         <View style={styles.list}>
         {careReady && nextAppointment ? (
-          <View style={[styles.visitCard, { backgroundColor: m3.primaryContainer }]}>
+          <View style={[styles.visitCard, { backgroundColor: m3.surfaceContainerHighest }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={(() => {
@@ -298,8 +309,17 @@ export function CareScreen({ user }: CareScreenProps) {
               <Text style={[styles.visitButtonLabel, { color: m3.onPrimary }]}>Add questions for your doctor</Text>
             </Pressable>
           </View>
-        ) : careReady ? (
-          <View style={[cardSurfaceStyle(colors, { padding: SPACING.lg + 2 }), styles.emptyAppointments]}>
+        ) : (
+          <View
+            pointerEvents={careReady ? "auto" : "none"}
+            accessibilityElementsHidden={!careReady}
+            importantForAccessibility={careReady ? "auto" : "no-hide-descendants"}
+            style={[
+              cardSurfaceStyle(colors, { padding: SPACING.xl }),
+              styles.emptyAppointments,
+              careReady ? null : styles.emptyAppointmentsHeld,
+            ]}
+          >
             <Text
               style={[
                 type.sectionHeading,
@@ -309,7 +329,7 @@ export function CareScreen({ user }: CareScreenProps) {
               No upcoming appointments
             </Text>
             <Text style={[type.body, styles.emptyAppointmentSupport, { color: m3.onSurfaceVariant }]}>
-              Take a breather, no hospital visits for now. Enjoy your time at home!
+              Keep your care organised so you never miss an appointment.
             </Text>
             <View style={styles.emptyAppointmentAction}>
               <PrimaryButton
@@ -319,15 +339,12 @@ export function CareScreen({ user }: CareScreenProps) {
                 evenPadding
                 minHeight={MIN_TAP_TARGET}
                 labelSize={FLARE_BUTTON_FONT_SIZE}
+                labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold}
                 onPress={openAddAppointment}
               />
             </View>
           </View>
-        ) : !careReady ? (
-          <View style={styles.nextAppointmentBlock}>
-            <Text style={[type.body, { color: m3.onSurfaceVariant }]}> </Text>
-          </View>
-        ) : null}
+        )}
         <View style={[cardSurfaceStyle(colors, { padding: null }), styles.careListCard]}>
         {m3.metricsTopHighlight ? (
           <View
@@ -341,7 +358,11 @@ export function CareScreen({ user }: CareScreenProps) {
           icon={FLARE_CHROME_LUCIDE.calendar}
           label="Appointments"
           sublabel={
-            careReady && !nextAppointment ? countLabel(upcomingCount, "upcoming", "upcoming") : undefined
+            careReady && nextAppointment
+              ? undefined
+              : careReady
+                ? countLabel(upcomingCount, "upcoming", "upcoming")
+                : " "
           }
           onPress={() => navigation.navigate("Appointments", { tab: "appointments" })}
         />
@@ -425,13 +446,12 @@ const styles = StyleSheet.create({
   headerWash: {
     ...StyleSheet.absoluteFillObject,
   },
-  nextAppointmentBlock: {
-    marginBottom: SPACING.xl,
-    backgroundColor: "transparent",
+  emptyAppointmentsHeld: {
+    opacity: 0,
   },
   visitCard: {
     marginBottom: SPACING.xl,
-    borderRadius: RADIUS.button,
+    borderRadius: TODAY_M3_LAYOUT.nextRadius,
     padding: SPACING.lg,
   },
   visitTop: {
@@ -467,17 +487,17 @@ const styles = StyleSheet.create({
   },
   visitTitle: {
     fontFamily: TYPOGRAPHY.fontFamily.bold,
-    fontSize: type.sectionHeading.fontSize,
+    fontSize: TYPOGRAPHY.fontSize.stat,
     lineHeight: type.sectionHeading.lineHeight,
   },
   visitSubtitle: {
     fontFamily: TYPOGRAPHY.fontFamily.regular,
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: FLARE_FONT_SIZE.subhead,
     lineHeight: 20,
   },
   visitButton: {
-    marginTop: SPACING.md,
-    height: 40,
+    marginTop: SPACING.lg,
+    height: MIN_TAP_TARGET,
     borderRadius: RADIUS.card,
     flexDirection: "row",
     alignItems: "center",

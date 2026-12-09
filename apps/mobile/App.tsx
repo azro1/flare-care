@@ -388,44 +388,6 @@ function BrandMascot({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
-/** Pulse mark stacked above Flare Care — the in-app splash. */
-function FlareBrandLockup({
-  nameColor,
-  nameSize = 36,
-  style,
-}: {
-  /** Kept so callers can still pass it. The mascot is not tinted. */
-  markColor?: string;
-  nameColor: string;
-  /** Wordmark size. Splash uses 36, the same as the landing title. */
-  nameSize?: number;
-  /** Kept so callers can still pass it. The wordmark always uses the greeting font. */
-  nameWeight?: "bold" | "extrabold";
-  style?: StyleProp<ViewStyle>;
-}) {
-  return (
-    <View style={[styles.flareBrandLockup, style]}>
-      <BrandMascot />
-      {/* Brand wordmark = logo; don't scale with OS display size or it clips on small phones. */}
-      <Text
-        allowFontScaling={false}
-        numberOfLines={1}
-        style={[
-          styles.flareBrandLockupName,
-          {
-            color: nameColor,
-            fontSize: nameSize,
-            lineHeight: nameSize * 1.1,
-            fontFamily: TYPOGRAPHY.fontFamily.greeting,
-          },
-        ]}
-      >
-        FlareCare
-      </Text>
-    </View>
-  );
-}
-
 type SessionUser = {
   id: string;
   email?: string | null;
@@ -531,25 +493,17 @@ function DetailDeleteHeaderButton({ onPress, disabled }: { onPress: () => void; 
   );
 }
 
-function SplashScreen({ showBrand = true, nameSize = 36 }: { showBrand?: boolean; nameSize?: number }) {
+function SplashScreen() {
   const c = useFlareColors();
   const { appearanceHydrated } = useFlareTheme();
-  // Don't paint mark/name until appearance + fonts are ready (Inter must be loaded).
-  if (!appearanceHydrated || !showBrand) {
-    const bootDark = Appearance.getColorScheme() === "dark";
-    return (
-      <View
-        style={[
-          styles.splashScreen,
-          { backgroundColor: appearanceHydrated ? c.screenSolid : bootDark ? SLATE_SAGE.screen : SLATE_SAGE_LIGHT.screen },
-        ]}
-      />
-    );
-  }
+  const bootDark = Appearance.getColorScheme() === "dark";
   return (
-    <View style={[styles.splashScreen, { backgroundColor: c.screenSolid }]}>
-      <FlareBrandLockup markColor={c.primary} nameColor={c.text} nameWeight="extrabold" nameSize={nameSize} />
-    </View>
+    <View
+      style={[
+        styles.splashScreen,
+        { backgroundColor: appearanceHydrated ? c.screenSolid : bootDark ? SLATE_SAGE.screen : SLATE_SAGE_LIGHT.screen },
+      ]}
+    />
   );
 }
 
@@ -5287,8 +5241,7 @@ function AppRoot() {
   const [appShellReady, setAppShellReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
-  const [showSplash, setShowSplash] = useState(true);
-  /** Deliberate branded beat after email/Google sign-in (not cold start, not fingerprint unlock). */
+  /** Deliberate pause after email/Google sign-in (not cold start, not fingerprint unlock). */
   const [postSignInSplash, setPostSignInSplash] = useState(false);
   // Biometric app-lock: null = still checking (avoid revealing app before we know), false = off.
   // null = still resolving lock state on cold start (keep splash so we never flash the app first).
@@ -5367,14 +5320,7 @@ function AppRoot() {
     };
   }, []);
 
-  // Hold branded splash after theme + fonts are ready (timer must not start on the blank pre-hydrate frame).
-  useEffect(() => {
-    if (!fontsLoaded || !appearanceHydrated) return;
-    const splashTimer = setTimeout(() => setShowSplash(false), 2200);
-    return () => clearTimeout(splashTimer);
-  }, [fontsLoaded, appearanceHydrated]);
-
-  // Post email/Google sign-in brand beat — fixed length so it never blinks or sticks.
+  // Post email/Google sign-in pause — fixed length so it never blinks or sticks.
   useEffect(() => {
     if (!postSignInSplash) return;
     const t = setTimeout(() => setPostSignInSplash(false), 2200);
@@ -5577,21 +5523,19 @@ function AppRoot() {
     }
     // Blank cover while session clears (no Flare Care mark — that was the logout flash).
     if (signOutBlocking) {
-      return <SplashScreen showBrand={false} />;
+      return <SplashScreen />;
     }
-    if (!fontsLoaded || loading || showSplash || !appearanceHydrated || !pulseLogoReady) {
-      return <SplashScreen showBrand={fontsLoaded && appearanceHydrated && pulseLogoReady} nameSize={36} />;
+    if (!fontsLoaded || loading || !appearanceHydrated) {
+      return null;
     }
-    // Email/Google: branded cover while session resolves, then a fixed beat before intro/tabs.
     if (postSignInSplash || authBusy) {
-      return <SplashScreen nameSize={36} />;
+      return null;
     }
     if (profileSetupActive) {
       return <ProfileSetupScreen user={user!} onComplete={(next) => setUser(next)} />;
     }
     if (user && (bioEnabled === null || newUserIntroPending === null)) {
-      // Cold start / rare path still resolving — keep cover so we never flash tabs first.
-      return <SplashScreen nameSize={36} />;
+      return null;
     }
     if (user && newUserIntroPending) {
       return <NewUserIntroScreen onFinished={finishNewUserIntro} />;
@@ -5652,9 +5596,7 @@ function AppRoot() {
     );
   }, [
     fontsLoaded,
-    pulseLogoReady,
     loading,
-    showSplash,
     postSignInSplash,
     appearanceHydrated,
     user,
@@ -5684,7 +5626,6 @@ function AppRoot() {
   const authScreenActive =
     fontsLoaded &&
     !loading &&
-    !showSplash &&
     !postSignInSplash &&
     appearanceHydrated &&
     !authBusy &&
@@ -5934,25 +5875,12 @@ const styles = StyleSheet.create({
     lineHeight: OFF_LANDING.termsSize * 1.5,
   },
   authStepBody: { width: "100%", paddingHorizontal: LANDING_CTA_SIDE_PAD },
-  /** Shared brand lockup — pulse mark stacked above the name. */
-  flareBrandLockup: {
-    alignSelf: "center",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   authStepBrand: {
     width: "100%",
     alignItems: "center",
   },
   authStepMascot: {
     marginBottom: SPACING.sm,
-  },
-  flareBrandLockupName: {
-    textAlign: "center",
-    fontSize: 36,
-    fontFamily: TYPOGRAPHY.fontFamily.semibold,
-    flexShrink: 0,
   },
   /** Brand sits tight above tagline / step title (landing + email/code/Almost there). */
   authLandingBrandRowWithTagline: { marginBottom: 10 },

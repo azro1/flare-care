@@ -2,6 +2,10 @@
 
 Moved 5 Dec 2026. This is the only block that sat under Simon’s name in `chat.md`.
 
+## Care empty landing (8 Dec 2026)
+
+With nothing coming up, Care held a blank line, then swapped in the full No upcoming appointments card, and Appointments grew a second line at the same time. The card is now reserved from the first paint, hidden until the check finishes. Appointments keeps that second line’s height while it waits.
+
 ## Bowel Log detail screen (light and dark)
 
 1. Inside the information card, the space below the last row (Urgent need to go?), between its value and the card's bottom edge, must be exactly 20dp.
@@ -124,3 +128,82 @@ Add a supply on Today now matches Add appointment on Care. Label is size 16. Hei
 ## Still to do visit (6 Dec 2026)
 
 Still to do keeps one visit: the earliest dated today or tomorrow. A visit today drops once its start time is earlier than now. Care’s next card skips any visit whose start time has already passed.
+
+## Still to do medicines (8 Dec 2026)
+
+The notes file does not say how a medicine is chosen. Its only Still to do rule is about a visit:
+
+“Still to do keeps one visit: the earliest dated today or tomorrow. A visit today drops once its start time is earlier than now.”
+
+The feature list is the one that describes medicines:
+
+“Shows the next untaken medicine that still has a time ahead today. If every time has passed, it shows the earliest. If none have a time, it shows how many meds are not taken, for example 3 meds not taken, and that row opens My meds. As needed stays off.”
+
+That line says “a time”. It does not say dose time, alarm, or reminder. Reminders are a separate line: “Phone alert at the time set on a medicine.”
+
+The Today spec says the choice of the next item is not specified, and to keep the current logic.
+
+## Still to do alarm icon (8 Dec 2026)
+
+Simon is testing when the bell shows. He said “Turn off the daily reminder” while trying it. No reminder setting was changed. The icon is for a medicine whose reminder has already rung and that is still not taken. Visibility rules are not final.
+
+## Commit 2c7342c removed (7 Dec 2026)
+
+2c7342c was removed from this PC and from GitHub. The branch ends on cfba5c2 locally and on the remote. No new commit was made. Author date and committer date of cfba5c2 are both Sun Dec 6 18:43:04 2026 +0000. No Monday 7 December commit is on the branch. 2c7342c is only in the reflog. No separate laptop commit was missing from the tip.
+
+## Development install (8 Dec 2026)
+
+Android development build finished: https://expo.dev/accounts/azro/projects/flare-care-mobile/builds/3a44ad24-4fef-42e0-842a-69e853c762b3. Based on cfba5c2. It needs the dev server. The crash after the logo is a version split: the phone build has the SVG library 15.15.4, which sends topSvgLayout. This PC’s running copy is still 15.12.1, which does not know that event. No code was changed for that.
+
+## Profile list circles (8 Dec 2026)
+
+On Profile, Personal details, Information, Security, Legal, and Help use the same brown circles as Appointments, Reports, and Supplies on Care. Light icons on the brown. In dark mode the circles are the sand, with dark icons. The name card, the links card, and Log out were left as they were.
+
+## Care appointment card spec applied (8 Dec 2026)
+
+The appointment card on Care: button 48 tall, gap under the date block 16, title 20, subtitle 15, corners 24. Padding, the date block, the colours, and the Appointments card were left as they were.
+
+## Care appointment card grey again (8 Dec 2026)
+
+The appointment card on Care is the normal grey again. The date block and Add questions for your doctor are the brown of the icon circles, with light writing. In dark mode those two are the sand, with dark writing. The name and the line under it are on the grey. Appointments, Reports, and Supplies were left as they were.
+
+## Care appointment card (8 Dec 2026)
+
+The appointment card at the top of Care uses the same brown as the first Still to do card on Today. The date block and Add questions for your doctor swapped to the light colour with brown writing. The name and the line under it are light. In dark mode the card is the sand, and the date block and the button are the dark brown. Appointments, Reports, and Supplies were left as they were.
+
+## Card gaps (8 Dec 2026)
+
+Today, Still to do to Meds and Water: 27.6, the top margin on Meds and Water. Profile, name card to the links card: 32, the bottom margin on the name card. They do not match.
+
+## Profile top card (8 Dec 2026)
+
+Profile has two cards. The top card holds the letter circle and the name. The links card under it is unchanged. Log out stays under that. The gap under the top card is 32.
+
+## Today top spec (8 Dec 2026)
+
+Support line gone. Weather chip gone. Date is back above the greeting in the old style. Greeting stays put. One grey card wraps Still to do, the count, the brown card, and the rows. Grey matches Meds and Water: light #E8E1DD, dark #383432. Corners 20, inset 20, same shadow as Meds and Water. Gaps: greeting to card 28.7, Still to do to brown card 15.6, brown card to first row 19.3, last row to card bottom 20, card to Meds and Water 27.6. Brown card stays brown, corners 24. Rows have no fill and no lines. “3 left today” uses the softer colour. Type sizes unchanged. Nothing to do and taps unchanged.
+
+## Today date kept (8 Dec 2026)
+
+The date is back above the greeting on Today, in the same style as before. The weather chip and the support line stay off. Still to do stays on the one grey card. Meds and Water are unchanged.
+
+## Splash image commit (8 Dec 2026)
+
+Commit 3c9844e, message “fix: swap splash image to new HD 732x580 asset”. The sharp picture is flarecare-launch.png, 732 by 580, and the splash setting points at it with the on-screen width still 183. Not pushed. Splash checks passed 3 of 3 and were not in that commit.
+
+## Splash sharpness (8 Dec 2026)
+
+The splash picture on screen stays the same size. The old file was 183 by 145 and lived only in the plain drawable folder, so a 1080p phone stretched it. The sharp replacement is 732 by 580 and now uses the same filename, flarecare-launch.png, in the putty logo folder. The splash setting already points at that file and the size number stays 183. A new install is required before the phone shows it.
+
+## Titled splash removed (8 Dec 2026)
+
+The second splash was the logo plus the word FlareCare, held for about two seconds after the first splash, and again after sign-in. That screen is removed. The first splash stays: the logo only, no title. The splash settings, launch theme, and logo picture were left as they are. They did not contain the title.
+
+## Open items from the 8–9 Dec 2026 call (saved when chat.md was cleared)
+
+- Unfinished request left in chat.md: make the Care cards the normal card colour and the buttons the normal icon-button colour. The sentence was cut off and the request was never done.
+- Overdue on the brown Still to do card uses #FFB4AB in light mode and #BA1A1A in dark mode, because the lighter red vanishes on the beige dark-mode card. Simon may want the lighter red in both modes.
+- Fredoka is only loaded at 600. Adding Fredoka Bold would let the Still to do band name go back to 700.
+- The Log out? box buttons are now 17. Check that "Stay signed in" still fits on one line.
+- The Log out link on Account is still 16 medium. It's not matched to the 17 landing size.
+- Impeccable's DESIGN.md is out of date (old fonts and palette). /impeccable doctor flags it.

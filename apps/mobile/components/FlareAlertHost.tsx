@@ -19,11 +19,14 @@ export type FlareAlertOptions = {
    * (same idea as logout overlay / Reminders Done: don’t clear the cover before the destination paints).
    */
   holdUntilDismissed?: boolean;
+  /** Label size for both buttons. Shared dialogs stay at 15. */
+  labelSize?: number;
 };
 
 type FlareAlertPayload = {
   title: string;
   message?: string;
+  labelSize?: number;
   confirmLabel: string;
   cancelLabel: string;
   confirmDestructive: boolean;
@@ -44,7 +47,7 @@ function bindHost(show: HostShow | null, dismiss: (() => void) | null) {
   hostDismiss = dismiss;
 }
 
-function mapButtons(buttons?: FlareAlertButton[]): Omit<FlareAlertPayload, "title" | "message" | "holdUntilDismissed"> {
+function mapButtons(buttons?: FlareAlertButton[]): Omit<FlareAlertPayload, "title" | "message" | "holdUntilDismissed" | "labelSize"> {
   const list = buttons?.length ? buttons : [{ text: "OK" }];
 
   if (list.length === 1) {
@@ -98,6 +101,7 @@ export function showFlareAlert(
     title,
     message,
     holdUntilDismissed: Boolean(options?.holdUntilDismissed),
+    labelSize: options?.labelSize,
     ...mapButtons(buttons),
   });
 }
@@ -150,6 +154,7 @@ export function FlareAlertHost() {
       confirmDestructive={payload?.confirmDestructive}
       matchPagePrimary={payload?.matchPagePrimary}
       notice={payload?.notice}
+      labelSize={payload?.labelSize}
       onConfirm={() => run(payload?.onConfirm ?? (() => {}))}
       onCancel={() => run(payload?.onCancel ?? (() => {}))}
     />

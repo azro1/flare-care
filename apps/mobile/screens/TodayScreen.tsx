@@ -4,17 +4,18 @@ import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
 import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
-import { SPACING, TYPOGRAPHY, smallTextTracking } from "../designTokens";
+import { RADIUS, SPACING, TYPOGRAPHY, smallTextTracking } from "../designTokens";
 import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
 import { type } from "../theme/typography";
 import { FLARE_BUTTON_FONT_SIZE, PrimaryButton } from "../components/FlareButton";
-import { FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon, owmIconIdToLucide } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import {
   fetchMedicationsForUser,
   formatMedicationReminderTime,
   medicationClockLabel,
+  medicationHasReminder,
   stillToDoMedication,
 } from "../lib/medicationShared";
 import { fetchHydrationTarget, getHydrationTargetSnapshot } from "../lib/hydrationShared";
@@ -40,21 +41,25 @@ import {
   type TodayStillVisit,
 } from "../lib/todayStillCache";
 import { findNearTermAppointment } from "../lib/todayPriorities";
-import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { formatUkCheckInDate } from "../lib/formatUkDate";
-import { getGreetingLine, peekGreetingLine } from "../lib/greetingLine";
-import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
 import {
   FLARE_FONT_FAMILY,
+  FLARE_FONT_SIZE,
   GREETING_SCENE,
+  INSTRUCTION_CARD_ICON_SIZE,
   MIN_TAP_TARGET,
   PLAIN_GREETING_CARD,
   TRACK_TILES,
   greetingPeriodForHour,
   type GreetingScenePeriod,
 } from "../lib/layoutConstants";
+
+type SessionUser = {
+  id: string;
+  displayName?: string | null;
+};
 
 type TodayScreenProps = {
   user: SessionUser;
@@ -64,7 +69,13 @@ function medFromLive(meds: Parameters<typeof stillToDoMedication>[0], taken: Set
   const still = stillToDoMedication(meds, taken);
   if (!still) return null;
   if (still.kind === "count") return still;
-  return { kind: "medicine", id: still.med.id, name: still.med.name, timeOfDay: still.med.time_of_day };
+  return {
+    kind: "medicine",
+    id: still.med.id,
+    name: still.med.name,
+    timeOfDay: still.med.time_of_day,
+    hasReminder: medicationHasReminder(still.med),
+  };
 }
 
 function supplyFromEntry(entry: KitListEntry | null): TodayStillSupply | null {
@@ -137,11 +148,10 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const [hydration, setHydration] = useState(cachedCounts?.hydration ?? 0);
   const [hydrationTarget, setHydrationTarget] = useState(() => getHydrationTargetSnapshot(user.id));
   const [still, setStill] = useState<TodayStillSnapshot | null>(() => seedStill(user.id));
+  const [stillOpen, setStillOpen] = useState(false);
   const [period, setPeriod] = useState<GreetingScenePeriod>(() =>
     greetingPeriodForHour(new Date().getHours()),
   );
-  const [encourageLine, setEncourageLine] = useState(() => peekGreetingLine(user.id) ?? "");
-  const [weather, setWeather] = useState<WeatherMeta | null>(() => getCachedWeather(user.id));
 
   useEffect(() => {
     const refreshPeriod = () => {
@@ -151,30 +161,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
     const intervalId = setInterval(refreshPeriod, GREETING_SCENE.periodCheckIntervalMs);
     return () => clearInterval(intervalId);
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void getGreetingLine(user.id, period).then((next) => {
-      if (!cancelled) setEncourageLine(next);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [user.id, period]);
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      void fetchWeatherMeta().then((meta) => {
-        if (cancelled || !meta) return;
-        setWeather(meta);
-        storeWeatherOnSnapshot(user.id, meta);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [user.id]),
-  );
 
   useFocusEffect(
     useCallback(() => {
@@ -266,7 +252,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const stillSupply = still?.supply ?? null;
   const stillVisit = still?.visit ?? null;
   const visitToday = Boolean(stillVisit?.date && stillVisit.date.slice(0, 10) === todayYmd());
-  const todayLeft = (stillMed ? 1 : 0) + (stillSupply ? 1 : 0) + (visitToday ? 1 : 0);
   const stillItems: {
     key: string;
     label: string;
@@ -274,14 +259,16 @@ export function TodayScreen({ user }: TodayScreenProps) {
     value?: string;
     valueColor: string;
     valueFontFamily: string;
+    showBell?: boolean;
   }[] = [];
   if (stillMed?.kind === "medicine") {
     stillItems.push({
       key: `med-${stillMed.id}`,
       when: "Today",
       label: `Take ${stillMed.name}`,
+      showBell: stillMed.hasReminder === true,
       value: medicationClockLabel(stillMed.timeOfDay) ?? undefined,
-      valueColor: m3.onSurfaceVariant,
+      valueColor: m3.onPrimary,
       valueFontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
     });
   } else if (stillMed?.kind === "count") {
@@ -289,7 +276,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
       key: "med-count",
       when: "Today",
       label: stillMed.count === 1 ? "1 med not taken" : `${stillMed.count} meds not taken`,
-      valueColor: m3.onSurfaceVariant,
+      valueColor: m3.onPrimary,
       valueFontFamily: TYPOGRAPHY.fontFamily.regular,
     });
   }
@@ -300,7 +287,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
       when: "Today",
       label: stillSupply.name,
       value: stillSupply.label,
-      valueColor: overdue ? m3.error : m3.onSurfaceVariant,
+      valueColor: overdue ? m3.onPrimaryError : m3.onPrimary,
       valueFontFamily: overdue || colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
     });
   }
@@ -310,7 +297,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
       when: visitToday ? "Today" : "Tomorrow",
       label: stillVisit.type?.trim() || "Appointment",
       value: visitTime(stillVisit),
-      valueColor: m3.onSurfaceVariant,
+      valueColor: m3.onPrimary,
       valueFontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
     });
   }
@@ -342,7 +329,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
 
         <View style={styles.pageBody}>
         <View style={styles.headerBlock}>
-        <View style={styles.greetingTopRow}>
           <Text
             style={[
               styles.greetingDate,
@@ -358,91 +344,54 @@ export function TodayScreen({ user }: TodayScreenProps) {
           >
             {formatUkCheckInDate()}
           </Text>
-          {weather?.temp != null ? (
-            <View style={[styles.greetingWeather, { backgroundColor: m3.surfaceContainerHighest }]}>
-              <FlareLucideIcon
-                icon={owmIconIdToLucide(weather.icon)}
-                size={PLAIN_GREETING_CARD.weatherIconSize}
-                color={m3.onSurface}
-              />
-              <Text
-                style={[
-                  styles.greetingTemp,
-                  {
-                    color: m3.onSurface,
-                    fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
-                    fontSize: TYPOGRAPHY.type.weather.fontSize,
-                    lineHeight: TYPOGRAPHY.type.weather.lineHeight,
-                    letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.weather.fontSize),
-                  },
-                ]}
-              >
-                {`${Math.round(weather.temp)}\u00B0`}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-          <View style={styles.greetingTitleRow}>
-              <Text
-                style={[
-                  styles.greetingTitle,
-                  type.greeting,
-                  { color: m3.onSurface, flex: 1 },
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-              >
-                {greetingName ? `${greetingPeriodTitle(period)}, ${greetingName}` : greetingPeriodTitle(period)}
-              </Text>
-            </View>
-            <Text
-              style={[
-                styles.greetingEncourage,
-                {
-                  color: m3.onSurfaceVariant,
-                  fontFamily: TYPOGRAPHY.fontFamily.regular,
-                  fontSize: type.sectionHeading.fontSize,
-                  lineHeight: type.body.lineHeight,
-                  minHeight: type.body.lineHeight,
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {encourageLine}
-            </Text>
+          <Text
+            style={[
+              styles.greetingTitle,
+              type.greeting,
+              { color: m3.onSurface },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
+            {greetingName ? `${greetingPeriodTitle(period)}, ${greetingName}` : greetingPeriodTitle(period)}
+          </Text>
         </View>
         {stillMed || stillSupply || stillVisit ? (
-          <>
+          <View style={[styles.stillCard, { backgroundColor: m3.primary }]}>
             <View style={styles.stillHeaderRow}>
               <Text
                 style={{
                   flex: 1,
-                  color: m3.primary,
-                  fontFamily: TYPOGRAPHY.fontFamily.bold,
-                  fontSize: TYPOGRAPHY.fontSize.stat,
+                  color: m3.onPrimary,
+                  fontFamily: TYPOGRAPHY.fontFamily.semibold,
+                  fontSize: FLARE_FONT_SIZE.sectionTitle,
                   lineHeight: 26,
                 }}
               >
                 Still to do
               </Text>
-              {todayLeft > 0 ? (
-                <Text
-                  style={{
-                    color: m3.primary,
-                    fontFamily: TYPOGRAPHY.fontFamily.medium,
-                    fontSize: TYPOGRAPHY.type.meta.fontSize,
-                    lineHeight: TYPOGRAPHY.type.meta.lineHeight,
-                    letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.meta.fontSize),
-                  }}
+              {quietItems.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={stillOpen ? "Hide other items" : `Show ${quietItems.length} more`}
+                  accessibilityState={{ expanded: stillOpen }}
+                  hitSlop={(MIN_TAP_TARGET - INSTRUCTION_CARD_ICON_SIZE) / 2}
+                  onPress={() => setStillOpen((open) => !open)}
                 >
-                  {todayLeft} left today
-                </Text>
+                  <FlareLucideIcon
+                    icon={stillOpen ? FLARE_CHROME_LUCIDE.up : FLARE_CHROME_LUCIDE.down}
+                    size={INSTRUCTION_CARD_ICON_SIZE}
+                    color={m3.onPrimary}
+                    strokeWidth={FLARE_LUCIDE_STROKE}
+                  />
+                </Pressable>
               ) : null}
             </View>
 
             {nextItem ? (
-              <View style={[styles.nextCard, { backgroundColor: m3.primary }]}>
+              <View>
+                <View style={[styles.heroBand, { backgroundColor: m3.heroBand }]}>
                 <Text
                   style={[
                     styles.timelineWhen,
@@ -456,32 +405,30 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 >
                   {nextItem.when}
                 </Text>
-                <Text
-                  style={[type.row, styles.nextName, { color: m3.onPrimary }]}
-                  numberOfLines={1}
-                >
-                  {nextItem.label}
-                </Text>
-                {nextItem.value ? (
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.nextTime,
-                      {
-                        color: m3.onPrimary,
-                        fontFamily: nextItem.valueFontFamily,
-                        fontSize: TYPOGRAPHY.type.time.fontSize,
-                        lineHeight: TYPOGRAPHY.type.time.lineHeight,
-                        letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.time.fontSize),
-                      },
-                    ]}
-                  >
-                    {nextItem.value}
+                <View style={styles.timelineTitleRow}>
+                  <Text style={[type.row, styles.timelineLabel, styles.heroTitle, { color: m3.onPrimary }]} numberOfLines={1}>
+                    {nextItem.label}
                   </Text>
-                ) : null}
-              </View>
-            ) : null}
-            {quietItems.length > 0 ? (
+                  {nextItem.value ? (
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.timelineValue,
+                        {
+                          color: nextItem.valueColor,
+                          fontFamily: nextItem.valueFontFamily,
+                          fontSize: TYPOGRAPHY.type.time.fontSize,
+                          lineHeight: TYPOGRAPHY.type.time.lineHeight,
+                          letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.time.fontSize),
+                        },
+                      ]}
+                    >
+                      {nextItem.value}
+                    </Text>
+                  ) : null}
+                </View>
+                </View>
+                {stillOpen && quietItems.length > 0 ? (
               <View style={styles.quietList}>
                 {quietItems.map((item) => (
                   <View key={item.key} style={styles.quietRow}>
@@ -489,7 +436,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                       style={[
                         styles.timelineWhen,
                         {
-                          color: m3.onSurfaceVariant,
+                          color: m3.onPrimary,
                           fontFamily: TYPOGRAPHY.fontFamily.regular,
                           fontSize: TYPOGRAPHY.type.caption.fontSize,
                           lineHeight: TYPOGRAPHY.type.caption.lineHeight,
@@ -499,7 +446,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                       {item.when}
                     </Text>
                     <View style={styles.timelineTitleRow}>
-                      <Text style={[type.row, styles.timelineLabel, { color: m3.onSurface }]} numberOfLines={1}>
+                      <Text style={[type.row, styles.timelineLabel, { color: m3.onPrimary, fontFamily: TYPOGRAPHY.fontFamily.heroTitle }]} numberOfLines={1}>
                         {item.label}
                       </Text>
                       {item.value ? (
@@ -523,13 +470,15 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   </View>
                 ))}
               </View>
+                ) : null}
+              </View>
             ) : null}
-          </>
+          </View>
         ) : (
           <View
             style={[
               styles.stillEmptyCard,
-              { backgroundColor: m3.surfaceContainerHighest, padding: TODAY_M3_LAYOUT.cardPad, borderRadius: TODAY_M3_LAYOUT.metricsRadius },
+              { backgroundColor: m3.surfaceContainerHighest, padding: TODAY_M3_LAYOUT.cardPad, paddingTop: 17, borderRadius: TODAY_M3_LAYOUT.metricsRadius },
             ]}
           >
             <Text
@@ -538,11 +487,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 {
                   color: m3.onSurface,
                   fontSize: TYPOGRAPHY.fontSize.stat,
-                  lineHeight: 26,
+                  lineHeight: 24,
                 },
               ]}
             >
-              Nothing to do
+              You’re good!
             </Text>
             <Text style={[type.body, { color: m3.onSurfaceVariant }]}>
               There are no due medications, supplies, or upcoming appointments right now.
@@ -554,6 +503,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
               evenPadding
               minHeight={MIN_TAP_TARGET}
               labelSize={FLARE_BUTTON_FONT_SIZE}
+              labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold}
               onPress={() => {
                 const cached = getMedicalSupplyKitListCache(user.id);
                 if (cached == null || needsMedicalSuppliesSetup(cached.length)) {
@@ -725,42 +675,55 @@ const styles = StyleSheet.create({
     opacity: PLAIN_GREETING_CARD.mascotOpacity,
   },
   greetingEncourage: {},
+  stillCard: {
+    marginTop: TODAY_M3_LAYOUT.greetingToStillCard,
+    borderRadius: TODAY_M3_LAYOUT.nextRadius,
+    padding: TODAY_M3_LAYOUT.cardPad,
+  },
   stillHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: TODAY_M3_LAYOUT.sectionGap,
-    marginBottom: TODAY_M3_LAYOUT.rowGap,
+    marginBottom: TODAY_M3_LAYOUT.stillHeadingToCard,
     gap: SPACING.sm,
-    paddingHorizontal: 0,
   },
-  nextCard: {
-    borderRadius: TODAY_M3_LAYOUT.nextRadius,
-    padding: TODAY_M3_LAYOUT.cardPad,
-  },
-  nextName: {
-    marginTop: TODAY_M3_LAYOUT.textGap,
+  nextWhenRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs + 2,
   },
   nextTime: {
     marginTop: TODAY_M3_LAYOUT.textGap,
   },
   quietList: {
-    marginTop: TODAY_M3_LAYOUT.afterCard,
+    marginTop: TODAY_M3_LAYOUT.cardToQuietRow,
     gap: TODAY_M3_LAYOUT.rowGap,
   },
   quietRow: {},
   stillEmptyCard: {
-    marginTop: TODAY_M3_LAYOUT.sectionGap,
+    marginTop: TODAY_M3_LAYOUT.greetingToStillCard,
     marginBottom: 0,
     gap: 10,
     backgroundColor: "transparent",
   },
   timelineWhen: {
-    marginBottom: TODAY_M3_LAYOUT.textGap,
+    marginBottom: TODAY_M3_LAYOUT.whenGap,
   },
   timelineTitleRow: {
     flexDirection: "row",
     alignItems: "center",
+  },
+  heroBand: {
+    borderRadius: RADIUS.taskRow,
+    marginHorizontal: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+  },
+  heroTitle: {
+    fontFamily: TYPOGRAPHY.fontFamily.heroTitle,
+    fontSize: 22,
+    lineHeight: 30,
   },
   timelineLabel: {
     flex: 1,
@@ -774,7 +737,7 @@ const styles = StyleSheet.create({
   metricsBar: {
     flexDirection: "row",
     alignItems: "stretch",
-    marginTop: TODAY_M3_LAYOUT.sectionGap,
+    marginTop: TODAY_M3_LAYOUT.stillCardToMetrics,
     borderRadius: TODAY_M3_LAYOUT.metricsRadius,
     overflow: "hidden",
   },

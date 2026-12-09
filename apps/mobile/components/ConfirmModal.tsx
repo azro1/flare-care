@@ -59,6 +59,7 @@ export function ConfirmModal({
   /** Single primary button (OK / dismiss) — same card as confirm flows. */
   notice = false,
   icon,
+  labelSize,
   onConfirm,
   onCancel,
 }: {
@@ -73,6 +74,8 @@ export function ConfirmModal({
   notice?: boolean;
   /** Optional mark above the title. */
   icon?: React.ReactNode;
+  /** Label size for both buttons. Shared dialogs stay at 15. */
+  labelSize?: number;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -128,7 +131,7 @@ export function ConfirmModal({
             <View style={styles.actions}>
               {!notice ? (
                 <View style={styles.actionSlot}>
-                  <SecondaryButton noTopMargin dialog title={cancelLabel} onPress={onCancel} />
+                  <SecondaryButton noTopMargin dialog title={cancelLabel} onPress={onCancel} labelSize={labelSize} />
                 </View>
               ) : null}
               <View style={styles.actionSlot}>
@@ -139,6 +142,7 @@ export function ConfirmModal({
                   title={confirmLabel}
                   onPress={onConfirm}
                   variant={confirmVariant}
+                  labelSize={labelSize}
                 />
               </View>
             </View>

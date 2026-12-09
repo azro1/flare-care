@@ -1,22 +1,29 @@
 ---
-description: Cursor replies go in chat.md under Cursor, never in the chat window
+description: chat.md holds only the single latest short text reply, and nothing during phone calls
 alwaysApply: true
 ---
 
-# HARD RULE — replies go in chat.md only
+# HARD RULE — chat.md is a one-reply side channel
 
-From the **start of every session**: Simon reads `chat.md`. The chat window stays empty.
+`chat.md` is a text-only side channel, so short exchanges don't spend Simon's main chat allowance. It is never a log.
 
-## Do this
+## Where the reply goes
 
-1. Write every reply under the `### Cursor` heading in `chat.md`.
-2. Leave the chat window empty when the work is done. Simon sees the result in `chat.md`.
-3. Before replacing an old Cursor entry, save anything worth keeping in `docs/simon-chat-notes.md`. Then keep only the latest reply under `### Cursor`.
-4. Leave `### Simon` for Simon’s request. Do not wipe a request he has just left there until it has been done.
+Reply in the same channel Simon used for the request.
+
+- **Spoken on a phone call:** answer by voice only. Write **nothing** to `chat.md`, and keep the chat window empty as the call instructions say.
+- **Typed in `chat.md`:** answer in `chat.md`, even while a call is live. Do not speak that answer on the call.
+
+## Writing a chat.md reply
+
+1. Leave Simon's section (`## Simon` and what he wrote) as it is. Do **not** clear it.
+2. Under `## Cursor`, delete your old reply and write just the one new short reply. No history of your past replies stays.
+3. If Simon has left a request in `chat.md` that isn't done yet, do it first. Copy it to `docs/simon-chat-notes.md` before clearing, so it isn't lost.
+4. Save anything worth keeping long-term in `docs/simon-chat-notes.md`, not in `chat.md`.
 
 ## Do not
 
-- Write the reply in the chat window or transcript.
-- Stack old Cursor entries in `chat.md`.
+- Stack, trim, or summarise old replies in `chat.md`.
+- Write status notes or long write-ups there.
 
 Also recorded in `apps/mobile/DEV_NOTES.md`.

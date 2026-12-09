@@ -10,6 +10,10 @@ export type TodayMaterial3 = {
   primary: string;
   onPrimary: string;
   primaryContainer: string;
+  /** Lifted band behind the first Still to do task, on the primary card. Not an M3 token. */
+  heroBand: string;
+  /** Overdue word on the primary card. The other mode's error, so it reads on that fill. Not an M3 token. */
+  onPrimaryError: string;
   outline: string;
   outlineVariant: string;
   error: string;
@@ -41,6 +45,8 @@ const LIGHT: TodayMaterial3 = {
   primary: "#6F5A4A",
   onPrimary: "#FFFFFF",
   primaryContainer: "#F9DDC9",
+  heroBand: "#86705E",
+  onPrimaryError: "#FFB4AB",
   outline: "#7B7673",
   outlineVariant: "#CCC5C2",
   error: "#BA1A1A",
@@ -70,6 +76,8 @@ const DARK: TodayMaterial3 = {
   primary: "#DCC2AE",
   onPrimary: "#3E2D1F",
   primaryContainer: "#564334",
+  heroBand: "#EDD9C8",
+  onPrimaryError: "#BA1A1A",
   outline: "#95908D",
   outlineVariant: "#4A4644",
   error: "#FFB4AB",
@@ -104,6 +112,16 @@ export const TODAY_M3_LAYOUT = {
   weatherChipPadH: 12.5,
   /** Support ink to "Still to do", and last row to the metrics bar. */
   sectionGap: 24,
+  /** Date row kept empty so the greeting does not move up. */
+  dateRowMinHeight: 24,
+  /** Greeting line bottom to the Still to do card, 79 px. */
+  greetingToStillCard: 28.7,
+  /** Still to do card bottom to the Meds and Water card, 76 px. */
+  stillCardToMetrics: 27.6,
+  /** "Still to do" line bottom to the brown card, 43 px. */
+  stillHeadingToCard: 15.6,
+  /** Brown card bottom to the first quiet row, 53 px. */
+  cardToQuietRow: 19.3,
   /** "Still to do" to the next-up card, and between quiet rows. */
   rowGap: 12,
   /** Card bottom to the first quiet row. */
@@ -120,4 +138,6 @@ export const TODAY_M3_LAYOUT = {
   discGap: 12,
   /** Name or label step, 8 dp. */
   textGap: 8,
+  /** Still to do when line to its task name. */
+  whenGap: 8,
 } as const;

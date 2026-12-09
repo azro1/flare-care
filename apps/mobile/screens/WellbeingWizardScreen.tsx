@@ -464,7 +464,7 @@ export function WellbeingWizardScreen({ user }: { user: SessionUser }) {
                 </View>
                 <Text style={[styles.landingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>My Wellbeing</Text>
                 <Text style={[styles.landingDesc, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Check in on how you&apos;re feeling today — mood, energy, sleep and more.</Text>
-                <PrimaryButton title="Start now" onPress={startWizard} roomy />
+                <PrimaryButton title="Start now" onPress={startWizard} roomy labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold} />
               </Card>
             </View>
           ) : null}
@@ -573,6 +573,7 @@ export function WellbeingWizardScreen({ user }: { user: SessionUser }) {
               title={submitting ? "Saving..." : "Save log"}
               onPress={submit}
               disabled={submitting}
+              labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold}
             />
           </View>
           </>

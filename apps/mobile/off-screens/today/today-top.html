@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Today top</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #fff; }
+    .phone {
+      width: 393px;
+      background: #FFF8F5;
+      padding: 16px;
+      font-family: Nunito, sans-serif;
+      color: #1E1B19;
+    }
+    .date-slot {
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      color: #4A4644;
+    }
+    .greeting {
+      margin-top: 4px;
+      font-family: Fredoka, sans-serif;
+      font-weight: 600;
+      font-size: 24px;
+      line-height: 30px;
+    }
+    .still {
+      margin-top: 28.7px;
+      background: #E8E1DD;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(30, 27, 25, 0.12);
+    }
+    .still-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 15.6px;
+    }
+    .still-title {
+      font-family: Fredoka, sans-serif;
+      font-weight: 600;
+      font-size: 20px;
+      line-height: 26px;
+      color: #6F5A4A;
+    }
+    .still-count {
+      font-weight: 500;
+      font-size: 14px;
+      line-height: 20px;
+      color: #4A4644;
+    }
+    .next {
+      background: #6F5A4A;
+      color: #fff;
+      border-radius: 24px;
+      padding: 20px;
+    }
+    .when { font-size: 13px; line-height: 18px; margin-bottom: 8px; }
+    .name { font-weight: 500; font-size: 16px; line-height: 22px; }
+    .time { margin-top: 8px; font-size: 14px; line-height: 20px; }
+    .quiet { margin-top: 19.3px; }
+    .quiet + .quiet { margin-top: 12px; }
+    .quiet .when { color: #4A4644; }
+    .row { display: flex; align-items: center; }
+    .row .name { flex: 1; color: #1E1B19; }
+    .overdue { color: #BA1A1A; font-weight: 500; font-size: 14px; }
+    .clock { color: #4A4644; font-size: 14px; }
+    .metrics {
+      margin-top: 27.6px;
+      background: #E8E1DD;
+      border-radius: 20px;
+      display: flex;
+      box-shadow: 0 1px 2px rgba(30, 27, 25, 0.12);
+    }
+    .cell { flex: 1; padding: 20px; }
+    .count { display: flex; align-items: center; }
+    .disc {
+      width: 36px; height: 36px; border-radius: 18px;
+      background: #6F5A4A;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .disc svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; }
+    .big { font-weight: 700; font-size: 44px; line-height: 48px; margin-left: 12px; }
+    .of { font-weight: 600; font-size: 18px; color: #585452; margin-top: 18px; }
+    .label { margin-top: 4px; font-weight: 500; font-size: 16px; }
+    .caption { font-size: 14px; line-height: 20px; color: #4A4644; }
+    .split { width: 1px; background: #CCC5C2; margin: 20px 0; }
+  </style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <div class="date-slot">Tue 8 Dec</div>
+    <div class="greeting">Good morning, Azro</div>
+    <div class="still">
+      <div class="still-head">
+        <div class="still-title">Still to do</div>
+        <div class="still-count">3 left today</div>
+      </div>
+      <div class="next">
+        <div class="when">Today</div>
+        <div class="name">Take Paracetamol</div>
+        <div class="time">12:15 pm</div>
+      </div>
+      <div class="quiet">
+        <div class="when">Today</div>
+        <div class="row"><div class="name">Crohn's med kit</div><div class="overdue">Overdue</div></div>
+      </div>
+      <div class="quiet">
+        <div class="when">Today</div>
+        <div class="row"><div class="name">Blood Test</div><div class="clock">2:30 pm</div></div>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="cell">
+        <div class="count"><div class="disc"><svg viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg></div><div class="big">0</div><div class="of">/12</div></div>
+        <div class="label">Meds</div>
+        <div class="caption">taken today</div>
+      </div>
+      <div class="split"></div>
+      <div class="cell">
+        <div class="count"><div class="disc"><svg viewBox="0 0 24 24"><path d="M4 10h16"/><path d="M6 10c0 6 3 10 6 10s6-4 6-10"/><path d="M8 6h8"/></svg></div><div class="big">0</div><div class="of">/4</div></div>
+        <div class="label">Water</div>
+        <div class="caption">cups today</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

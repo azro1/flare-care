@@ -1,5 +1,5 @@
 ---
-description: A one-letter chat prompt means read chat.md and answer what Simon left there
+description: A one-letter prompt means read chat.md and do the request there
 alwaysApply: true
 ---
 
@@ -9,10 +9,9 @@ From the **start of every session**: a prompt that is a single letter (one chara
 
 ## Do this
 
-1. Read `chat.md` in the project root.
-2. Simon writes the request under `### Simon` in that file. Do the request.
-3. Do not wait for a spoken request when that file has new content.
-4. Write the reply under `### Cursor` in `chat.md`. Leave the chat window empty.
+1. Read `chat.md` in the project root and do the request Simon wrote there.
+2. Do not wait for a spoken request when that file has new content.
+3. Reply following the chat.md rule: keep Simon's section, replace only your old reply under `## Cursor` with the one new short reply. The reply goes in `chat.md`, even if a call is live.
 
 ## Example
 

@@ -9,6 +9,7 @@ import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { bottomTabBarScrollInset, FLARE_FONT_SIZE } from "../lib/layoutConstants";
 import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { Brown_separator } from "../lib/brown_separator";
@@ -28,6 +29,7 @@ type MeScreenProps = {
 export function MeScreen({ user, onLogout }: MeScreenProps) {
   const navigation = useNavigation<any>();
   const colors = useFlareColors();
+  const m3 = todayMaterial3(colors.isDark);
   const insets = useSafeAreaInsets();
   const [accountCardSize, setAccountCardSize] = useState({ width: 0, height: 0 });
 
@@ -49,6 +51,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         <View style={styles.menuRow}>
           <HeaderOverflowMenu navigation={navigation} routeName="Me" edgePadding={0} compact />
         </View>
+        <View style={[cardSurfaceStyle(colors), styles.profileCard]}>
         <View style={styles.profileRow}>
           <View style={[styles.profileAvatar, { backgroundColor: avatarFill }]}>
             <Text
@@ -69,6 +72,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
               {userName}
             </Text>
           </View>
+        </View>
         </View>
         <View
           onLayout={(event) => {
@@ -116,9 +120,10 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
               plain
               bareIcon
               showChevron
-              iconDisc={false}
+              iconDisc
+              iconDiscFill={m3.primary}
+              iconDiscIcon={m3.onPrimary}
               icon={icon}
-              iconColor={colors.primary}
               labelColor={rowTitle}
               style={styles.accountRow}
               label={label}
@@ -155,21 +160,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
   },
+  profileCard: {
+    marginBottom: SPACING.xl,
+  },
   profileRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.card,
-    marginBottom: SPACING.lg * 2,
   },
   profileAvatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
   },
   profileInitial: {
-    fontSize: 26,
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
   },
   profileText: {
     flex: 1,
