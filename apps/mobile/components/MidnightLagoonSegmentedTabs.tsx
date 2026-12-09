@@ -9,7 +9,7 @@ type SegmentedTab = {
 };
 
 type SegmentedTabsProps = {
-  tabs: SegmentedTab[];
+  tabs: readonly SegmentedTab[];
   activeValue: string;
   onChange: (value: string) => void;
   /** Selected tab uses the button green. Fluid output only. */

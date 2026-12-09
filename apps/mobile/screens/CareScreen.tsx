@@ -8,7 +8,7 @@ import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
-import { bottomTabBarHeight, bottomTabBarScrollInset, FLARE_FONT_SIZE, MIN_TAP_TARGET, TAB_BAR } from "../lib/layoutConstants";
+import { bottomTabBarHeight, bottomTabBarScrollInset, CARE_DATE_TILE, FLARE_FONT_SIZE, MIN_TAP_TARGET, TAB_BAR } from "../lib/layoutConstants";
 import { FLARE_BUTTON_FONT_SIZE, PrimaryButton } from "../components/FlareButton";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
@@ -257,7 +257,7 @@ export function CareScreen({ user }: CareScreenProps) {
                 const parts = visitDateParts(nextAppointment.date);
                 const clock = visitClock(nextAppointment.time);
                 return [typeName, whenWord, parts?.spoken, clock ? `at ${clock}` : ""]
-                  .filter((part) => part.length > 0)
+                  .filter((part): part is string => Boolean(part))
                   .join(", ")
                   .replace(", at ", " at ");
               })()}
@@ -266,14 +266,16 @@ export function CareScreen({ user }: CareScreenProps) {
             >
               {visitDateParts(nextAppointment.date) ? (
                 <View style={[styles.dateTile, { backgroundColor: m3.primary }]}>
-                  <Text style={[styles.dateCaption, { color: m3.onPrimary }]}>
-                    {visitDateParts(nextAppointment.date)?.weekday}
-                  </Text>
+                  <View style={styles.dateCaptionRow}>
+                    <Text style={[styles.dateCaption, { color: m3.onPrimary }]}>
+                      {visitDateParts(nextAppointment.date)?.weekday}
+                    </Text>
+                    <Text style={[styles.dateCaption, { color: m3.onPrimary }]}>
+                      {visitDateParts(nextAppointment.date)?.month}
+                    </Text>
+                  </View>
                   <Text style={[styles.dateDay, { color: m3.onPrimary }]}>
                     {visitDateParts(nextAppointment.date)?.day}
-                  </Text>
-                  <Text style={[styles.dateCaption, { color: m3.onPrimary }]}>
-                    {visitDateParts(nextAppointment.date)?.month}
                   </Text>
                 </View>
               ) : null}
@@ -460,12 +462,16 @@ const styles = StyleSheet.create({
     gap: SPACING.lg,
   },
   dateTile: {
-    width: 64,
-    height: 72,
+    width: CARE_DATE_TILE.width,
+    height: CARE_DATE_TILE.height,
     borderRadius: RADIUS.tray,
     alignItems: "center",
     justifyContent: "center",
     gap: 2.5,
+  },
+  dateCaptionRow: {
+    flexDirection: "row",
+    gap: CARE_DATE_TILE.captionGap,
   },
   dateCaption: {
     fontFamily: TYPOGRAPHY.fontFamily.display,

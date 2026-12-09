@@ -44,7 +44,7 @@ export function OverlayOutlet() {
 }
 
 export function Portal({ children }: { children: React.ReactNode }) {
-  const idRef = useRef<string>();
+  const idRef = useRef<string | undefined>(undefined);
   if (!idRef.current) idRef.current = `overlay-${++nextId}`;
   const id = idRef.current;
 

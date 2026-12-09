@@ -74,11 +74,10 @@ export function NewsFeedCard({ item, variant, width }: NewsFeedCardProps) {
       style={[
         styles.card,
         isShelf ? styles.cardShelf : styles.cardFull,
-        { backgroundColor: c.newsCardBg },
         width != null ? { width } : null,
       ]}
     >
-      <View style={[styles.imageWrap, isShelf ? styles.imageWrapShelf : styles.imageWrapFull, { backgroundColor: c.newsImageBg }]}>
+      <View style={[styles.imageWrap, isShelf ? styles.imageWrapShelf : styles.imageWrapFull]}>
         <NewsThumbnail imageUrl={item.imageUrl} iconSize={isShelf ? 24 : 30} />
       </View>
       <View style={isShelf ? styles.bodyShelf : styles.bodyFull}>

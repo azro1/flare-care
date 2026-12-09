@@ -1,5 +1,5 @@
 import * as yup from "yup";
-import { buildOccurredAtIso, todayYmd, type BowelFormState } from "./bowelMovementShared";
+import { buildOccurredAtIso, todayYmd, type BowelFormState, type TriStateValue } from "./bowelMovementShared";
 
 export const bowelLogFormSchema: yup.ObjectSchema<BowelFormState> = yup.object({
   date: yup.string().required("Please select a date."),
@@ -19,11 +19,12 @@ export const bowelLogFormSchema: yup.ObjectSchema<BowelFormState> = yup.object({
   bristolType: yup
     .number()
     .nullable()
-    .required("Please select a type.")
+    .defined()
+    .test("bristol-required", "Please select a type.", (value) => value != null)
     .min(1)
     .max(7),
-  blood: yup.string().defined(),
-  strain: yup.string().defined(),
-  urgency: yup.string().defined(),
+  blood: yup.string<TriStateValue>().defined(),
+  strain: yup.string<TriStateValue>().defined(),
+  urgency: yup.string<TriStateValue>().defined(),
   notes: yup.string().defined(),
 });

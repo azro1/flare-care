@@ -179,7 +179,10 @@ export function FlareInputTrigger({
   ) : null;
   if (icon || trailing) {
     return (
-      <Pressable style={[flareInputStyles.trigger, theme, style]} {...props}>
+      <Pressable
+        style={(state) => [flareInputStyles.trigger, theme, typeof style === "function" ? style(state) : style]}
+        {...props}
+      >
         <View style={flareInputStyles.triggerRow}>
           {icon ? <FlareLucideIcon icon={icon} size={18} color={c.textSecondary} /> : null}
           <View style={flareInputStyles.triggerValue}>{children}</View>
@@ -189,7 +192,10 @@ export function FlareInputTrigger({
     );
   }
   return (
-    <Pressable style={[flareInputStyles.trigger, theme, style]} {...props}>
+    <Pressable
+      style={(state) => [flareInputStyles.trigger, theme, typeof style === "function" ? style(state) : style]}
+      {...props}
+    >
       {children}
     </Pressable>
   );

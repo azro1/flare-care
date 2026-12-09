@@ -8,15 +8,20 @@ import { RADIUS, SPACING, TYPOGRAPHY, smallTextTracking } from "../designTokens"
 import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
 import { type } from "../theme/typography";
 import { FLARE_BUTTON_FONT_SIZE, PrimaryButton } from "../components/FlareButton";
-import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon, owmIconIdToLucide } from "../lib/flareLucideIcons";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import {
+  countTakenDoses,
   fetchMedicationsForUser,
+  fetchTodayDoses,
   formatMedicationReminderTime,
   medicationClockLabel,
-  medicationHasReminder,
-  stillToDoMedication,
+  medicationDoseReminders,
+  medicationTimePassed,
+  stillToDoDose,
+  type MedicationRow,
+  type TakenDoses,
 } from "../lib/medicationShared";
 import { fetchHydrationTarget, getHydrationTargetSnapshot } from "../lib/hydrationShared";
 import {
@@ -43,11 +48,15 @@ import {
 import { findNearTermAppointment } from "../lib/todayPriorities";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
-import { formatUkCheckInDate } from "../lib/formatUkDate";
+import { Brown_separator, HAIRLINE } from "../lib/brown_separator";
+import { VerticalGradientFill } from "../components/VerticalGradientFill";
+import { formatUkDayMonth } from "../lib/formatUkDate";
+import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
 import {
   FLARE_FONT_FAMILY,
   FLARE_FONT_SIZE,
   GREETING_SCENE,
+  HEADER_OVERFLOW_DOTS_INSET,
   INSTRUCTION_CARD_ICON_SIZE,
   MIN_TAP_TARGET,
   PLAIN_GREETING_CARD,
@@ -65,16 +74,16 @@ type TodayScreenProps = {
   user: SessionUser;
 };
 
-function medFromLive(meds: Parameters<typeof stillToDoMedication>[0], taken: Set<string>): TodayStillMed | null {
-  const still = stillToDoMedication(meds, taken);
+function medFromLive(meds: MedicationRow[], taken: TakenDoses): TodayStillMed | null {
+  const still = stillToDoDose(meds, taken);
   if (!still) return null;
   if (still.kind === "count") return still;
   return {
     kind: "medicine",
     id: still.med.id,
     name: still.med.name,
-    timeOfDay: still.med.time_of_day,
-    hasReminder: medicationHasReminder(still.med),
+    timeOfDay: still.time,
+    hasReminder: Boolean(still.med.reminders_enabled && still.time && medicationDoseReminders(still.med)[still.index]),
   };
 }
 
@@ -149,6 +158,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const [hydrationTarget, setHydrationTarget] = useState(() => getHydrationTargetSnapshot(user.id));
   const [still, setStill] = useState<TodayStillSnapshot | null>(() => seedStill(user.id));
   const [stillOpen, setStillOpen] = useState(false);
+  const [weather, setWeather] = useState<WeatherMeta | null>(() => getCachedWeather(user.id));
   const [period, setPeriod] = useState<GreetingScenePeriod>(() =>
     greetingPeriodForHour(new Date().getHours()),
   );
@@ -161,6 +171,20 @@ export function TodayScreen({ user }: TodayScreenProps) {
     const intervalId = setInterval(refreshPeriod, GREETING_SCENE.periodCheckIntervalMs);
     return () => clearInterval(intervalId);
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      void fetchWeatherMeta().then((meta) => {
+        if (cancelled || !meta) return;
+        setWeather(meta);
+        storeWeatherOnSnapshot(user.id, meta);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [user.id]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -180,13 +204,8 @@ export function TodayScreen({ user }: TodayScreenProps) {
 
       void (async () => {
         try {
-          const [medsListRes, takenMedsRes, hydrationRes] = await Promise.all([
+          const [medsListRes, hydrationRes] = await Promise.all([
             fetchMedicationsForUser(user.id),
-            supabase
-              .from(TABLES.MEDICATION_TAKEN)
-              .select("medication_id")
-              .eq("user_id", user.id)
-              .eq("taken_date", today),
             supabase
               .from(TABLES.DAILY_HYDRATION)
               .select("glasses")
@@ -195,12 +214,10 @@ export function TodayScreen({ user }: TodayScreenProps) {
               .maybeSingle(),
           ]);
           if (cancelled) return;
-          if (takenMedsRes.error) throw takenMedsRes.error;
           if (hydrationRes.error) throw hydrationRes.error;
-          const activeMeds = medsListRes.filter((m) => !m.paused && !m.archived);
-          const takenSet = new Set((takenMedsRes.data ?? []).map((row) => String(row.medication_id)));
-          const nextMedsTotal = activeMeds.length;
-          const nextMedsTaken = activeMeds.filter((item) => takenSet.has(String(item.id))).length;
+          const doses = await fetchTodayDoses(user.id, medsListRes);
+          if (cancelled) return;
+          const { taken: nextMedsTaken, total: nextMedsTotal } = countTakenDoses(medsListRes, doses.taken);
           const nextHydration = hydrationRes.data?.glasses ?? 0;
           storeTodayCounts(user.id, {
             medsTaken: nextMedsTaken,
@@ -210,7 +227,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
           setMedsTotal(nextMedsTotal);
           setMedsTaken(nextMedsTaken);
           setHydration(nextHydration);
-          med = medFromLive(activeMeds, takenSet);
+          med = medFromLive(medsListRes, doses.taken);
           publish();
         } catch (error) {
           console.error("TodayScreen data fetch failed:", error);
@@ -262,21 +279,23 @@ export function TodayScreen({ user }: TodayScreenProps) {
     showBell?: boolean;
   }[] = [];
   if (stillMed?.kind === "medicine") {
+    const clock = medicationClockLabel(stillMed.timeOfDay);
+    const passed = clock != null && medicationTimePassed(stillMed.timeOfDay);
     stillItems.push({
       key: `med-${stillMed.id}`,
       when: "Today",
       label: `Take ${stillMed.name}`,
       showBell: stillMed.hasReminder === true,
-      value: medicationClockLabel(stillMed.timeOfDay) ?? undefined,
-      valueColor: m3.onPrimary,
+      value: clock ? (passed ? `${clock} · missed` : clock) : undefined,
+      valueColor: m3.onSlab,
       valueFontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
     });
   } else if (stillMed?.kind === "count") {
     stillItems.push({
       key: "med-count",
       when: "Today",
-      label: stillMed.count === 1 ? "1 med not taken" : `${stillMed.count} meds not taken`,
-      valueColor: m3.onPrimary,
+      label: stillMed.count === 1 ? "1 dose not taken" : `${stillMed.count} doses not taken`,
+      valueColor: m3.onSlab,
       valueFontFamily: TYPOGRAPHY.fontFamily.regular,
     });
   }
@@ -287,7 +306,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
       when: "Today",
       label: stillSupply.name,
       value: stillSupply.label,
-      valueColor: overdue ? m3.onPrimaryError : m3.onPrimary,
+      valueColor: overdue ? m3.onPrimaryError : m3.onSlab,
       valueFontFamily: overdue || colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
     });
   }
@@ -297,7 +316,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
       when: visitToday ? "Today" : "Tomorrow",
       label: stillVisit.type?.trim() || "Appointment",
       value: visitTime(stillVisit),
-      valueColor: m3.onPrimary,
+      valueColor: m3.onSlab,
       valueFontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
     });
   }
@@ -329,6 +348,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
 
         <View style={styles.pageBody}>
         <View style={styles.headerBlock}>
+        <View style={styles.greetingTopRow}>
           <Text
             style={[
               styles.greetingDate,
@@ -342,8 +362,32 @@ export function TodayScreen({ user }: TodayScreenProps) {
             ]}
             numberOfLines={1}
           >
-            {formatUkCheckInDate()}
+            {formatUkDayMonth()}
           </Text>
+          {weather?.temp != null ? (
+            <View style={styles.greetingWeather}>
+              <FlareLucideIcon
+                icon={owmIconIdToLucide(weather.icon)}
+                size={TYPOGRAPHY.type.label.lineHeight}
+                color={m3.onSurfaceVariant}
+              />
+              <Text
+                style={[
+                  styles.greetingTemp,
+                  {
+                    color: m3.onSurfaceVariant,
+                    fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
+                    fontSize: TYPOGRAPHY.type.label.fontSize,
+                    lineHeight: TYPOGRAPHY.type.label.lineHeight,
+                    letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.label.fontSize),
+                  },
+                ]}
+              >
+                {`${Math.round(weather.temp)}\u00B0`}
+              </Text>
+            </View>
+          ) : null}
+        </View>
           <Text
             style={[
               styles.greetingTitle,
@@ -358,12 +402,15 @@ export function TodayScreen({ user }: TodayScreenProps) {
           </Text>
         </View>
         {stillMed || stillSupply || stillVisit ? (
-          <View style={[styles.stillCard, { backgroundColor: m3.primary }]}>
+          <View style={[styles.stillCard, { backgroundColor: m3.slabGradient ? "transparent" : m3.slab }]}>
+            {m3.slabGradient ? (
+              <VerticalGradientFill colors={m3.slabGradient} radius={TODAY_M3_LAYOUT.nextRadius} idKey="today-still" />
+            ) : null}
             <View style={styles.stillHeaderRow}>
               <Text
                 style={{
                   flex: 1,
-                  color: m3.onPrimary,
+                  color: m3.onSlab,
                   fontFamily: TYPOGRAPHY.fontFamily.semibold,
                   fontSize: FLARE_FONT_SIZE.sectionTitle,
                   lineHeight: 26,
@@ -382,7 +429,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   <FlareLucideIcon
                     icon={stillOpen ? FLARE_CHROME_LUCIDE.up : FLARE_CHROME_LUCIDE.down}
                     size={INSTRUCTION_CARD_ICON_SIZE}
-                    color={m3.onPrimary}
+                    color={m3.onSlab}
                     strokeWidth={FLARE_LUCIDE_STROKE}
                   />
                 </Pressable>
@@ -396,7 +443,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   style={[
                     styles.timelineWhen,
                     {
-                      color: m3.onPrimary,
+                      color: m3.onSlab,
                       fontFamily: TYPOGRAPHY.fontFamily.regular,
                       fontSize: TYPOGRAPHY.type.caption.fontSize,
                       lineHeight: TYPOGRAPHY.type.caption.lineHeight,
@@ -406,7 +453,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   {nextItem.when}
                 </Text>
                 <View style={styles.timelineTitleRow}>
-                  <Text style={[type.row, styles.timelineLabel, styles.heroTitle, { color: m3.onPrimary }]} numberOfLines={1}>
+                  <Text style={[type.row, styles.timelineLabel, styles.heroTitle, { color: m3.onSlab }]} numberOfLines={1}>
                     {nextItem.label}
                   </Text>
                   {nextItem.value ? (
@@ -430,13 +477,15 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 </View>
                 {stillOpen && quietItems.length > 0 ? (
               <View style={styles.quietList}>
-                {quietItems.map((item) => (
-                  <View key={item.key} style={styles.quietRow}>
+                {quietItems.map((item, index) => (
+                  <React.Fragment key={item.key}>
+                  {index > 0 ? <Brown_separator /> : null}
+                  <View style={styles.quietRow}>
                     <Text
                       style={[
                         styles.timelineWhen,
                         {
-                          color: m3.onPrimary,
+                          color: m3.onSlab,
                           fontFamily: TYPOGRAPHY.fontFamily.regular,
                           fontSize: TYPOGRAPHY.type.caption.fontSize,
                           lineHeight: TYPOGRAPHY.type.caption.lineHeight,
@@ -446,7 +495,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                       {item.when}
                     </Text>
                     <View style={styles.timelineTitleRow}>
-                      <Text style={[type.row, styles.timelineLabel, { color: m3.onPrimary, fontFamily: TYPOGRAPHY.fontFamily.heroTitle }]} numberOfLines={1}>
+                      <Text style={[type.row, styles.timelineLabel, { color: m3.onSlab, fontFamily: TYPOGRAPHY.fontFamily.heroTitle }]} numberOfLines={1}>
                         {item.label}
                       </Text>
                       {item.value ? (
@@ -468,6 +517,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                       ) : null}
                     </View>
                   </View>
+                  </React.Fragment>
                 ))}
               </View>
                 ) : null}
@@ -568,7 +618,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
               taken today
             </Text>
           </Pressable>
-          <View pointerEvents="none" style={[styles.metricsDivider, { backgroundColor: m3.outlineVariant }]} />
+          <View pointerEvents="none" style={[styles.metricsDivider, { backgroundColor: colors.isDark ? HAIRLINE.colorDark : HAIRLINE.colorLight }]} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Water, ${hydration} of ${hydrationTarget}, cups today`}
@@ -661,9 +711,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     gap: SPACING.xs,
     height: TODAY_M3_LAYOUT.weatherChipHeight,
-    paddingHorizontal: TODAY_M3_LAYOUT.weatherChipPadH,
-    borderRadius: TODAY_M3_LAYOUT.weatherChipRadius,
-    backgroundColor: "transparent",
+    paddingRight: HEADER_OVERFLOW_DOTS_INSET,
   },
   greetingTemp: {},
   greetingMascot: {
@@ -678,6 +726,7 @@ const styles = StyleSheet.create({
   stillCard: {
     marginTop: TODAY_M3_LAYOUT.greetingToStillCard,
     borderRadius: TODAY_M3_LAYOUT.nextRadius,
+    overflow: "hidden",
     padding: TODAY_M3_LAYOUT.cardPad,
   },
   stillHeaderRow: {
@@ -697,7 +746,8 @@ const styles = StyleSheet.create({
   },
   quietList: {
     marginTop: TODAY_M3_LAYOUT.cardToQuietRow,
-    gap: TODAY_M3_LAYOUT.rowGap,
+    // Halved so the line between rows sits centred without widening the row spacing.
+    gap: TODAY_M3_LAYOUT.rowGap / 2,
   },
   quietRow: {},
   stillEmptyCard: {
@@ -796,7 +846,7 @@ const styles = StyleSheet.create({
     lineHeight: type.meta.lineHeight,
   },
   metricsDivider: {
-    width: 1,
+    width: HAIRLINE.weight,
     marginVertical: TODAY_M3_LAYOUT.cardPad,
   },
   screen: {

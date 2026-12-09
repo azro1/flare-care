@@ -123,7 +123,7 @@ export function BowelLogDetailScreen({ user }: { user: SessionUser }) {
   const route = useRoute();
   const c = useFlareColors();
   const insets = useSafeAreaInsets();
-  const routeParams = (route.params as BowelLogDetailParams | undefined) ?? {};
+  const routeParams: Partial<BowelLogDetailParams> = (route.params as BowelLogDetailParams | undefined) ?? {};
   const id = String(routeParams.id ?? "");
 
   const [loading, setLoading] = useState(true);

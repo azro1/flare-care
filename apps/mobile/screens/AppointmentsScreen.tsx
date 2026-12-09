@@ -275,12 +275,11 @@ export function AppointmentSheet({
       <OptionPickerModal
         visible={reminderPickerOpen}
         options={APPOINTMENT_REMINDER_PICKER_LABELS}
-        selectedOption={reminderLabel}
         onSelect={(label) => {
           setField("reminderMinutesBefore", reminderMinutesFromPickerLabel(label));
           setReminderPickerOpen(false);
         }}
-        onClose={() => setReminderPickerOpen(false)}
+        onCancel={() => setReminderPickerOpen(false)}
       />
     </>
   );

@@ -2,15 +2,17 @@
 import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { LucideIcon } from "../lib/flareLucideIcons";
-import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
-import { FLARE_BUTTON_BORDER_RADIUS, FLARE_BUTTON_MIN_HEIGHT, FLARE_BUTTON_PADDING_H } from "../components/FlareButton";
+import { DoseTick, DoseUndoLink, TookOnePill } from "../components/MedicationDoseControls";
 import { Card } from "../components/MidnightLagoonCard";
 import { HeroCard } from "../components/MidnightLagoonHeroCard";
+import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
+import { TrayRow } from "../components/MidnightLagoonTray";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatAddedAtHeader } from "../lib/logDisplay";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
@@ -18,27 +20,30 @@ import {
   deleteMedicationForUser,
   invalidateMedicationsListCache,
   emptyMedicationFormState,
-  fetchTakenMedicationIdsForToday,
+  formatMedicationAmount,
   formatMedicationReminderTime,
+  formatTakenAt,
+  MEDICATION_AS_NEEDED_LABEL,
+  medicationDoseTimes,
   medicationFormFromRow,
-  medicationHasReminder,
+  medicationIsAsNeeded,
+  medicationReminderSlots,
   normalizeFrequencyPreset,
   medicationUpdatePayloadFromForm,
-  toggleMedicationTakenToday,
+  scheduledDoseLabel,
+  scheduledDosesForToday,
   type MedicationFormState,
   type MedicationRow,
+  type ScheduledDose,
 } from "../lib/medicationShared";
 import { rescheduleLocalRemindersIfGranted } from "../lib/medicationNotifications";
-import {
-  SLATE_SAGE,
-  SLATE_SAGE_ACCENT_TEXT,
-  SLATE_SAGE_ACCENT_TEXT_LIGHT,
-  SLATE_SAGE_LIGHT,
-  TILE_CHIP,
-} from "../lib/slateSage";
+import { useMedicationsList } from "../lib/useMedicationsList";
+import { useReduceMotion } from "../lib/useReduceMotion";
+import { useTodayDoses } from "../lib/useTodayDoses";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "../lib/slateSage";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { type } from "../theme/typography";
-import { APPOINTMENT_DETAIL, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
+import { APPOINTMENT_DETAIL, HEADER_CHROME_ICON_SIZE, MED_DOSE, TRACK_TILES } from "../lib/layoutConstants";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 import { MedicationSheet } from "./MedicationsScreen";
@@ -49,11 +54,9 @@ export type MedicationDetailParams = {
   id: string;
 };
 
-function medicationWhenLine(time: string | null | undefined): string {
-  const hm = time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
-  if (hm) return hm;
-  const label = formatMedicationReminderTime(time);
-  return label === "Not set" ? "" : label;
+function doseTimesLine(row: MedicationRow): string {
+  const times = medicationDoseTimes(row).filter(Boolean);
+  return times.length ? times.map(formatMedicationReminderTime).join(", ") : "Not set";
 }
 
 function DetailFact({
@@ -109,8 +112,9 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
 
   const [loading, setLoading] = useState(true);
   const [row, setRow] = useState<MedicationRow | null>(null);
-  const [takenToday, setTakenToday] = useState(false);
-  const [takenBusy, setTakenBusy] = useState(false);
+  const { meds: allMeds, loading: medsLoading, load: loadAllMeds } = useMedicationsList(user.id);
+  const today = useTodayDoses(user.id, allMeds, !medsLoading);
+  const reduceMotion = useReduceMotion();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -126,12 +130,8 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
       return;
     }
     setLoading(true);
-    const [{ data, error }, takenIds] = await Promise.all([
-      supabase.from(TABLES.MEDICATIONS).select("*").eq("user_id", user.id).eq("id", medId).maybeSingle(),
-      fetchTakenMedicationIdsForToday(user.id),
-    ]);
+    const { data, error } = await supabase.from(TABLES.MEDICATIONS).select("*").eq("user_id", user.id).eq("id", medId).maybeSingle();
     setRow(error || !data ? null : (data as MedicationRow));
-    setTakenToday(takenIds.includes(String(medId)));
     setLoading(false);
   }, [id, medId, user.id]);
 
@@ -168,7 +168,7 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
         closeSheet();
         invalidateDashboardSnapshot(user.id);
         invalidateMedicationsListCache(user.id);
-        await load();
+        await Promise.all([load(), loadAllMeds()]);
         try {
           await rescheduleLocalRemindersIfGranted(user.id);
         } catch (error) {
@@ -180,24 +180,22 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
         setSaving(false);
       }
     },
-    [closeSheet, load, row, user.id],
+    [closeSheet, load, loadAllMeds, row, user.id],
   );
 
-  const handleToggleTaken = useCallback(async () => {
-    if (!row || takenBusy) return;
-    const wasTaken = takenToday;
-    setTakenToday(!wasTaken);
-    setTakenBusy(true);
-    try {
-      await toggleMedicationTakenToday(user.id, row.id, wasTaken);
-      invalidateDashboardSnapshot(user.id);
-    } catch (err: unknown) {
-      setTakenToday(wasTaken);
-      showFlareAlert("Could not update");
-    } finally {
-      setTakenBusy(false);
-    }
-  }, [row, takenBusy, takenToday, user.id]);
+  const toggleDose = useCallback(
+    (dose: ScheduledDose) => {
+      if (!reduceMotion) {
+        LayoutAnimation.configureNext(LayoutAnimation.create(MED_DOSE.moveMs, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+      }
+      today.setDoseTaken(dose.med, dose.index, dose.key, !today.isTaken(dose.key)).catch(() => {
+        showFlareAlert("Could not update", "Please try again.");
+      });
+    },
+    [reduceMotion, today],
+  );
+
+  const todaysDoses = useMemo(() => (row ? scheduledDosesForToday([row]) : []), [row]);
 
   const handleDelete = useCallback(async () => {
     if (deleteInFlight.current || !row) return;
@@ -264,11 +262,21 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
   }
 
   const addedLine = formatAddedAtHeader(row.created_at);
-  const frequency = normalizeFrequencyPreset(row.frequency);
-  const dosage = row.dosage?.trim() ?? "";
-  const whenLine = medicationWhenLine(row.time_of_day);
-  const hasReminder = medicationHasReminder(row);
+  const asNeeded = medicationIsAsNeeded(row);
+  const frequency = asNeeded ? MEDICATION_AS_NEEDED_LABEL : normalizeFrequencyPreset(row.frequency);
+  const amount = formatMedicationAmount(row.dosage);
+  const hasReminder = medicationReminderSlots([row]).length > 0;
   const notes = row.notes?.trim() ?? "";
+  const neededTimes = (today.doses?.asNeeded[String(row.id)] ?? []).map((d) => d.takenAt);
+  const neededBusy = today.busyMedIds.has(String(row.id));
+  const doseRow = {
+    paddingLeft: SPACING.card,
+    paddingRight: SPACING.xs,
+    paddingVertical: 0,
+    height: TRACK_TILES.height,
+    marginVertical: 0,
+    backgroundColor: "transparent",
+  };
 
   return (
     <>
@@ -281,19 +289,73 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
               styles.hero,
             ]}
           >
-            <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
-              {row.name}
-            </Text>
+            <View style={styles.heroTop}>
+              <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+                {row.name}
+              </Text>
+              {hasReminder ? (
+                <View accessible accessibilityLabel="Reminder on">
+                  <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.bell} size={HEADER_CHROME_ICON_SIZE} color={c.mossCardText} />
+                </View>
+              ) : null}
+            </View>
           </HeroCard>
 
           <Card
             noPadding
             style={styles.detailsCard}
           >
-            <DetailFact icon={FLARE_FEATURE_LUCIDE.meds} label="Dosage" value={row.dosage?.trim() || "Not set"} />
-            <DetailFact icon={Repeat} label="Frequency" value={frequency || "Not set"} />
-            <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label="Reminder" value={formatMedicationReminderTime(row.time_of_day)} />
+            <DetailFact icon={FLARE_FEATURE_LUCIDE.meds} label="Amount" value={amount || "Not set"} />
+            <DetailFact icon={Repeat} label="How often" value={frequency || "Not set"} />
+            {!asNeeded ? (
+              <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label={todaysDoses.length > 1 ? "Times" : "Time"} value={doseTimesLine(row)} />
+            ) : null}
           </Card>
+
+          {today.ready && (todaysDoses.length > 0 || asNeeded) ? (
+            <>
+              <SectionLabel style={{ marginTop: TRACK_TILES.sectionGap }}>Today</SectionLabel>
+              <Card noPadding style={styles.detailsCard}>
+                {asNeeded ? (
+                  <TrayRow
+                    plain
+                    label={neededTimes.length ? `${neededTimes.length} today` : "None today"}
+                    sublabel={neededTimes.length ? formatTakenAt(neededTimes[neededTimes.length - 1]) : undefined}
+                    trailing={
+                      <View style={styles.neededActions}>
+                        {neededTimes.length ? <DoseUndoLink disabled={neededBusy} onPress={() => today.undoOne(row).catch(() => showFlareAlert("Could not update", "Please try again."))} /> : null}
+                        <TookOnePill disabled={neededBusy} onPress={() => today.tookOne(row).catch(() => showFlareAlert("Could not save", "Please try again."))} />
+                      </View>
+                    }
+                    style={doseRow}
+                  />
+                ) : (
+                  todaysDoses.map((dose) => {
+                    const taken = today.isTaken(dose.key);
+                    const takenAt = today.doses?.taken[dose.key] ?? new Date().toISOString();
+                    const label = scheduledDoseLabel(dose) || "Today's dose";
+                    return (
+                      <TrayRow
+                        key={dose.key}
+                        plain
+                        label={label}
+                        labelColor={taken ? c.textSecondary : undefined}
+                        sublabel={taken ? formatTakenAt(takenAt) : undefined}
+                        trailing={
+                          <DoseTick
+                            taken={taken}
+                            label={taken ? `${label} taken. Tap to untick` : `Mark ${label} as taken`}
+                            onPress={() => toggleDose(dose)}
+                          />
+                        }
+                        style={doseRow}
+                      />
+                    );
+                  })
+                )}
+              </Card>
+            </>
+          ) : null}
 
           {notes ? (
             <Card
@@ -303,49 +365,6 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
               <Text style={[type.row, { color: c.text }]}>{notes}</Text>
             </Card>
           ) : null}
-
-          <View style={styles.takenActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ checked: takenToday }}
-              accessibilityLabel={takenToday ? "Taken today" : "Mark as taken today"}
-              onPress={handleToggleTaken}
-              disabled={takenBusy}
-              style={[
-                styles.takenButton,
-                {
-                  backgroundColor: takenToday
-                    ? c.cta
-                    : c.isDark
-                      ? SLATE_SAGE.trayRow
-                      : SLATE_SAGE_LIGHT.card,
-                  opacity: takenBusy ? 0.6 : 1,
-                },
-              ]}
-            >
-              {takenToday ? (
-                <FlareLucideIcon
-                  icon={FLARE_CHROME_LUCIDE.check}
-                  size={18}
-                  color={c.onCta}
-                />
-              ) : null}
-              <Text
-                style={[
-                  type.button,
-                  {
-                    color: takenToday
-                      ? c.onCta
-                      : c.isDark
-                        ? SLATE_SAGE_ACCENT_TEXT
-                        : SLATE_SAGE_ACCENT_TEXT_LIGHT,
-                  },
-                ]}
-              >
-                {takenToday ? "Taken today" : "Mark as taken today"}
-              </Text>
-            </Pressable>
-          </View>
 
           {addedLine ? (
             <Text style={[styles.added, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{addedLine}</Text>
@@ -380,7 +399,14 @@ const styles = StyleSheet.create({
     padding: APPOINTMENT_DETAIL.heroPadding,
     borderWidth: 0,
   },
+  heroTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: SPACING.md,
+  },
   heroTitle: {
+    flex: 1,
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
     marginBottom: SPACING.xxs,
   },
@@ -448,18 +474,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  takenActions: {
-    marginTop: 24,
-  },
-  takenButton: {
-    minHeight: FLARE_BUTTON_MIN_HEIGHT,
-    borderRadius: FLARE_BUTTON_BORDER_RADIUS,
-    borderWidth: 0,
-    paddingHorizontal: FLARE_BUTTON_PADDING_H,
+  neededActions: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "stretch",
-    gap: SPACING.sm,
+    gap: SPACING.md,
+    paddingRight: SPACING.sm,
   },
 });

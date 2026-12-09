@@ -1,6 +1,6 @@
 /**
- * Today homepage only. Material 3 Scheme Neutral, spec 2021, contrast 0.0, seed #9A7B62.
- * Shared with the rest of the app. Appointment highlights use primary. Other cards use surfaceContainerHighest.
+ * Brown palette from commit 3c9844e (8 Dec 2026). Still to do gradient and band per Simon's spec, 9 Dec.
+ * Shared with the rest of the app. Icon discs, the nav pill and buttons use primary. Other cards use surfaceContainerHighest.
  */
 export type TodayMaterial3 = {
   surface: string;
@@ -8,6 +8,12 @@ export type TodayMaterial3 = {
   onSurfaceVariant: string;
   surfaceContainerHighest: string;
   primary: string;
+  /** Still to do card. Deeper than primary in dark so white text reads. Not an M3 token. */
+  slab: string;
+  /** Top-to-bottom fill over the slab. Null keeps the slab flat. Not an M3 token. */
+  slabGradient: readonly [string, string] | null;
+  /** Text and icons on the Still to do card and its band. Not an M3 token. */
+  onSlab: string;
   onPrimary: string;
   primaryContainer: string;
   /** Lifted band behind the first Still to do task, on the primary card. Not an M3 token. */
@@ -43,12 +49,15 @@ const LIGHT: TodayMaterial3 = {
   onSurfaceVariant: "#4A4644",
   surfaceContainerHighest: "#E8E1DD",
   primary: "#6F5A4A",
+  slab: "#6F5A4A",
+  slabGradient: ["#7A6454", "#574536"],
+  onSlab: "#FFFFFF",
   onPrimary: "#FFFFFF",
   primaryContainer: "#F9DDC9",
-  heroBand: "#86705E",
+  heroBand: "rgba(255,255,255,0.12)",
   onPrimaryError: "#FFB4AB",
   outline: "#7B7673",
-  outlineVariant: "#CCC5C2",
+  outlineVariant: "#CDC5C2",
   error: "#BA1A1A",
   goal: "#585452",
   metricsTopHighlight: null,
@@ -74,12 +83,15 @@ const DARK: TodayMaterial3 = {
   onSurfaceVariant: "#CCC5C2",
   surfaceContainerHighest: "#383432",
   primary: "#DCC2AE",
+  slab: "#DCC2AE",
+  slabGradient: ["#E3CBB8", "#CBB09B"],
+  onSlab: "#3E2D1F",
   onPrimary: "#3E2D1F",
   primaryContainer: "#564334",
-  heroBand: "#EDD9C8",
+  heroBand: "rgba(255,255,255,0.40)",
   onPrimaryError: "#BA1A1A",
   outline: "#95908D",
-  outlineVariant: "#4A4644",
+  outlineVariant: "#554941",
   error: "#FFB4AB",
   goal: "#B4AEAB",
   metricsTopHighlight: "#403C3A",
@@ -92,10 +104,10 @@ const DARK: TodayMaterial3 = {
   },
   metricsShadow: {
     shadowColor: "#000000",
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 0,
   },
 };
 
@@ -118,8 +130,11 @@ export const TODAY_M3_LAYOUT = {
   greetingToStillCard: 28.7,
   /** Still to do card bottom to the Meds and Water card, 76 px. */
   stillCardToMetrics: 27.6,
-  /** "Still to do" line bottom to the brown card, 43 px. */
-  stillHeadingToCard: 15.6,
+  /**
+   * "Still to do" letters to the band: 16dp visible. Outfit 18/26 leaves about 6.3dp below the
+   * baseline (0.26em descent plus half the extra line height), so the margin is 16 minus that.
+   */
+  stillHeadingToCard: 9.7,
   /** Brown card bottom to the first quiet row, 53 px. */
   cardToQuietRow: 19.3,
   /** "Still to do" to the next-up card, and between quiet rows. */

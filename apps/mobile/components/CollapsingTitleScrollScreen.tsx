@@ -9,6 +9,12 @@ import {
 } from "react-native";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
+
+/** Native stack options plus the container styles some screens still pass in. */
+type HeaderOptions = NativeStackNavigationOptions & {
+  headerLeftContainerStyle?: StyleProp<ViewStyle>;
+  headerRightContainerStyle?: StyleProp<ViewStyle>;
+};
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -66,7 +72,7 @@ type CollapsingTitleScrollScreenProps = {
 };
 
 type CollapsingHeaderProps = {
-  options: NativeStackNavigationOptions;
+  options: HeaderOptions;
   navigation: NavigationProp<ParamListBase>;
   title: string;
   scrollY: Animated.Value;
@@ -244,7 +250,7 @@ export function CollapsingTitleScrollScreen({
     navigation.setOptions({
       headerTransparent: true,
       headerShadowVisible: false,
-      header: ({ options, navigation: nav }) => (
+      header: ({ options, navigation: nav }: { options: HeaderOptions; navigation: NavigationProp<ParamListBase> }) => (
         <CollapsingHeader
           options={options}
           navigation={nav}

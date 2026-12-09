@@ -53,6 +53,12 @@ export function formatUkCheckInDate(input: Date = new Date()): string {
   return `${weekday} ${input.getDate()} ${month}`;
 }
 
+/** Today date line — `9 Dec` (D MMM, no weekday). */
+export function formatUkDayMonth(input: Date = new Date()): string {
+  if (Number.isNaN(input.getTime())) return "";
+  return `${input.getDate()} ${input.toLocaleDateString("en-GB", { month: "short" })}`;
+}
+
 /** Short readable date — e.g. `Wed 4th Aug`. Accepts Date or `YYYY-MM-DD` / ISO strings. */
 export function formatUkGreetingDate(input: string | Date = new Date()): string {
   let d: Date;

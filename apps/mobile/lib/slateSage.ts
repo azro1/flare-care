@@ -1,3 +1,5 @@
+import { todayMaterial3 } from "./todayMaterial3";
+
 /**
  * Soft Sage. Surfaces and the accent are sage.
  * The progress hint is the sage pill. Overdue reds stay the existing pair.
@@ -74,7 +76,7 @@ export const SLATE_SAGE = {
   greetingGlassBottom: "#151311",
   cardGlassTop: "#383432",
   cardGlassBottom: "#151311",
-  border: "#4A4644",
+  border: todayMaterial3(true).outlineVariant,
   text: "#E8E1DD",
   textSecondary: "#CCC5C2",
   textTertiary: "#B4AEAB",
@@ -116,11 +118,11 @@ export const SLATE_SAGE_LIGHT = {
   medsFillBottom: "#E8E1DD",
   hydrationFillTop: "#E8E1DD",
   hydrationFillBottom: "#E8E1DD",
-  border: "#CCC5C2",
+  border: todayMaterial3(false).outlineVariant,
   navBar: "#E8E1DD",
   progressTrack: "#E8E1DD",
   /** Still-to-do rail. Outline on the putty page. */
-  stillTrack: "#CCC5C2",
+  stillTrack: todayMaterial3(false).outlineVariant,
   /** Light group card. Same raised surface as the Meds and Water bar. */
   group: "#E8E1DD",
   weatherChip: "#E8E1DD",

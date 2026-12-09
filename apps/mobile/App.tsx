@@ -178,6 +178,7 @@ import {
   WIZARD_LANDING_BELOW_SAFE_TOP,
   WIZARD_LANDING_BLOCK_PADDING_BOTTOM,
   wizardLandingMinHeight,
+  LAUNCH_SPLASH_IMAGE,
 } from "./lib/layoutConstants";
 import {
   formatOtpCountdown,
@@ -504,6 +505,20 @@ function SplashScreen() {
         { backgroundColor: appearanceHydrated ? c.screenSolid : bootDark ? SLATE_SAGE.screen : SLATE_SAGE_LIGHT.screen },
       ]}
     />
+  );
+}
+
+/** Same picture and putty page as the native launch splash, so the hand-off looks like one screen. */
+function LaunchSplash() {
+  return (
+    <View style={[styles.splashScreen, { backgroundColor: LAUNCH_SPLASH_IMAGE.background }]}>
+      <Image
+        source={require("./assets/putty logo/flarecare-launch.png")}
+        style={{ width: LAUNCH_SPLASH_IMAGE.width, height: LAUNCH_SPLASH_IMAGE.height }}
+        resizeMode="contain"
+        accessibilityLabel="FlareCare"
+      />
+    </View>
   );
 }
 
@@ -5529,7 +5544,7 @@ function AppRoot() {
       return null;
     }
     if (postSignInSplash || authBusy) {
-      return null;
+      return <LaunchSplash />;
     }
     if (profileSetupActive) {
       return <ProfileSetupScreen user={user!} onComplete={(next) => setUser(next)} />;

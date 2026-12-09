@@ -281,6 +281,8 @@ export const NAV_ROW_CHEVRON_SIZE = FLARE_FONT_SIZE.navTitle;
  * One size so the bar doesn’t mix 20 / 22 / 24 weights.
  */
 export const HEADER_CHROME_ICON_SIZE = 22;
+/** Gap from the overflow icon box's right edge to its dots. The dots sit 10 of 24 units in from the glyph edge. */
+export const HEADER_OVERFLOW_DOTS_INSET = Math.round((HEADER_CHROME_ICON_SIZE * 10) / 24);
 
 /** Appointment detail mock. Use a shared token instead when one matches. */
 /** Add appointment sheet. Values with no shared token. */
@@ -336,6 +338,13 @@ export const TRACK_TILES = {
 export const CARE_DAY_CHIP = {
   padH: SPACING.md,
   padV: 6,
+} as const;
+
+/** Date tile on the Care next visit card. Weekday and month share the top line so the tile stays short. */
+export const CARE_DATE_TILE = {
+  width: 72,
+  height: 54,
+  captionGap: 4,
 } as const;
 
 /** Next visit card on Care. Values with no shared token. */
@@ -558,6 +567,18 @@ export const NAV_HEADER_BAR_HEIGHT = Platform.select({ ios: 44, default: 56 }) ?
 
 /** Smallest tap target on Android. */
 export const MIN_TAP_TARGET = 48;
+
+/** My Meds dose tick and the "Took one" pill. Both keep a full tap target. */
+export const MED_DOSE = {
+  tickHit: MIN_TAP_TARGET,
+  tickIcon: 26,
+  pillHeight: 32,
+  pillPadH: SPACING.md,
+  moveMs: 220,
+  switchWidth: 48,
+  switchHeight: 28,
+  switchThumb: 24,
+} as const;
 
 /** Stable window height for first-frame layout math (wizard landing, logout success align). */
 export const APP_WINDOW_HEIGHT = Dimensions.get("window").height;
@@ -1319,4 +1340,11 @@ export const CARE_HEADER_MASCOT = {
   size: PLAIN_GREETING_CARD.mascotSize * 1.5,
   height: PLAIN_GREETING_CARD.mascotHeight * 1.5,
   opacity: PLAIN_GREETING_CARD.mascotOpacity,
+} as const;
+
+/** Launch picture after sign-in. Width and background must equal `splash` in app.json so it matches the native splash. */
+export const LAUNCH_SPLASH_IMAGE = {
+  background: "#FFF8F5",
+  width: 183,
+  height: Math.round((183 * 580) / 732),
 } as const;

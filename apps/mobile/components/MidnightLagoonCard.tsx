@@ -1,12 +1,12 @@
-﻿import React from "react";
-import { View, ViewStyle, StyleSheet } from "react-native";
+import React from "react";
+import { View, ViewStyle, StyleSheet, type StyleProp } from "react-native";
 import { todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors, type FlareColors } from "../theme";
 import { SPACING, RADIUS } from "../designTokens";
 
 type CardProps = {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   noPadding?: boolean;
   /** Kept so existing screens still compile. The wash is off on every card. */
   flat?: boolean;

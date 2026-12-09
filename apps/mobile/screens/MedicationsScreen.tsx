@@ -1,8 +1,9 @@
 ﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  LayoutAnimation,
   Modal,
   Platform,
   Pressable,
@@ -22,52 +23,104 @@ import { TrayRow } from "../components/MidnightLagoonTray";
 import { OptionPickerModal } from "../components/OptionPickerModal";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { TrackerThumbFab } from "../components/TrackerThumbFab";
+import { DoseTick, DoseUndoLink, TookOnePill } from "../components/MedicationDoseControls";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { useDeferredListLoading } from "../lib/useDeferredListLoading";
-import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { useLogListSelection } from "../lib/useLogListSelection";
-import { MY_MEDS_ICON } from "../lib/medicationFeatureIcons";
 import { rescheduleLocalRemindersIfGranted } from "../lib/medicationNotifications";
 import { WriggleReminderBell } from "../components/WriggleReminderBell";
 import {
+  asNeededMedications,
+  dosesPerDayForForm,
   emptyMedicationFormState,
+  formatMedicationAmount,
   formatMedicationReminderTime,
+  formatTakenAt,
+  formatTakenClock,
+  medicationClockLabel,
+  medicationDayProgress,
+  MEDICATION_AMOUNT_MAX_LENGTH,
+  MEDICATION_AS_NEEDED_LABEL,
   MEDICATION_FREQUENCY_PRESETS,
-  medicationHasReminder,
-  fetchTakenMedicationIdsForToday,
-  getMedsListExpandedCount,
-  MEDS_LIST_INITIAL_VISIBLE,
-  MEDS_LIST_LOAD_MORE_INCREMENT,
-  getTakenMedicationIdsCache,
-  setTakenMedicationIdsCache,
   medicationPayloadFromForm,
   medicationUpdatePayloadFromForm,
   deleteMedicationsForUser,
   invalidateMedicationsListCache,
-  setMedsListExpandedCount,
+  resizeDoseReminders,
+  resizeDoseTimes,
+  medicationDoseReminders,
+  type MedicationDayProgress,
   type MedicationFormState,
+  type MedicationRow,
+  type ScheduledDose,
 } from "../lib/medicationShared";
 import { useMedicationsList } from "../lib/useMedicationsList";
+import { useReduceMotion } from "../lib/useReduceMotion";
+import { useTodayDoses } from "../lib/useTodayDoses";
 import { snapTimeHmFromDate } from "../lib/bowelMovementShared";
-import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, TRACK_TILES, UNDER_CARD_LINK, bottomTabBarHeight, bottomTabBarScrollInset } from "../lib/layoutConstants";
+import {
+  FLARE_FONT_SIZE,
+  MED_DOSE,
+  TIME_PICKER_MINUTE_INTERVAL,
+  TRACK_TILES,
+  bottomTabBarHeight,
+  bottomTabBarScrollInset,
+  trackerThumbFabBottom,
+  trackerThumbFabScrollPadding,
+} from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
 
-const FREQUENCY_PICKER_OPTIONS = [...MEDICATION_FREQUENCY_PRESETS, "Custom frequency…"] as const;
+const CUSTOM_FREQUENCY_OPTION = "Custom frequency…";
+const FREQUENCY_PICKER_OPTIONS = [
+  ...MEDICATION_FREQUENCY_PRESETS,
+  MEDICATION_AS_NEEDED_LABEL,
+  CUSTOM_FREQUENCY_OPTION,
+] as const;
 
 function parseTimeHm(s: string): Date {
   if (/^\d{2}:\d{2}$/.test(s)) {
     const d = new Date(`2000-01-01T${s}:00`);
     if (!Number.isNaN(d.getTime())) return d;
   }
-  return new Date();
+  const d = new Date();
+  d.setHours(9, 0, 0, 0);
+  return d;
 }
 
 function isAndroidPickerDismissed(event: { type?: string }): boolean {
   return Platform.OS === "android" && event.type === "dismissed";
+}
+
+function frequencyPickerLabel(form: MedicationFormState): string {
+  if (form.frequencyMode === "asNeeded") return MEDICATION_AS_NEEDED_LABEL;
+  if (form.frequencyMode === "custom") return CUSTOM_FREQUENCY_OPTION;
+  return form.frequency;
+}
+
+function ReminderSwitch({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+  const c = useFlareColors();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={label}
+      onPress={onToggle}
+      style={styles.switchHit}
+    >
+      <View style={[styles.switch, { backgroundColor: on ? c.primary : c.inputBorder }]}>
+        <View
+          style={[
+            styles.switchThumb,
+            { backgroundColor: c.white, transform: [{ translateX: on ? MED_DOSE.switchWidth - MED_DOSE.switchHeight : 0 }] },
+          ]}
+        />
+      </View>
+    </Pressable>
+  );
 }
 
 export function MedicationSheet({
@@ -92,18 +145,13 @@ export function MedicationSheet({
   const fieldStyle = formFieldStyle(c);
   const [form, setForm] = useState<MedicationFormState>(initialValues);
   const [nameError, setNameError] = useState("");
-  const [dosageError, setDosageError] = useState("");
   const [frequencyPickerOpen, setFrequencyPickerOpen] = useState(false);
-  const [customFrequencyEditing, setCustomFrequencyEditing] = useState(false);
-  const [timePickerOpen, setTimePickerOpen] = useState(false);
-  const [pickerDraftTime, setPickerDraftTime] = useState<Date | null>(null);
+  const [timePickerIndex, setTimePickerIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (visible) {
       setForm(initialValues);
       setNameError("");
-      setDosageError("");
-      setCustomFrequencyEditing(initialValues.frequencyMode === "custom" && !initialValues.frequency.trim());
     }
   }, [visible, initialValues]);
 
@@ -111,28 +159,38 @@ export function MedicationSheet({
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const setDoseTime = (index: number, time: string) => {
+    setForm((prev) => {
+      const doseTimes = [...prev.doseTimes];
+      doseTimes[index] = time;
+      return { ...prev, doseTimes };
+    });
+  };
+
+  const setDoseReminder = (index: number, on: boolean) => {
+    setForm((prev) => {
+      const doseReminders = resizeDoseReminders(prev.doseReminders, Math.max(prev.doseTimes.length, index + 1));
+      doseReminders[index] = on;
+      return { ...prev, doseReminders };
+    });
+  };
+
   const handleSavePress = () => {
     const nameMissing = !form.name.trim();
-    const dosageMissing = !form.dosage.trim();
     setNameError(nameMissing ? "Medication name is required." : "");
-    setDosageError(dosageMissing ? "Dosage is required." : "");
-    if (nameMissing || dosageMissing) return;
+    if (nameMissing) return;
     onSave(form);
   };
 
   const handleTimePickerChange = (event: { type?: string }, d?: Date) => {
-    if (Platform.OS === "android") {
-      setTimePickerOpen(false);
-      setPickerDraftTime(null);
-      if (isAndroidPickerDismissed(event)) return;
-      if (event.type === "set" && d) setField("timeOfDay", snapTimeHmFromDate(d));
-      return;
-    }
-    setTimePickerOpen(false);
-    setPickerDraftTime(null);
-    if (event.type === "dismissed") return;
-    if (d) setField("timeOfDay", snapTimeHmFromDate(d));
+    const index = timePickerIndex;
+    setTimePickerIndex(null);
+    if (index == null || isAndroidPickerDismissed(event) || event.type === "dismissed") return;
+    if (d) setDoseTime(index, snapTimeHmFromDate(d));
   };
+
+  const doseCount = dosesPerDayForForm(form);
+  const pickerTime = timePickerIndex != null ? parseTimeHm(form.doseTimes[timePickerIndex] ?? "") : null;
 
   return (
     <>
@@ -144,118 +202,119 @@ export function MedicationSheet({
         onClose={onClose}
         onSave={handleSavePress}
       >
-            <View>
-            <SheetFieldLabel>Medication *</SheetFieldLabel>
-            <View style={styles.nameDoseRow}>
-              <FlareTextInput
-                value={form.name}
-                onChangeText={(name) => setField("name", name)}
-                placeholder="e.g. Mesalazine"
-                placeholderTextColor={c.sheetPlaceholder}
-                autoCapitalize="words"
-                style={[fieldStyle, styles.nameInput]}
-              />
-              <FlareTextInput
-                trailingLabel="mg"
-                value={form.dosage}
-                onChangeText={(dosage) => {
-                  setDosageError("");
-                  setField("dosage", dosage.replace(/\D/g, "").slice(0, 5));
-                }}
-                placeholder=""
-                placeholderTextColor={c.sheetPlaceholder}
-                keyboardType="number-pad"
-                maxLength={5}
-                style={[fieldStyle, styles.doseInput]}
-                accessibilityLabel="Dose in milligrams"
-              />
-            </View>
-            {nameError ? <Text style={errTextStyle}>{nameError}</Text> : null}
-            {dosageError ? <Text style={errTextStyle}>{dosageError}</Text> : null}
-            </View>
+        <View>
+          <SheetFieldLabel>Medication *</SheetFieldLabel>
+          <FlareTextInput
+            value={form.name}
+            onChangeText={(name) => {
+              setNameError("");
+              setField("name", name);
+            }}
+            placeholder="e.g. Mesalazine"
+            placeholderTextColor={c.sheetPlaceholder}
+            autoCapitalize="words"
+            style={fieldStyle}
+          />
+          {nameError ? <Text style={errTextStyle}>{nameError}</Text> : null}
+        </View>
 
-            <View>
-            <SheetFieldLabel>How often</SheetFieldLabel>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setFrequencyPickerOpen(true)}
-              style={[formSheetStyles.whenPill, fieldStyle]}
-            >
-              <Text style={[formSheetStyles.whenPillText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                {form.frequencyMode === "preset" ? form.frequency : "Custom frequency…"}
-              </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
-            </Pressable>
+        <View>
+          <SheetFieldLabel>Amount</SheetFieldLabel>
+          <FlareTextInput
+            value={form.dosage}
+            onChangeText={(dosage) => setField("dosage", dosage)}
+            placeholder="e.g. 20 mg or 2 tablets"
+            placeholderTextColor={c.sheetPlaceholder}
+            maxLength={MEDICATION_AMOUNT_MAX_LENGTH}
+            style={fieldStyle}
+          />
+        </View>
+
+        <View>
+          <SheetFieldLabel>How often</SheetFieldLabel>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setFrequencyPickerOpen(true)}
+            style={[formSheetStyles.whenPill, fieldStyle]}
+          >
+            <Text style={[formSheetStyles.whenPillText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+              {frequencyPickerLabel(form)}
+            </Text>
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.down} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
+          </Pressable>
+          {form.frequencyMode === "custom" ? (
+            <FlareTextInput
+              value={form.frequency}
+              onChangeText={(frequency) => setField("frequency", frequency)}
+              placeholder="e.g. Every other day"
+              placeholderTextColor={c.sheetPlaceholder}
+              autoCapitalize="sentences"
+              style={fieldStyle}
+            />
+          ) : null}
+        </View>
+
+        {doseCount > 0 ? (
+          <View>
+            <SheetFieldLabel>{doseCount === 1 ? "Time" : "Times"}</SheetFieldLabel>
+            <View style={styles.doseTimes}>
+              {Array.from({ length: doseCount }, (_, index) => {
+                const time = form.doseTimes[index] ?? "";
+                const doseName = doseCount > 1 ? `Dose ${index + 1}` : "";
+                return (
+                  <View key={index} style={styles.doseTimeRow}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${doseName || "Dose"} time, ${time ? formatMedicationReminderTime(time) : "not set"}`}
+                      onPress={() => setTimePickerIndex(index)}
+                      style={[formSheetStyles.whenPill, fieldStyle, styles.doseTimePill]}
+                    >
+                      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+                      <Text
+                        style={[
+                          formSheetStyles.whenPillText,
+                          { color: time ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                        ]}
+                      >
+                        {[doseName, time ? formatMedicationReminderTime(time) : "Add a time (optional)"].filter(Boolean).join(" · ")}
+                      </Text>
+                    </Pressable>
+                    {time ? (
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Clear ${doseName || "the"} time`}
+                          onPress={() => setDoseTime(index, "")}
+                          style={styles.doseTimeClear}
+                        >
+                          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
+                        </Pressable>
+                        <ReminderSwitch
+                          on={form.doseReminders[index] !== false}
+                          label={`Reminder for ${doseName || "this dose"} at ${formatMedicationReminderTime(time)}`}
+                          onToggle={() => setDoseReminder(index, form.doseReminders[index] === false)}
+                        />
+                      </>
+                    ) : null}
+                  </View>
+                );
+              })}
             </View>
+          </View>
+        ) : null}
 
-            {customFrequencyEditing ? (
-              <FlareTextInput
-                value={form.frequency}
-                onChangeText={(frequency) => setField("frequency", frequency)}
-                placeholder="e.g. Every other day"
-                placeholderTextColor={c.sheetPlaceholder}
-                autoCapitalize="sentences"
-                style={fieldStyle}
-              />
-            ) : null}
-
-            <View>
-            <SheetFieldLabel>Reminder</SheetFieldLabel>
-            <View style={styles.reminderRow}>
-              <Text style={[styles.reminderLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Daily reminder</Text>
-              <Pressable
-                accessibilityRole="switch"
-                accessibilityState={{ checked: form.timeOfDay.trim() !== "" && form.timeOfDay !== "as-needed" }}
-                onPress={() => {
-                  const currentlyEnabled = form.timeOfDay.trim() !== "" && form.timeOfDay !== "as-needed";
-                  setField("timeOfDay", currentlyEnabled ? "" : "09:00");
-                }}
-                style={[
-                  styles.switch,
-                  (form.timeOfDay.trim() !== "" && form.timeOfDay !== "as-needed")
-                    ? { backgroundColor: c.primary }
-                    : { backgroundColor: c.inputBorder }
-                ]}
-              >
-                <View
-                  style={[
-                    styles.switchThumb,
-                    {
-                      backgroundColor: c.white,
-                      transform: [{ translateX: (form.timeOfDay.trim() !== "" && form.timeOfDay !== "as-needed") ? 20 : 0 }]
-                    }
-                  ]}
-                />
-              </Pressable>
-            </View>
-
-            {form.timeOfDay.trim() !== "" && form.timeOfDay !== "as-needed" ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setPickerDraftTime(parseTimeHm(form.timeOfDay));
-                  setTimePickerOpen(true);
-                }}
-                style={[formSheetStyles.whenPill, fieldStyle]}
-              >
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
-                <Text style={[formSheetStyles.whenPillText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{form.timeOfDay}</Text>
-              </Pressable>
-            ) : null}
-            </View>
-
-            {saveError ? (
-              <Text style={[styles.saveError, { color: c.danger, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{saveError}</Text>
-            ) : null}
+        {saveError ? (
+          <Text style={[styles.saveError, { color: c.danger, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{saveError}</Text>
+        ) : null}
       </FormSheet>
 
-      {timePickerOpen && pickerDraftTime ? (
+      {pickerTime ? (
         Platform.OS === "ios" ? (
-          <Modal visible transparent animationType="slide" onRequestClose={() => setTimePickerOpen(false)}>
-            <Pressable style={styles.timePickerBackdrop} onPress={() => setTimePickerOpen(false)}>
+          <Modal visible transparent animationType="slide" onRequestClose={() => setTimePickerIndex(null)}>
+            <Pressable style={styles.timePickerBackdrop} onPress={() => setTimePickerIndex(null)}>
               <View style={[styles.timePickerModal, { backgroundColor: c.card }]}>
                 <DateTimePicker
-                  value={pickerDraftTime}
+                  value={pickerTime}
                   mode="time"
                   display="spinner"
                   minuteInterval={TIME_PICKER_MINUTE_INTERVAL}
@@ -267,7 +326,7 @@ export function MedicationSheet({
           </Modal>
         ) : (
           <DateTimePicker
-            value={pickerDraftTime}
+            value={pickerTime}
             mode="time"
             minuteInterval={TIME_PICKER_MINUTE_INTERVAL}
             onChange={handleTimePickerChange}
@@ -279,14 +338,27 @@ export function MedicationSheet({
         visible={frequencyPickerOpen}
         options={FREQUENCY_PICKER_OPTIONS}
         onSelect={(opt) => {
-          if (opt === "Custom frequency…") {
-            setField("frequencyMode", "custom");
-            setCustomFrequencyEditing(true);
-          } else {
-            setField("frequencyMode", "preset");
-            setField("frequency", opt);
-            setCustomFrequencyEditing(false);
-          }
+          setForm((prev) => {
+            if (opt === CUSTOM_FREQUENCY_OPTION) {
+              return {
+                ...prev,
+                frequencyMode: "custom",
+                frequency: prev.frequencyMode === "custom" ? prev.frequency : "",
+                doseTimes: resizeDoseTimes(prev.doseTimes, 1),
+                doseReminders: resizeDoseReminders(prev.doseReminders, 1),
+              };
+            }
+            if (opt === MEDICATION_AS_NEEDED_LABEL) {
+              return { ...prev, frequencyMode: "asNeeded", frequency: MEDICATION_AS_NEEDED_LABEL };
+            }
+            const next = { ...prev, frequencyMode: "preset" as const, frequency: opt };
+            const count = dosesPerDayForForm(next);
+            return {
+              ...next,
+              doseTimes: resizeDoseTimes(prev.doseTimes, count),
+              doseReminders: resizeDoseReminders(prev.doseReminders, count),
+            };
+          });
           setFrequencyPickerOpen(false);
         }}
         onCancel={() => setFrequencyPickerOpen(false)}
@@ -295,19 +367,36 @@ export function MedicationSheet({
   );
 }
 
+function toTakeSublabel(item: MedicationDayProgress): string {
+  const nextClock = item.next ? medicationClockLabel(item.next.time) : null;
+  if (item.doses.length === 1) return nextClock ?? "";
+  return [`${item.takenCount} of ${item.doses.length} taken`, nextClock ? `next ${nextClock}` : ""]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function doneSublabel(item: MedicationDayProgress, lastTakenAt: string): string {
+  if (item.doses.length === 1) return formatTakenAt(lastTakenAt);
+  const clock = formatTakenClock(lastTakenAt);
+  return [`All ${item.doses.length} taken`, clock ? `last ${clock}` : ""].filter(Boolean).join(" · ");
+}
+
+function asNeededSublabel(takenTimes: string[]): string | undefined {
+  if (takenTimes.length === 0) return undefined;
+  const last = formatTakenAt(takenTimes[takenTimes.length - 1]);
+  return [last, takenTimes.length > 1 ? `${takenTimes.length} today` : ""].filter(Boolean).join(" · ");
+}
+
 export function MedicationsScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const tabBarClearance = bottomTabBarHeight(insets.bottom);
+  const reduceMotion = useReduceMotion();
 
   const { meds: medications, loading: dataLoading, load } = useMedicationsList(user.id);
-  const [takenIds, setTakenIds] = useState<Set<string>>(
-    () => new Set(getTakenMedicationIdsCache(user.id) ?? []),
-  );
-  const [takenReady, setTakenReady] = useState(() => getTakenMedicationIdsCache(user.id) !== undefined);
-  const listLoading = useDeferredListLoading(dataLoading || !takenReady);
-  const error = "";
+  const today = useTodayDoses(user.id, medications, !dataLoading);
+  const listLoading = useDeferredListLoading(dataLoading || !today.ready);
 
   const [sheetVisible, setSheetVisible] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -323,70 +412,47 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
     headerTitle: "My Meds",
   });
 
-  const [expandedCount, setExpandedCount] = useState(() => getMedsListExpandedCount(user.id));
+  const takenAtFor = useCallback(
+    (key: string) => today.doses?.taken[key] ?? (today.isTaken(key) ? new Date().toISOString() : undefined),
+    [today.doses, today.isTaken],
+  );
+  const progress = useMemo(
+    () => medicationDayProgress(medications, today.isTaken, takenAtFor),
+    [medications, takenAtFor, today.isTaken],
+  );
+  const toTake = useMemo(() => progress.filter((item) => item.next), [progress]);
+  const done = useMemo(() => progress.filter((item) => !item.next), [progress]);
+  const whenNeeded = useMemo(() => asNeededMedications(medications), [medications]);
 
-  useFocusEffect(
-    useCallback(() => {
-      setExpandedCount(getMedsListExpandedCount(user.id));
-      const cached = getTakenMedicationIdsCache(user.id);
-      if (cached !== undefined) {
-        setTakenReady(true);
-        setTakenIds((prev) => {
-          if (prev.size === cached.length && cached.every((id) => prev.has(id))) return prev;
-          return new Set(cached);
-        });
-      }
-      let cancelled = false;
-      void fetchTakenMedicationIdsForToday(user.id)
-        .then((ids) => {
-          if (cancelled) return;
-          setTakenReady(true);
-          setTakenIds((prev) => {
-            if (prev.size === ids.length && ids.every((id) => prev.has(id))) return prev;
-            return new Set(ids);
-          });
-        })
-        .catch(() => {
-          if (!cancelled) setTakenReady(true);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [user.id]),
+  const animateMove = useCallback(() => {
+    if (reduceMotion) return;
+    LayoutAnimation.configureNext(LayoutAnimation.create(MED_DOSE.moveMs, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+  }, [reduceMotion]);
+
+  const setDose = useCallback(
+    (dose: ScheduledDose, taken: boolean) => {
+      animateMove();
+      today.setDoseTaken(dose.med, dose.index, dose.key, taken).catch(() => {
+        animateMove();
+        showFlareAlert("Could not update", "Please try again.");
+      });
+    },
+    [animateMove, today],
   );
 
-  const orderedMeds = useMemo(() => {
-    const still: typeof medications = [];
-    const taken: typeof medications = [];
-    for (const med of medications) {
-      if (takenIds.has(String(med.id))) taken.push(med);
-      else still.push(med);
-    }
-    return [...still, ...taken];
-  }, [medications, takenIds]);
-
-  const visibleCount = useMemo(() => {
-    if (orderedMeds.length === 0) return MEDS_LIST_INITIAL_VISIBLE;
-    if (orderedMeds.length <= MEDS_LIST_INITIAL_VISIBLE) return orderedMeds.length;
-    return Math.min(expandedCount, orderedMeds.length);
-  }, [expandedCount, orderedMeds.length]);
-
-  const visibleMeds = useMemo(() => orderedMeds.slice(0, visibleCount), [orderedMeds, visibleCount]);
-  const stillVisible = useMemo(
-    () => visibleMeds.filter((med) => !takenIds.has(String(med.id))),
-    [takenIds, visibleMeds],
+  const tookOne = useCallback(
+    (med: MedicationRow) => {
+      today.tookOne(med).catch(() => showFlareAlert("Could not save", "Please try again."));
+    },
+    [today],
   );
-  const takenVisible = useMemo(
-    () => visibleMeds.filter((med) => takenIds.has(String(med.id))),
-    [takenIds, visibleMeds],
-  );
-  const hasMore = orderedMeds.length > visibleCount;
 
-  const loadMore = useCallback(() => {
-    const newCount = Math.min(expandedCount + MEDS_LIST_LOAD_MORE_INCREMENT, orderedMeds.length);
-    setExpandedCount(newCount);
-    setMedsListExpandedCount(user.id, newCount);
-  }, [expandedCount, orderedMeds.length, user.id]);
+  const undoOne = useCallback(
+    (med: MedicationRow) => {
+      today.undoOne(med).catch(() => showFlareAlert("Could not update", "Please try again."));
+    },
+    [today],
+  );
 
   const openAddSheet = useCallback(() => {
     setEditingId(null);
@@ -394,22 +460,6 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
     setSaveError("");
     setSheetVisible(true);
   }, []);
-
-  const openEditSheet = useCallback((id: number) => {
-    const med = medications.find((m) => m.id === id);
-    if (!med) return;
-    setEditingId(id);
-    setSheetInitial({
-      name: med.name,
-      dosage: med.dosage ?? "",
-      frequencyMode: "preset",
-      frequency: med.frequency ?? "Once daily",
-      timeOfDay: med.time_of_day ?? "08:00",
-      notes: med.notes ?? "",
-    });
-    setSaveError("");
-    setSheetVisible(true);
-  }, [medications]);
 
   const handleSheetSave = useCallback(
     async (values: MedicationFormState) => {
@@ -443,29 +493,6 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
     [editingId, load, user.id],
   );
 
-  const handleMarkTaken = useCallback(
-    async (id: number) => {
-      const today = new Date().toISOString().split("T")[0];
-      try {
-        const { error: insertError } = await supabase
-          .from(TABLES.MEDICATION_TAKEN)
-          .insert({ user_id: user.id, medication_id: id, taken_date: today });
-        if (insertError) throw insertError;
-        setTakenIds((prev) => {
-          const next = new Set(prev);
-          next.add(String(id));
-          setTakenMedicationIdsCache(user.id, [...next]);
-          return next;
-        });
-        invalidateDashboardSnapshot(user.id);
-        showFlareAlert("Marked as taken today");
-      } catch (err: any) {
-        showFlareAlert(err?.message ?? "Failed to mark as taken");
-      }
-    },
-    [user.id],
-  );
-
   const handleDeleteSelected = useCallback(() => {
     void selection.runBulkDelete(async (ids) => {
       await deleteMedicationsForUser(user.id, ids.map((id) => Number.parseInt(id, 10)));
@@ -473,6 +500,20 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
       await load();
     });
   }, [selection, user.id, load]);
+
+  const rowPress = useCallback(
+    (med: MedicationRow) => {
+      const id = String(med.id);
+      if (selection.selectionMode) selection.toggleSelect(id);
+      else navigation.navigate("MedicationDetail", { medicationId: med.id });
+    },
+    [navigation, selection],
+  );
+
+  const rowLongPress = useCallback(
+    (med: MedicationRow) => (selection.selectionMode ? undefined : () => selection.enterSelectionWith(String(med.id))),
+    [selection],
+  );
 
   const groupCard = {
     paddingVertical: SPACING.xs,
@@ -486,113 +527,143 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
   };
   const medRow = {
     paddingLeft: TRACK_TILES.discInset,
+    paddingRight: SPACING.xs,
     paddingVertical: 0,
     height: TRACK_TILES.height,
     marginVertical: 0,
     backgroundColor: "transparent",
   };
 
+  const fabClearance = trackerThumbFabScrollPadding(trackerThumbFabBottom(insets.bottom, { tabBarClearance }));
+  const scrollBottom = Math.max(bottomTabBarScrollInset(insets.bottom), fabClearance);
+
+  const sections: { key: string; title: string; body: React.ReactNode }[] = [];
+  if (toTake.length > 0) {
+    sections.push({
+      key: "toTake",
+      title: "Still to take",
+      body: toTake.map((item) => {
+        const { med, next } = item;
+        const id = String(med.id);
+        const hasTime = Boolean(next?.time) && Boolean(med.reminders_enabled) && next != null && medicationDoseReminders(med)[next.index];
+        return (
+          <TrayRow
+            key={`take-${med.id}`}
+            icon={FLARE_FEATURE_LUCIDE.meds}
+            iconDisc
+            label={med.name}
+            sublabel={toTakeSublabel(item) || undefined}
+            sublabelLeading={hasTime ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
+            trailing={
+              <DoseTick
+                taken={false}
+                label={`Mark ${med.name} as taken`}
+                onPress={() => next && setDose(next, true)}
+              />
+            }
+            selectionMode={selection.selectionMode}
+            selected={selection.selectedIds.has(id)}
+            onPress={() => rowPress(med)}
+            onLongPress={rowLongPress(med)}
+            style={medRow}
+          />
+        );
+      }),
+    });
+  }
+  if (whenNeeded.length > 0) {
+    sections.push({
+      key: "whenNeeded",
+      title: "When I need it",
+      body: whenNeeded.map((med) => {
+        const id = String(med.id);
+        const takenTimes = (today.doses?.asNeeded[id] ?? []).map((d) => d.takenAt);
+        const busy = today.busyMedIds.has(id);
+        return (
+          <TrayRow
+            key={`needed-${med.id}`}
+            icon={FLARE_FEATURE_LUCIDE.meds}
+            iconDisc
+            label={med.name}
+            sublabel={asNeededSublabel(takenTimes)}
+            trailing={
+              <View style={styles.neededActions}>
+                {takenTimes.length > 0 ? <DoseUndoLink disabled={busy} onPress={() => undoOne(med)} /> : null}
+                <TookOnePill disabled={busy} onPress={() => tookOne(med)} />
+              </View>
+            }
+            selectionMode={selection.selectionMode}
+            selected={selection.selectedIds.has(id)}
+            onPress={() => rowPress(med)}
+            onLongPress={rowLongPress(med)}
+            style={medRow}
+          />
+        );
+      }),
+    });
+  }
+  if (done.length > 0) {
+    sections.push({
+      key: "done",
+      title: "Done",
+      body: done.map((item) => {
+        const { med, last } = item;
+        const id = String(med.id);
+        const lastTakenAt = last ? takenAtFor(last.key) ?? "" : "";
+        return (
+          <TrayRow
+            key={`done-${med.id}`}
+            icon={FLARE_FEATURE_LUCIDE.meds}
+            iconDisc
+            label={med.name}
+            labelColor={c.textSecondary}
+            sublabel={doneSublabel(item, lastTakenAt)}
+            trailing={
+              <DoseTick
+                taken
+                label={`${med.name} taken. Tap to untick`}
+                onPress={() => last && setDose(last, false)}
+              />
+            }
+            selectionMode={selection.selectionMode}
+            selected={selection.selectedIds.has(id)}
+            onPress={() => rowPress(med)}
+            onLongPress={rowLongPress(med)}
+            style={medRow}
+          />
+        );
+      }),
+    });
+  }
+  const ready = !dataLoading && today.ready;
+
   return (
     <View style={[styles.screen, { backgroundColor: c.screen }]}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomTabBarScrollInset(insets.bottom) }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom }]}
       >
-        {listLoading || !takenReady ? (
+        {!ready ? (
           listLoading ? (
             <View style={styles.loadingWrap}>
               <ActivityIndicator size="small" color={c.primary} />
             </View>
           ) : null
-        ) : error ? (
-          <Card>
-            <Text style={[styles.errorText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              {error}
-            </Text>
-          </Card>
-        ) : orderedMeds.length === 0 ? (
+        ) : medications.length === 0 ? (
           <Card>
             <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               No medications added yet.
             </Text>
           </Card>
         ) : (
-          <>
-            {stillVisible.length > 0 ? (
-              <>
-                <SectionLabel style={{ marginTop: 0 }}>Still to take</SectionLabel>
-                <Card noPadding style={[groupCard, firstCardPad]}>
-                  {stillVisible.map((med) => {
-                    const id = String(med.id);
-                    const reminder = medicationHasReminder(med) ? formatMedicationReminderTime(med.time_of_day) : "";
-                    return (
-                      <TrayRow
-                        key={med.id}
-                        icon={FLARE_FEATURE_LUCIDE.meds}
-                        iconDisc
-                        label={med.name}
-                        sublabel={reminder || undefined}
-                        sublabelLeading={reminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
-                        showChevron
-                        selectionMode={selection.selectionMode}
-                        selected={selection.selectedIds.has(id)}
-                        onPress={() => {
-                          if (selection.selectionMode) selection.toggleSelect(id);
-                          else navigation.navigate("MedicationDetail", { medicationId: med.id });
-                        }}
-                        onLongPress={selection.selectionMode ? undefined : () => selection.enterSelectionWith(id)}
-                        style={medRow}
-                      />
-                    );
-                  })}
-                </Card>
-              </>
-            ) : null}
-            {takenVisible.length > 0 ? (
-              <>
-                <SectionLabel style={stillVisible.length === 0 ? { marginTop: 0 } : { marginTop: TRACK_TILES.sectionGap }}>
-                  Taken today
-                </SectionLabel>
-                <Card noPadding style={[groupCard, stillVisible.length === 0 ? firstCardPad : null]}>
-                  {takenVisible.map((med) => {
-                    const id = String(med.id);
-                    const reminder = medicationHasReminder(med) ? formatMedicationReminderTime(med.time_of_day) : "";
-                    return (
-                      <TrayRow
-                        key={med.id}
-                        icon={FLARE_FEATURE_LUCIDE.meds}
-                        iconDisc
-                        label={med.name}
-                        sublabel={reminder || undefined}
-                        sublabelLeading={reminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
-                        showChevron
-                        selectionMode={selection.selectionMode}
-                        selected={selection.selectedIds.has(id)}
-                        onPress={() => {
-                          if (selection.selectionMode) selection.toggleSelect(id);
-                          else navigation.navigate("MedicationDetail", { medicationId: med.id });
-                        }}
-                        onLongPress={selection.selectionMode ? undefined : () => selection.enterSelectionWith(id)}
-                        style={medRow}
-                      />
-                    );
-                  })}
-                </Card>
-              </>
-            ) : null}
-
-            {hasMore ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={loadMore}
-                style={({ pressed }) => [styles.loadMore, pressed && { opacity: 0.7 }]}
-              >
-                <Text style={[styles.loadMoreText, { color: c.isDark ? UNDER_CARD_LINK.colorDark : UNDER_CARD_LINK.colorLight, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-                  load more
-                </Text>
-              </Pressable>
-            ) : null}
-          </>
+          sections.map((section, i) => (
+            <React.Fragment key={section.key}>
+              <SectionLabel style={{ marginTop: i === 0 ? 0 : TRACK_TILES.sectionGap }}>{section.title}</SectionLabel>
+              <Card noPadding style={i === 0 ? { ...groupCard, ...firstCardPad } : groupCard}>
+                {section.body}
+              </Card>
+            </React.Fragment>
+          ))
         )}
       </ScrollView>
 
@@ -636,115 +707,56 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.lg,
   },
   loadingWrap: {
-    paddingVertical: 24,
+    paddingVertical: SPACING.xl,
     alignItems: "center",
-  },
-  errorText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    textAlign: "center",
   },
   emptyText: {
     fontSize: TYPOGRAPHY.fontSize.md,
     textAlign: "center",
   },
-  loadMore: {
-    marginTop: UNDER_CARD_LINK.gapFromCard,
-    minHeight: TRACK_TILES.historyMinHeight,
-    justifyContent: "center",
-    paddingBottom: 0,
-    alignItems: "center",
-  },
-  loadMoreText: {
-    fontSize: UNDER_CARD_LINK.fontSize,
-  },
-  sheetRoot: {
-    flex: 1,
-  },
-  sheetHeader: {
+  neededActions: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.md,
-  },
-  sheetClose: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sheetTitle: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-  },
-  sheetScroll: {
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-  },
-  nameDoseRow: {
-    flexDirection: "row",
     gap: SPACING.md,
+    paddingRight: SPACING.sm,
   },
-  nameInput: {
+  doseTimes: {
+    gap: SPACING.sm,
+  },
+  doseTimeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+  },
+  doseTimePill: {
     flex: 1,
   },
-  doseInput: {
-    width: 100,
-  },
-  frequencyPick: {
-    flexDirection: "row",
+  doseTimeClear: {
+    width: MED_DOSE.tickHit,
+    height: MED_DOSE.tickHit,
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.md,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: SPACING.md,
+    justifyContent: "center",
   },
-  frequencyPickLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-  },
-  reminderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: SPACING.md,
-  },
-  reminderLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+  switchHit: {
+    minHeight: MED_DOSE.tickHit,
+    justifyContent: "center",
   },
   switch: {
-    width: 48,
-    height: 28,
-    borderRadius: 14,
-    padding: 2,
+    width: MED_DOSE.switchWidth,
+    height: MED_DOSE.switchHeight,
+    borderRadius: MED_DOSE.switchHeight / 2,
+    padding: (MED_DOSE.switchHeight - MED_DOSE.switchThumb) / 2,
     justifyContent: "center",
   },
   switchThumb: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-  },
-  timePick: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.md,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: SPACING.md,
-  },
-  timePickLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    width: MED_DOSE.switchThumb,
+    height: MED_DOSE.switchThumb,
+    borderRadius: MED_DOSE.switchThumb / 2,
   },
   saveError: {
     fontSize: TYPOGRAPHY.fontSize.sm,
     marginTop: SPACING.md,
     textAlign: "center",
-  },
-  sheetActions: {
-    marginTop: SPACING.xl,
-    gap: SPACING.md,
   },
   timePickerBackdrop: {
     flex: 1,

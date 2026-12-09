@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import { appointmentHasReminder, getAppointmentDateTime } from "./appointmentShared";
 import { fetchKitListEntries, parseYmdLocal } from "./medicalSuppliesShared";
+import { medicationReminderSlots } from "./medicationShared";
 import { reminderNotificationData } from "./reminderNotificationNavigation";
 import { supabase, TABLES } from "./supabase";
 
@@ -158,7 +159,7 @@ export async function rescheduleMedicationNotificationsForUser(userId: string) {
 
   const { data: meds, error } = await supabase
     .from(TABLES.MEDICATIONS)
-    .select("id,name,time_of_day")
+    .select("id,name,time_of_day,dose_times,dose_reminders,frequency,reminders_enabled")
     .eq("user_id", userId)
     .eq("reminders_enabled", true);
 
@@ -168,13 +169,13 @@ export async function rescheduleMedicationNotificationsForUser(userId: string) {
   }
 
   const ids: string[] = [];
-  for (const med of meds ?? []) {
-    const { hour, minute } = parseReminderTimeHm(med.time_of_day);
+  for (const slot of medicationReminderSlots(meds ?? [])) {
+    const { hour, minute } = parseReminderTimeHm(slot.time);
     const id = await Notifications.scheduleNotificationAsync({
       content: reminderNotificationContent(
         "Medication Reminder",
-        `Time to take ${med.name}`,
-        reminderNotificationData({ kind: "medication", medicationId: String(med.id) }),
+        `Time to take ${slot.name}`,
+        reminderNotificationData({ kind: "medication", medicationId: String(slot.medicationId) }),
       ),
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,

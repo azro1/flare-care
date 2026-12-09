@@ -37,6 +37,9 @@ export async function clearLocalSupabaseSession(): Promise<void> {
   }
 }
 
+/** Signed-in user as screens receive it. */
+export type SessionUser = { id: string };
+
 export const TABLES = {
   LOG_SYMPTOMS: "log_symptoms",
   MEDICATIONS: "medications",
@@ -49,6 +52,7 @@ export const TABLES = {
   APPOINTMENTS: "appointments",
   APPOINTMENT_QUESTIONS: "appointment_questions",
   MEDICATION_TAKEN: "is_medication_taken",
+  MEDICATION_DOSES_TAKEN: "medication_doses_taken",
   USER_PREFERENCES: "user_preferences",
   DAILY_WELLBEING: "daily_wellbeing",
   MEDICAL_SUPPLIES: "medical_supplies",

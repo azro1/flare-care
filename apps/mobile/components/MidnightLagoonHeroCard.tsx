@@ -1,5 +1,5 @@
 import React, { useId, useState } from "react";
-import { Text, StyleSheet, View, ViewStyle, type LayoutChangeEvent } from "react-native";
+import { Text, StyleSheet, View, ViewStyle, type LayoutChangeEvent, type StyleProp } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useFlareColors } from "../theme";
 import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
@@ -8,7 +8,7 @@ type HeroCardProps = {
   title?: string;
   subtitle?: string;
   children?: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /** Gradient start. Defaults to the green hero. */
   fillStart?: string;
   /** Gradient end. Defaults to the green hero. */

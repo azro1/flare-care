@@ -157,18 +157,19 @@ export function navigateFromReminderNotification(
   target: ReminderNotificationTarget,
 ) {
   if (!navigationRef.isReady()) return;
+  const navigate = navigationRef.navigate as (name: string, params?: object) => void;
 
   if (target.kind === "medication") {
-    navigationRef.navigate("MedicationDetail" as never, { id: target.medicationId } as never);
+    navigate("MedicationDetail", { id: target.medicationId });
     return;
   }
 
   if (target.kind === "appointment") {
-    navigationRef.navigate("AppointmentDetail" as never, { id: target.appointmentId } as never);
+    navigate("AppointmentDetail", { id: target.appointmentId });
     return;
   }
 
   const kitId = Number(target.kitId);
   if (!Number.isFinite(kitId)) return;
-  navigationRef.navigate("MedicalSupplyOrder" as never, { kitId } as never);
+  navigate("MedicalSupplyOrder", { kitId });
 }

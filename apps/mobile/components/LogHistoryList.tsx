@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type ReactNode } from "react";
 import type { LucideIcon } from "../lib/flareLucideIcons";
 import {
   ActivityIndicator,
@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   View,
-  type ReactNode,
   type StyleProp,
   type ViewStyle,
 } from "react-native";

@@ -1,5 +1,5 @@
-﻿import React from "react";
-import { View, Text, Pressable, StyleSheet, ViewStyle, TextStyle } from "react-native";
+import React from "react";
+import { View, Text, Pressable, StyleSheet, ViewStyle, TextStyle, type StyleProp } from "react-native";
 import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SlateCardGradient } from "./SlateCardGradient";
@@ -10,7 +10,7 @@ import type { LucideIcon } from "../lib/flareLucideIcons";
 
 type TrayProps = {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function Tray({ children, style }: TrayProps) {
@@ -48,6 +48,8 @@ type TrayRowProps = {
   value?: string;
   valueColor?: string;
   showChevron?: boolean;
+  /** Replaces the chevron with its own control. My Meds puts the dose tick here. */
+  trailing?: React.ReactNode;
   onPress?: () => void;
   onLongPress?: () => void;
   /** Long-press selection. A tick replaces the chevron so more rows can be added. */
@@ -80,7 +82,7 @@ type TrayRowProps = {
   valueFontSize?: number;
   /** Support line under the title. Defaults to the shared 12. */
   sublabelFontSize?: number;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 };
 
 export function TrayRow({
@@ -94,6 +96,7 @@ export function TrayRow({
   value,
   valueColor,
   showChevron,
+  trailing,
   onPress,
   onLongPress,
   selectionMode = false,
@@ -216,7 +219,7 @@ export function TrayRow({
           ) : null}
         </View>
       </View>
-      {value || showChevron || selectionMode ? (
+      {value || showChevron || selectionMode || trailing ? (
         <View style={styles.trayRowTrailing}>
           {value ? (
             <Text
@@ -241,6 +244,8 @@ export function TrayRow({
               size={22}
               color={selected ? colors.primary : colors.textMuted}
             />
+          ) : trailing ? (
+            trailing
           ) : showChevron ? (
             <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={colors.text} />
           ) : null}
