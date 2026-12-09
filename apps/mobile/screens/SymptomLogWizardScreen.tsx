@@ -842,7 +842,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
               <Text style={[styles.landingDesc, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                 Track when symptoms occur, severity, lifestyle factors and meals to help identify patterns.
               </Text>
-              <PrimaryButton title="Start now" onPress={startWizard} roomy />
+              <PrimaryButton title="Start now" onPress={startWizard} roomy labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold} />
             </Card>
           </View>
         ) : null}
@@ -1220,6 +1220,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
             title={submitting ? "Saving..." : "Save log"}
             onPress={submit}
             disabled={submitting}
+            labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold}
           />
         </View>
         </>

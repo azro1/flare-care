@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export type TodayStillMed =
-  | { kind: "medicine"; id: number; name: string; timeOfDay: string | null }
+  | { kind: "medicine"; id: number; name: string; timeOfDay: string | null; hasReminder?: boolean }
   | { kind: "count"; count: number };
 
 export type TodayStillSupply = {

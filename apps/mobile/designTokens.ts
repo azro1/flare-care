@@ -88,6 +88,10 @@ export const TYPOGRAPHY = {
     greeting: HEADING_FONT,
     /** Big counts only. Never a heading. */
     display: COUNT_FONT,
+    /** Bold button label, only where asked. */
+    buttonBold: COUNT_FONT,
+    /** Still to do task names. */
+    heroTitle: TITLE_FONT,
   },
   fontSize: {
     /** 12px - subtext, helper text */

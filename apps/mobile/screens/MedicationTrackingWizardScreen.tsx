@@ -584,7 +584,7 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
               <Text style={[styles.landingDesc, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                 Capture medication events that could be important to your IBD care.
               </Text>
-              <PrimaryButton title="Start now" onPress={startWizard} roomy />
+              <PrimaryButton title="Start now" onPress={startWizard} roomy labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold} />
             </Card>
           </View>
         ) : null}
@@ -677,7 +677,7 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
         <>
         <Brown_separator />
         <View style={[styles.fixedFooter, { backgroundColor: c.screen }]}>
-          <PrimaryButton title={submitting ? "Saving..." : "Save log"} onPress={submit} disabled={submitting || !reviewHasData} />
+          <PrimaryButton title={submitting ? "Saving..." : "Save log"} onPress={submit} disabled={submitting || !reviewHasData} labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold} />
         </View>
         </>
       ) : null}

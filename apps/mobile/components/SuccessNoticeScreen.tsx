@@ -18,7 +18,6 @@ import {
 } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 import { type } from "../theme/typography";
-
 const COCOA_PUTTY_CHECK = require("../assets/putty logo/coco-putty-check-circle-transparent.png");
 const SAND_PUTTY_CHECK = require("../assets/putty logo/sand-putty-check-circle-transparent.png");
 /** Square check. coco and sand files are 399×399. */

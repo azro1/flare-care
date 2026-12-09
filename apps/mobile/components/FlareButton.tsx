@@ -72,6 +72,7 @@ export function PrimaryButton({
   noTopMargin,
   compact,
   labelSize,
+  labelFontFamily,
   roomy,
   dialog,
   evenPadding,
@@ -92,6 +93,8 @@ export function PrimaryButton({
   compact?: boolean;
   /** Label size for this button. Shared buttons stay at 15. */
   labelSize?: number;
+  /** Label face for this button. Shared buttons stay semibold. */
+  labelFontFamily?: string;
   /** Extra horizontal padding inside the button. */
   roomy?: boolean;
   /** Shared side padding on all four sides, instead of the tall fixed height. */
@@ -151,6 +154,7 @@ export function PrimaryButton({
               flareButtonStyles.buttonText,
               compact ? { fontSize: FLARE_FONT_SIZE.body } : null,
               labelSize != null ? { fontSize: labelSize } : null,
+              labelFontFamily != null ? { fontFamily: labelFontFamily } : null,
               onPrimary
                 ? { color: inactive ? c.primaryHover : c.primary }
                 : dialog && !danger
@@ -310,6 +314,7 @@ export function SecondaryButton({
   noTopMargin,
   compact,
   dialog,
+  labelSize,
 }: {
   title: string;
   onPress: () => void;
@@ -329,6 +334,8 @@ export function SecondaryButton({
   compact?: boolean;
   /** Confirm and notice modals. 40 tall, not the 54 page CTA. */
   dialog?: boolean;
+  /** Label size for this button. Shared buttons stay at 15. */
+  labelSize?: number;
 }) {
   const c = useFlareColors();
   const onPrimary = variant === "onPrimary";
@@ -388,6 +395,7 @@ export function SecondaryButton({
           style={[
             flareButtonStyles.buttonSecondaryText,
             compact ? { fontSize: FLARE_FONT_SIZE.body } : null,
+            labelSize != null ? { fontSize: labelSize } : null,
             { color: labelColor },
           ]}
         >

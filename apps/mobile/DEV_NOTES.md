@@ -10,14 +10,14 @@ Long-lived conventions, “don’t forget / don’t duplicate,” SQL checklists
 
 ---
 
-## HARD RULE — detailed output goes in chat.md
+## HARD RULE — chat.md is a one-reply side channel
 
-Long results do not go in the chat transcript. Dumping them there spends Simon’s usage allowance.
+`chat.md` is for short text-only exchanges, so they don't spend Simon’s main chat allowance. It is never a log.
 
-- Simon writes requests in **`chat.md`** under `### Simon`. A single letter in the chat means read that file and do the request. Do not wait for speech.
-- Every reply goes under `### Cursor` in `chat.md`. The chat window stays empty.
-- Keep only the latest Cursor reply. Save anything worth keeping in `docs/simon-chat-notes.md` before clearing the old one.
-- Do not wipe a request Simon has just left under `### Simon` until it has been done.
+- **Reply in the channel Simon used.** For a spoken request on a call, answer by voice only and write nothing to `chat.md`. For a request typed in `chat.md`, answer in `chat.md`, even during a call.
+- **Writing a reply:** keep Simon's section as he wrote it. Under `## Cursor`, replace your old reply with just the one new short reply. Keep no history of your replies.
+- A single letter in the chat means read `chat.md` and do the request there. Copy any unfinished request to `docs/simon-chat-notes.md` before clearing.
+- Anything worth keeping long-term goes in `docs/simon-chat-notes.md`.
 
 ---
 

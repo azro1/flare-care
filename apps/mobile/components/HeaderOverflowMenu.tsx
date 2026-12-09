@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FLARE_FONT_FAMILY, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
+import { FLARE_FONT_FAMILY, HEADER_CHROME_ICON_SIZE, LANDING_BUTTON_LABEL_SIZE } from "../lib/layoutConstants";
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { useFlareColors } from "../theme";
 import { Brown_separator } from "../lib/brown_separator";
@@ -40,7 +40,7 @@ export function confirmLogOut(onLogout: () => void | Promise<void>) {
   showFlareAlert("Log out?", "You will be logged out of your account. Are you sure?", [
     { text: "Stay signed in", style: "cancel" },
     { text: "Log out", style: "destructive", matchPagePrimary: true, onPress: () => void onLogout() },
-  ]);
+  ], { labelSize: LANDING_BUTTON_LABEL_SIZE });
 }
 
 export function HeaderOverflowMenu({
