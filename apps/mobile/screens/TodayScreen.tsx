@@ -16,6 +16,8 @@ import {
   fetchMedicationsForUser,
   fetchTodayDoses,
   formatMedicationReminderTime,
+  getTodayDosesCache,
+  STILL_TO_DO_TICK_MS,
   medicationClockLabel,
   medicationDoseReminders,
   medicationTimePassed,
@@ -55,6 +57,7 @@ import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type Weathe
 import {
   FLARE_FONT_FAMILY,
   FLARE_FONT_SIZE,
+  CARE_NEXT_CARD,
   GREETING_SCENE,
   HEADER_OVERFLOW_DOTS_INSET,
   INSTRUCTION_CARD_ICON_SIZE,
@@ -132,8 +135,9 @@ function seedStill(userId: string): TodayStillSnapshot | null {
   const today = todayYmd();
   const saved = getTodayStillSnapshot(userId);
   if (saved) {
-    const next = saved.day === today ? saved : { ...saved, day: today, med: null };
-    return next.med || next.supply || next.visit ? next : null;
+    // A snapshot from another day is stale, and so are the caches behind it. Wait for the fresh fetch.
+    if (saved.day !== today) return null;
+    return saved.med || saved.supply || saved.visit ? saved : null;
   }
   const supplies = getMedicalSupplyKitListCache(userId);
   const appointments = getAppointmentsListCache(userId);
@@ -195,6 +199,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
       let med = saved?.med ?? null;
       let supply = saved?.supply ?? null;
       let visit = saved?.visit ?? null;
+      let liveMeds: MedicationRow[] | null = null;
       const publish = () => {
         if (cancelled) return;
         const next: TodayStillSnapshot = { userId: user.id, day: today, med, supply, visit };
@@ -229,6 +234,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
           setHydration(nextHydration);
           med = medFromLive(medsListRes, doses.taken);
           publish();
+          liveMeds = medsListRes;
         } catch (error) {
           console.error("TodayScreen data fetch failed:", error);
         }
@@ -258,8 +264,19 @@ export function TodayScreen({ user }: TodayScreenProps) {
           console.error("TodayScreen appointments fetch failed:", error);
         });
 
+      // Doses go from upcoming to missed while Today stays open, so re-pick the medicine as the clock moves.
+      const tick = setInterval(() => {
+        const taken = getTodayDosesCache(user.id)?.taken;
+        if (!liveMeds || !taken || todayYmd() !== today) return;
+        const nextMed = medFromLive(liveMeds, taken);
+        if (JSON.stringify(nextMed) === JSON.stringify(med)) return;
+        med = nextMed;
+        publish();
+      }, STILL_TO_DO_TICK_MS);
+
       return () => {
         cancelled = true;
+        clearInterval(tick);
       };
     }, [user.id]),
   );
@@ -271,6 +288,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
   const visitToday = Boolean(stillVisit?.date && stillVisit.date.slice(0, 10) === todayYmd());
   const stillItems: {
     key: string;
+    isMedicine?: boolean;
     label: string;
     when: string;
     value?: string;
@@ -283,16 +301,18 @@ export function TodayScreen({ user }: TodayScreenProps) {
     const passed = clock != null && medicationTimePassed(stillMed.timeOfDay);
     stillItems.push({
       key: `med-${stillMed.id}`,
+      isMedicine: true,
       when: "Today",
-      label: `Take ${stillMed.name}`,
+      label: stillMed.name,
       showBell: stillMed.hasReminder === true,
       value: clock ? (passed ? `${clock} · missed` : clock) : undefined,
-      valueColor: m3.onSlab,
+      valueColor: passed ? m3.onPrimaryError : m3.onSlab,
       valueFontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
     });
   } else if (stillMed?.kind === "count") {
     stillItems.push({
       key: "med-count",
+      isMedicine: true,
       when: "Today",
       label: stillMed.count === 1 ? "1 dose not taken" : `${stillMed.count} doses not taken`,
       valueColor: m3.onSlab,
@@ -353,7 +373,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
             style={[
               styles.greetingDate,
               {
-                color: m3.onSurfaceVariant,
+                color: m3.onSurface,
                 fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
                 fontSize: TYPOGRAPHY.type.label.fontSize,
                 lineHeight: TYPOGRAPHY.type.label.lineHeight,
@@ -369,13 +389,13 @@ export function TodayScreen({ user }: TodayScreenProps) {
               <FlareLucideIcon
                 icon={owmIconIdToLucide(weather.icon)}
                 size={TYPOGRAPHY.type.label.lineHeight}
-                color={m3.onSurfaceVariant}
+                color={m3.onSurface}
               />
               <Text
                 style={[
                   styles.greetingTemp,
                   {
-                    color: m3.onSurfaceVariant,
+                    color: m3.onSurface,
                     fontFamily: colors.isDark ? TYPOGRAPHY.fontFamily.medium : TYPOGRAPHY.fontFamily.regular,
                     fontSize: TYPOGRAPHY.type.label.fontSize,
                     lineHeight: TYPOGRAPHY.type.label.lineHeight,
@@ -412,11 +432,11 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   flex: 1,
                   color: m3.onSlab,
                   fontFamily: TYPOGRAPHY.fontFamily.semibold,
-                  fontSize: FLARE_FONT_SIZE.sectionTitle,
-                  lineHeight: 26,
+                  fontSize: TODAY_M3_LAYOUT.slabHeadingSize,
+                  lineHeight: TODAY_M3_LAYOUT.slabHeadingLineHeight,
                 }}
               >
-                Still to do
+                Still to do today
               </Text>
               {quietItems.length > 0 ? (
                 <Pressable
@@ -450,7 +470,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                     },
                   ]}
                 >
-                  {nextItem.when}
+                  {nextItem.isMedicine ? "Take" : nextItem.when}
                 </Text>
                 <View style={styles.timelineTitleRow}>
                   <Text style={[type.row, styles.timelineLabel, styles.heroTitle, { color: m3.onSlab }]} numberOfLines={1}>
@@ -481,19 +501,22 @@ export function TodayScreen({ user }: TodayScreenProps) {
                   <React.Fragment key={item.key}>
                   {index > 0 ? <Brown_separator /> : null}
                   <View style={styles.quietRow}>
-                    <Text
-                      style={[
-                        styles.timelineWhen,
-                        {
-                          color: m3.onSlab,
-                          fontFamily: TYPOGRAPHY.fontFamily.regular,
-                          fontSize: TYPOGRAPHY.type.caption.fontSize,
-                          lineHeight: TYPOGRAPHY.type.caption.lineHeight,
-                        },
-                      ]}
-                    >
-                      {item.when}
-                    </Text>
+                    {/* The card title already says today, so only a different day earns a line. */}
+                    {item.when !== "Today" ? (
+                      <Text
+                        style={[
+                          styles.timelineWhen,
+                          {
+                            color: m3.onSlab,
+                            fontFamily: TYPOGRAPHY.fontFamily.regular,
+                            fontSize: TYPOGRAPHY.type.caption.fontSize,
+                            lineHeight: TYPOGRAPHY.type.caption.lineHeight,
+                          },
+                        ]}
+                      >
+                        {item.when}
+                      </Text>
+                    ) : null}
                     <View style={styles.timelineTitleRow}>
                       <Text style={[type.row, styles.timelineLabel, { color: m3.onSlab, fontFamily: TYPOGRAPHY.fontFamily.heroTitle }]} numberOfLines={1}>
                         {item.label}
@@ -525,35 +548,20 @@ export function TodayScreen({ user }: TodayScreenProps) {
             ) : null}
           </View>
         ) : (
-          <View
-            style={[
-              styles.stillEmptyCard,
-              { backgroundColor: m3.surfaceContainerHighest, padding: TODAY_M3_LAYOUT.cardPad, paddingTop: 17, borderRadius: TODAY_M3_LAYOUT.metricsRadius },
-            ]}
-          >
-            <Text
-              style={[
-                type.sectionHeading,
-                {
-                  color: m3.onSurface,
-                  fontSize: TYPOGRAPHY.fontSize.stat,
-                  lineHeight: 24,
-                },
-              ]}
-            >
-              You’re good!
-            </Text>
-            <Text style={[type.body, { color: m3.onSurfaceVariant }]}>
-              There are no due medications, supplies, or upcoming appointments right now.
-            </Text>
-            <PrimaryButton
-              title="Add a supply"
-              fitContent
-              noTopMargin
-              evenPadding
-              minHeight={MIN_TAP_TARGET}
-              labelSize={FLARE_BUTTON_FONT_SIZE}
-              labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold}
+          <View style={[styles.stillEmptyCard, { backgroundColor: m3.slabGradient ? "transparent" : m3.slab }]}>
+            {m3.slabGradient ? (
+              <VerticalGradientFill colors={m3.slabGradient} radius={CARE_NEXT_CARD.radius} idKey="today-empty" />
+            ) : null}
+            <View style={[styles.stillEmptyBand, { backgroundColor: m3.heroBand }]}>
+              <Text style={[styles.stillEmptyTitle, { color: m3.onSlab }]}>All good</Text>
+              <Text style={[styles.stillEmptyBody, { color: m3.onSlab }]}>
+                There are no due medications, supplies, or upcoming appointments right now.
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add a supply"
+              hitSlop={{ top: CARE_NEXT_CARD.buttonHitSlop, bottom: CARE_NEXT_CARD.buttonHitSlop }}
               onPress={() => {
                 const cached = getMedicalSupplyKitListCache(user.id);
                 if (cached == null || needsMedicalSuppliesSetup(cached.length)) {
@@ -562,7 +570,25 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 }
                 navigation.navigate("MedicalSupplies");
               }}
-            />
+              style={[styles.stillEmptyButton, { backgroundColor: m3.slabButton }]}
+            >
+              {({ pressed }) => (
+                <>
+                  {pressed ? (
+                    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: m3.slabButtonPressed }]} />
+                  ) : null}
+                  <View accessible={false} importantForAccessibility="no-hide-descendants">
+                    <FlareLucideIcon
+                      icon={FLARE_CHROME_LUCIDE.add}
+                      size={CARE_NEXT_CARD.buttonIconSize}
+                      color={m3.onSlabButton}
+                      strokeWidth={CARE_NEXT_CARD.buttonIconStroke}
+                    />
+                  </View>
+                  <Text style={[styles.stillEmptyButtonLabel, { color: m3.onSlabButton }]}>Add a supply</Text>
+                </>
+              )}
+            </Pressable>
           </View>
         )}
         <View
@@ -750,11 +776,47 @@ const styles = StyleSheet.create({
     gap: TODAY_M3_LAYOUT.rowGap / 2,
   },
   quietRow: {},
+  // Same treatment as the Care Next appointment card when nothing is booked.
   stillEmptyCard: {
     marginTop: TODAY_M3_LAYOUT.greetingToStillCard,
-    marginBottom: 0,
-    gap: 10,
-    backgroundColor: "transparent",
+    borderRadius: CARE_NEXT_CARD.radius,
+    overflow: "hidden",
+    padding: TODAY_M3_LAYOUT.cardPad,
+  },
+  stillEmptyBand: {
+    minHeight: CARE_NEXT_CARD.bandHeight,
+    borderRadius: CARE_NEXT_CARD.bandRadius,
+    marginHorizontal: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+  },
+  stillEmptyTitle: {
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
+    fontSize: CARE_NEXT_CARD.emptyTitleSize,
+    lineHeight: CARE_NEXT_CARD.whenLine,
+    marginBottom: CARE_NEXT_CARD.whenToWhere,
+  },
+  stillEmptyBody: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: CARE_NEXT_CARD.whereSize,
+    lineHeight: CARE_NEXT_CARD.whereLine,
+  },
+  stillEmptyButton: {
+    marginTop: SPACING.card,
+    marginHorizontal: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
+    minHeight: CARE_NEXT_CARD.buttonHeight,
+    borderRadius: CARE_NEXT_CARD.buttonRadius,
+    overflow: "hidden",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: CARE_NEXT_CARD.buttonGap,
+  },
+  stillEmptyButtonLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: CARE_NEXT_CARD.buttonLabelSize,
+    lineHeight: CARE_NEXT_CARD.buttonLabelLine,
   },
   timelineWhen: {
     marginBottom: TODAY_M3_LAYOUT.whenGap,
@@ -772,8 +834,8 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontFamily: TYPOGRAPHY.fontFamily.heroTitle,
-    fontSize: 22,
-    lineHeight: 30,
+    fontSize: TODAY_M3_LAYOUT.bandTitleSize,
+    lineHeight: TODAY_M3_LAYOUT.bandTitleLineHeight,
   },
   timelineLabel: {
     flex: 1,

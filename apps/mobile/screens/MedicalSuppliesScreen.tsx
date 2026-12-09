@@ -217,8 +217,7 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
           <View style={{ marginTop: -titleLift, marginBottom: titleLift }}>
             <ScreenHeader title="Supplies" />
           </View>
-          {c.isDark ? (
-            entries.map(({ kit: row, itemCount, status }, index) => {
+          {entries.map(({ kit: row, itemCount, status }, index) => {
               const id = String(row.id);
               const isSelected = selectedIds.has(id);
               return (
@@ -228,8 +227,8 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
                   style={{
                     paddingVertical: SPACING.sm,
                     paddingHorizontal: SPACING.md,
-                    backgroundColor: SLATE_SAGE.trayRow,
-                    marginBottom: index === entries.length - 1 ? 0 : undefined,
+                    ...(c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null),
+                    marginBottom: index === entries.length - 1 ? 0 : SPACING.sm,
                   }}
                 >
                   <Pressable
@@ -279,63 +278,7 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
                   </Pressable>
                 </Card>
               );
-            })
-          ) : (
-            <Card noPadding style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, marginBottom: 0 }}>
-              {entries.map(({ kit: row, itemCount, status }) => {
-                const id = String(row.id);
-                const isSelected = selectedIds.has(id);
-                return (
-                  <Pressable
-                    key={row.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${row.name}. ${supplyDueListLabel(row, itemCount)}`}
-                    accessibilityState={selectionMode ? { selected: isSelected } : undefined}
-                    onPress={() => {
-                      if (selectionMode) {
-                        toggleSelect(id);
-                        return;
-                      }
-                      navigation.navigate("MedicalSupplyOrder", { kitId: row.id, orderName: row.name });
-                    }}
-                    onLongPress={() => enterSelectionWith(id)}
-                    delayLongPress={280}
-                    style={styles.orderRow}
-                  >
-                    <View style={styles.orderCopy}>
-                      <Text
-                        style={[styles.orderName, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}
-                        numberOfLines={1}
-                      >
-                        {row.name}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.orderDue,
-                          {
-                            color: status === "overdue" ? c.danger : c.textMuted,
-                            fontFamily: TYPOGRAPHY.fontFamily.regular,
-                          },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {supplyDueListLabel(row, itemCount)}
-                      </Text>
-                    </View>
-                    {selectionMode ? (
-                      <FlareLucideIcon
-                        icon={isSelected ? FLARE_CHROME_LUCIDE.checkCircle : FLARE_CHROME_LUCIDE.circle}
-                        size={22}
-                        color={isSelected ? c.primary : c.textMuted}
-                      />
-                    ) : (
-                      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
-                    )}
-                  </Pressable>
-                );
-              })}
-            </Card>
-          )}
+            })}
 
           <Pressable
             accessibilityRole="button"

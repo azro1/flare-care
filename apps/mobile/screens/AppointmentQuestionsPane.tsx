@@ -361,9 +361,7 @@ export function AppointmentQuestionsPane({
           <View style={styles.emptyWrap}>
             <FlareLucideIcon icon={QUESTIONS_EMPTY_ICON} size={40} color={c.textSecondary} />
             <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              {upcomingAppointments.length === 0
-                ? "Add an appointment first. Questions are saved on that visit."
-                : "No questions yet."}
+              No questions yet.
             </Text>
           </View>
         </Card>

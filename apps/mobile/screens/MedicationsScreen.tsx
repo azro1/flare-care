@@ -1,4 +1,4 @@
-﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -71,6 +71,7 @@ import {
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 
 type SessionUser = { id: string };
 
@@ -389,6 +390,8 @@ function asNeededSublabel(takenTimes: string[]): string | undefined {
 
 export function MedicationsScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
+  // Same name colour as the Track tiles and the Care rows.
+  const medNameColor = todayMaterial3(c.isDark).onSurface;
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const tabBarClearance = bottomTabBarHeight(insets.bottom);
@@ -552,6 +555,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
             icon={FLARE_FEATURE_LUCIDE.meds}
             iconDisc
             label={med.name}
+            labelColor={medNameColor}
             sublabel={toTakeSublabel(item) || undefined}
             sublabelLeading={hasTime ? <WriggleReminderBell color={c.textSecondary} /> : undefined}
             trailing={
@@ -585,6 +589,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
             icon={FLARE_FEATURE_LUCIDE.meds}
             iconDisc
             label={med.name}
+            labelColor={medNameColor}
             sublabel={asNeededSublabel(takenTimes)}
             trailing={
               <View style={styles.neededActions}>
@@ -616,7 +621,7 @@ export function MedicationsScreen({ user }: { user: SessionUser }) {
             icon={FLARE_FEATURE_LUCIDE.meds}
             iconDisc
             label={med.name}
-            labelColor={c.textSecondary}
+            labelColor={medNameColor}
             sublabel={doneSublabel(item, lastTakenAt)}
             trailing={
               <DoseTick

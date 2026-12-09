@@ -14,6 +14,10 @@ export type TodayMaterial3 = {
   slabGradient: readonly [string, string] | null;
   /** Text and icons on the Still to do card and its band. Not an M3 token. */
   onSlab: string;
+  /** Button on the brown card (Care Next appointment): fill, label and icon, pressed overlay. */
+  slabButton: string;
+  onSlabButton: string;
+  slabButtonPressed: string;
   onPrimary: string;
   primaryContainer: string;
   /** Lifted band behind the first Still to do task, on the primary card. Not an M3 token. */
@@ -52,6 +56,9 @@ const LIGHT: TodayMaterial3 = {
   slab: "#6F5A4A",
   slabGradient: ["#7A6454", "#574536"],
   onSlab: "#FFFFFF",
+  slabButton: "#FFF8F5",
+  onSlabButton: "#6F5A4A",
+  slabButtonPressed: "rgba(111,90,74,0.12)",
   onPrimary: "#FFFFFF",
   primaryContainer: "#F9DDC9",
   heroBand: "rgba(255,255,255,0.12)",
@@ -86,6 +93,9 @@ const DARK: TodayMaterial3 = {
   slab: "#DCC2AE",
   slabGradient: ["#E3CBB8", "#CBB09B"],
   onSlab: "#3E2D1F",
+  slabButton: "#3E2D1F",
+  onSlabButton: "#EDD9C8",
+  slabButtonPressed: "rgba(237,217,200,0.16)",
   onPrimary: "#3E2D1F",
   primaryContainer: "#564334",
   heroBand: "rgba(255,255,255,0.40)",
@@ -155,4 +165,10 @@ export const TODAY_M3_LAYOUT = {
   textGap: 8,
   /** Still to do when line to its task name. */
   whenGap: 8,
+  /** Big line inside the band (Still to do, Care next appointment). */
+  bandTitleSize: 22,
+  bandTitleLineHeight: 30,
+  /** Section heading on the brown card. */
+  slabHeadingSize: 17,
+  slabHeadingLineHeight: 26,
 } as const;

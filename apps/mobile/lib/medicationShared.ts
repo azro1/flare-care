@@ -414,6 +414,9 @@ export type StillToDoDose =
   | { kind: "count"; count: number };
 
 /** Still to do dose. A time still ahead wins, otherwise the earliest untaken time. No times become a count. */
+/** How often Today re-picks the Still to do medicine while it stays open. */
+export const STILL_TO_DO_TICK_MS = 30000;
+
 export function stillToDoDose(
   meds: MedicationRow[],
   taken: TakenDoses,
@@ -423,7 +426,8 @@ export function stillToDoDose(
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const timed = untaken.filter((dose) => reminderMinutes(dose.time) != null);
   const ahead = timed.find((dose) => (reminderMinutes(dose.time) ?? 0) >= nowMinutes);
-  const pick = ahead ?? timed[0];
+  // Once every timed dose has passed, the latest missed one is the one to show.
+  const pick = ahead ?? timed[timed.length - 1];
   if (pick) return { kind: "medicine", med: pick.med, time: pick.time, index: pick.index };
   if (untaken.length > 0) return { kind: "count", count: untaken.length };
   return null;

@@ -2964,7 +2964,7 @@ function AccountHelpScreen() {
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <HelpSectionDropdown
           title="Notifications"
@@ -3464,7 +3464,7 @@ function AccountInfoScreen({ user }: { user: SessionUser }) {
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card>
           <View style={styles.personalFields}>
@@ -3663,7 +3663,7 @@ function AccountPersonalDetailsScreen({
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card>
           <View style={[styles.personalFields, styles.personalDetailsStack]}>
@@ -3904,7 +3904,7 @@ function AccountSecurityScreen({
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card>
           {bioReady ? (
@@ -4039,7 +4039,7 @@ function AccountLegalScreen() {
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg }}>
           <View style={styles.legalLinks}>
@@ -6605,6 +6605,10 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
+  },
+  /** Pages opened from Me. The title bar already fills the space the Me screen gives its menu row. */
+  meSubpageScrollContent: {
+    paddingTop: 0,
   },
   personalFields: {
     gap: SPACING.lg,

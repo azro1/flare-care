@@ -1,15 +1,14 @@
 import React, { useCallback, useState } from "react";
-import { PixelRatio, View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { PAGE_EDGE_WASH } from "../lib/slateSage";
 import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
-import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
-import { type } from "../theme/typography";
-import { bottomTabBarHeight, bottomTabBarScrollInset, CARE_DATE_TILE, FLARE_FONT_SIZE, MIN_TAP_TARGET, TAB_BAR } from "../lib/layoutConstants";
-import { FLARE_BUTTON_FONT_SIZE, PrimaryButton } from "../components/FlareButton";
+import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { VerticalGradientFill } from "../components/VerticalGradientFill";
+import { bottomTabBarHeight, bottomTabBarScrollInset, CARE_NEXT_CARD, TAB_BAR } from "../lib/layoutConstants";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { Brown_separator } from "../lib/brown_separator";
@@ -70,7 +69,7 @@ function visitDayChip(date: string | null | undefined): "Today" | "Tomorrow" | n
   return null;
 }
 
-function visitDateParts(date: string | null | undefined): { weekday: string; day: string; month: string; spoken: string } | null {
+function visitDateParts(date: string | null | undefined): { weekday: string; day: string; month: string; short: string; spoken: string } | null {
   if (!date) return null;
   const ymd = date.slice(0, 10);
   const parsed = new Date(`${ymd}T12:00:00`);
@@ -79,6 +78,9 @@ function visitDateParts(date: string | null | undefined): { weekday: string; day
     weekday: parsed.toLocaleDateString("en-GB", { weekday: "short" }).slice(0, 3).toUpperCase(),
     day: String(parsed.getDate()),
     month: parsed.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3).toUpperCase(),
+    short: `${parsed.toLocaleDateString("en-GB", { weekday: "short" }).slice(0, 3)} ${parsed.getDate()} ${parsed
+      .toLocaleDateString("en-GB", { month: "short" })
+      .slice(0, 3)}`,
     spoken: parsed.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
   };
 }
@@ -144,7 +146,6 @@ export function CareScreen({ user }: CareScreenProps) {
   const [suppliesSummary, setSuppliesSummary] = useState<SupplyDashboardSummary | null>(initialSupplies);
   const [suppliesReady, setSuppliesReady] = useState(initialSupplies != null);
   const m3 = todayMaterial3(colors.isDark);
-  const visitLines = PixelRatio.getFontScale() > 1 ? 2 : 1;
   const rowDisc = {
     bareIcon: true as const,
     iconDisc: true as const,
@@ -246,107 +247,106 @@ export function CareScreen({ user }: CareScreenProps) {
         </View>
 
         <View style={styles.list}>
-        {careReady && nextAppointment ? (
-          <View style={[styles.visitCard, { backgroundColor: m3.surfaceContainerHighest }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={(() => {
-                const typeName = nextAppointment.type?.trim() || "Appointment";
-                const when = visitDayChip(nextAppointment.date);
-                const whenWord = when === "Today" ? "today" : when === "Tomorrow" ? "tomorrow" : "";
-                const parts = visitDateParts(nextAppointment.date);
-                const clock = visitClock(nextAppointment.time);
-                return [typeName, whenWord, parts?.spoken, clock ? `at ${clock}` : ""]
-                  .filter((part): part is string => Boolean(part))
-                  .join(", ")
-                  .replace(", at ", " at ");
-              })()}
-              onPress={() => navigation.navigate("AppointmentDetail", { id: String(nextAppointment.id) })}
-              style={styles.visitTop}
-            >
-              {visitDateParts(nextAppointment.date) ? (
-                <View style={[styles.dateTile, { backgroundColor: m3.primary }]}>
-                  <View style={styles.dateCaptionRow}>
-                    <Text style={[styles.dateCaption, { color: m3.onPrimary }]}>
-                      {visitDateParts(nextAppointment.date)?.weekday}
-                    </Text>
-                    <Text style={[styles.dateCaption, { color: m3.onPrimary }]}>
-                      {visitDateParts(nextAppointment.date)?.month}
-                    </Text>
-                  </View>
-                  <Text style={[styles.dateDay, { color: m3.onPrimary }]}>
-                    {visitDateParts(nextAppointment.date)?.day}
-                  </Text>
-                </View>
-              ) : null}
-              <View style={styles.visitCopy}>
-                <Text style={[styles.visitTitle, { color: m3.onSurface }]} numberOfLines={visitLines}>
-                  {(() => {
-                    const typeName = nextAppointment.type?.trim() || "Appointment";
-                    const when = visitDayChip(nextAppointment.date);
-                    if (when === "Today") return `${typeName} today`;
-                    if (when === "Tomorrow") return `${typeName} tomorrow`;
-                    return typeName;
-                  })()}
-                </Text>
-                <Text style={[styles.visitSubtitle, { color: m3.onSurfaceVariant }]} numberOfLines={visitLines}>
-                  {visitClock(nextAppointment.time)
-                    ? `${visitClock(nextAppointment.time)} · You've got this!`
-                    : "You've got this!"}
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add questions for your doctor"
-              hitSlop={{ top: 4, bottom: 4 }}
-              onPress={() =>
-                navigation.navigate("AppointmentDetail", { id: String(nextAppointment.id), addQuestion: true })
-              }
-              style={[styles.visitButton, { backgroundColor: m3.primary }]}
-            >
-              <View accessible={false} importantForAccessibility="no-hide-descendants">
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={16} color={m3.onPrimary} />
-              </View>
-              <Text style={[styles.visitButtonLabel, { color: m3.onPrimary }]}>Add questions for your doctor</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View
-            pointerEvents={careReady ? "auto" : "none"}
-            accessibilityElementsHidden={!careReady}
-            importantForAccessibility={careReady ? "auto" : "no-hide-descendants"}
-            style={[
-              cardSurfaceStyle(colors, { padding: SPACING.xl }),
-              styles.emptyAppointments,
-              careReady ? null : styles.emptyAppointmentsHeld,
-            ]}
-          >
-            <Text
+        {(() => {
+          const visit = careReady ? nextAppointment : null;
+          const typeName = visit?.type?.trim() || "Appointment";
+          const when = visit ? visitDayChip(visit.date) : null;
+          const parts = visit ? visitDateParts(visit.date) : null;
+          const dayLabel = when ?? parts?.short ?? "";
+          const clock = visit ? visitClock(visit.time) : "";
+          const whenLine = [dayLabel, clock].filter(Boolean).join(" · ");
+          const place = visit?.location?.trim() || "";
+          const spokenWhen = [dayLabel, clock ? `at ${clock}` : ""].filter(Boolean).join(" ");
+          const bandLabel = ["Next appointment", typeName, spokenWhen, place].filter(Boolean).join(", ");
+          const buttonLabel = visit ? "Add questions for your doctor" : "Add appointment";
+          return (
+            <View
+              pointerEvents={careReady ? "auto" : "none"}
+              accessibilityElementsHidden={!careReady}
+              importantForAccessibility={careReady ? "auto" : "no-hide-descendants"}
               style={[
-                type.sectionHeading,
-                { color: m3.onSurface, fontSize: TYPOGRAPHY.fontSize.stat, lineHeight: 22 },
+                styles.nextCard,
+                { backgroundColor: m3.slabGradient ? "transparent" : m3.slab },
+                careReady ? null : styles.emptyAppointmentsHeld,
               ]}
             >
-              No upcoming appointments
-            </Text>
-            <Text style={[type.body, styles.emptyAppointmentSupport, { color: m3.onSurfaceVariant }]}>
-              Keep your care organised so you never miss an appointment.
-            </Text>
-            <View style={styles.emptyAppointmentAction}>
-              <PrimaryButton
-                title="Add appointment"
-                fitContent
-                noTopMargin
-                evenPadding
-                minHeight={MIN_TAP_TARGET}
-                labelSize={FLARE_BUTTON_FONT_SIZE}
-                labelFontFamily={TYPOGRAPHY.fontFamily.buttonBold}
-                onPress={openAddAppointment}
-              />
+              {m3.slabGradient ? (
+                <VerticalGradientFill colors={m3.slabGradient} radius={CARE_NEXT_CARD.radius} idKey="care-next" />
+              ) : null}
+              {visit ? <Text style={[styles.nextTitle, { color: m3.onSlab }]}>Next appointment</Text> : null}
+              {visit ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={bandLabel}
+                  onPress={() => navigation.navigate("AppointmentDetail", { id: String(visit.id) })}
+                  style={[styles.nextBand, { backgroundColor: m3.heroBand }]}
+                >
+                  <Text style={[styles.nextWhat, { color: m3.onSlab }]} numberOfLines={1}>
+                    {typeName}
+                  </Text>
+                  <Text style={[styles.nextWhen, { color: m3.onSlab }]} numberOfLines={1}>
+                    {whenLine}
+                  </Text>
+                  {place ? (
+                    <View style={styles.nextWhereRow}>
+                      <View accessible={false} importantForAccessibility="no-hide-descendants">
+                        <FlareLucideIcon
+                          icon={FLARE_CHROME_LUCIDE.mapPin}
+                          size={CARE_NEXT_CARD.pinSize}
+                          color={m3.onSlab}
+                          strokeWidth={CARE_NEXT_CARD.buttonIconStroke}
+                        />
+                      </View>
+                      <Text style={[styles.nextWhere, { color: m3.onSlab }]} numberOfLines={1}>
+                        {place}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              ) : (
+                <View style={[styles.nextBand, styles.nextBandFlush, { backgroundColor: m3.heroBand }]}>
+                  <Text style={[styles.nextEmptyTitle, { color: m3.onSlab }]} numberOfLines={2}>
+                    No upcoming appointments
+                  </Text>
+                  <Text style={[styles.nextWhere, { color: m3.onSlab }]} numberOfLines={2}>
+                    Keep your care organised so you never miss an appointment.
+                  </Text>
+                </View>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={buttonLabel}
+                hitSlop={{ top: CARE_NEXT_CARD.buttonHitSlop, bottom: CARE_NEXT_CARD.buttonHitSlop }}
+                onPress={() =>
+                  visit
+                    ? navigation.navigate("AppointmentDetail", { id: String(visit.id), addQuestion: true })
+                    : openAddAppointment()
+                }
+                style={[styles.nextButton, visit ? null : styles.nextButtonEmpty, { backgroundColor: m3.slabButton }]}
+              >
+                {({ pressed }) => (
+                  <>
+                    {pressed ? (
+                      <View
+                        pointerEvents="none"
+                        style={[StyleSheet.absoluteFill, { backgroundColor: m3.slabButtonPressed }]}
+                      />
+                    ) : null}
+                    <View accessible={false} importantForAccessibility="no-hide-descendants">
+                      <FlareLucideIcon
+                        icon={FLARE_CHROME_LUCIDE.add}
+                        size={CARE_NEXT_CARD.buttonIconSize}
+                        color={m3.onSlabButton}
+                        strokeWidth={CARE_NEXT_CARD.buttonIconStroke}
+                      />
+                    </View>
+                    <Text style={[styles.nextButtonLabel, { color: m3.onSlabButton }]}>{buttonLabel}</Text>
+                  </>
+                )}
+              </Pressable>
             </View>
-          </View>
-        )}
+          );
+        })()}
         <View style={[cardSurfaceStyle(colors, { padding: null }), styles.careListCard]}>
         {m3.metricsTopHighlight ? (
           <View
@@ -451,77 +451,75 @@ const styles = StyleSheet.create({
   emptyAppointmentsHeld: {
     opacity: 0,
   },
-  visitCard: {
+  nextCard: {
     marginBottom: SPACING.xl,
-    borderRadius: TODAY_M3_LAYOUT.nextRadius,
-    padding: SPACING.lg,
+    borderRadius: CARE_NEXT_CARD.radius,
+    overflow: "hidden",
+    padding: TODAY_M3_LAYOUT.cardPad,
   },
-  visitTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.lg,
-  },
-  dateTile: {
-    width: CARE_DATE_TILE.width,
-    height: CARE_DATE_TILE.height,
-    borderRadius: RADIUS.tray,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2.5,
-  },
-  dateCaptionRow: {
-    flexDirection: "row",
-    gap: CARE_DATE_TILE.captionGap,
-  },
-  dateCaption: {
-    fontFamily: TYPOGRAPHY.fontFamily.display,
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    lineHeight: 16,
-    letterSpacing: 0.96,
-    includeFontPadding: false,
-  },
-  dateDay: {
+  nextTitle: {
     fontFamily: TYPOGRAPHY.fontFamily.bold,
-    fontSize: 26,
-    lineHeight: 28,
-    includeFontPadding: false,
+    fontSize: CARE_NEXT_CARD.titleSize,
+    lineHeight: CARE_NEXT_CARD.titleLine,
   },
-  visitCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: SPACING.xs,
+  nextBandFlush: {
+    marginTop: 0,
   },
-  visitTitle: {
-    fontFamily: TYPOGRAPHY.fontFamily.bold,
-    fontSize: TYPOGRAPHY.fontSize.stat,
-    lineHeight: type.sectionHeading.lineHeight,
+  nextBand: {
+    marginTop: CARE_NEXT_CARD.sectionGap,
+    minHeight: CARE_NEXT_CARD.bandHeight,
+    borderRadius: CARE_NEXT_CARD.bandRadius,
+    marginHorizontal: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
   },
-  visitSubtitle: {
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
-    fontSize: FLARE_FONT_SIZE.subhead,
-    lineHeight: 20,
-  },
-  visitButton: {
-    marginTop: SPACING.lg,
-    height: MIN_TAP_TARGET,
-    borderRadius: RADIUS.card,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: SPACING.sm,
-  },
-  visitButtonLabel: {
+  nextWhat: {
     fontFamily: TYPOGRAPHY.fontFamily.semibold,
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-    lineHeight: 20,
+    fontSize: CARE_NEXT_CARD.whatSize,
+    lineHeight: CARE_NEXT_CARD.whatLine,
+    marginBottom: CARE_NEXT_CARD.whatToWhen,
   },
-  emptyAppointments: {
-    marginBottom: SPACING.xl,
+  nextWhen: {
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
+    fontSize: CARE_NEXT_CARD.whenSize,
+    lineHeight: CARE_NEXT_CARD.whenLine,
+    marginBottom: CARE_NEXT_CARD.whenToWhere,
   },
-  emptyAppointmentSupport: {
-    marginTop: 10,
+  nextEmptyTitle: {
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
+    fontSize: CARE_NEXT_CARD.emptyTitleSize,
+    lineHeight: CARE_NEXT_CARD.whenLine,
+    marginBottom: CARE_NEXT_CARD.whenToWhere,
   },
-  emptyAppointmentAction: {
-    marginTop: SPACING.md,
+  nextWhereRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: CARE_NEXT_CARD.pinGap,
+  },
+  nextWhere: {
+    flexShrink: 1,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: CARE_NEXT_CARD.whereSize,
+    lineHeight: CARE_NEXT_CARD.whereLine,
+  },
+  nextButton: {
+    marginTop: CARE_NEXT_CARD.sectionGap,
+    marginHorizontal: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
+    minHeight: CARE_NEXT_CARD.buttonHeight,
+    borderRadius: CARE_NEXT_CARD.buttonRadius,
+    overflow: "hidden",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: CARE_NEXT_CARD.buttonGap,
+  },
+  nextButtonEmpty: {
+    marginTop: SPACING.card,
+  },
+  nextButtonLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: CARE_NEXT_CARD.buttonLabelSize,
+    lineHeight: CARE_NEXT_CARD.buttonLabelLine,
   },
 });

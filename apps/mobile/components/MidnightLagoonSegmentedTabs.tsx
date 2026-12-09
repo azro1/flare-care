@@ -14,11 +14,9 @@ type SegmentedTabsProps = {
   onChange: (value: string) => void;
   /** Selected tab uses the button green. Fluid output only. */
   activePrimary?: boolean;
-  /** Lift the track off the screen. Appointments hub only, for now. */
+  /** Lift the track off the screen with the soft card shadow. On by default, as on Fluid Output. */
   shadow?: boolean;
-  /** Appointments hub has no stroke. Other tracks keep the 1px border. */
-  border?: boolean;
-  /** Space between the track edge and the buttons. Defaults to the tight inset. */
+  /** Space between the track edge and the buttons. */
   trackPadding?: number;
 };
 
@@ -27,9 +25,8 @@ export function SegmentedTabs({
   activeValue,
   onChange,
   activePrimary = false,
-  shadow = false,
-  border = true,
-  trackPadding = SPACING.xs,
+  shadow = true,
+  trackPadding = SPACING.sm,
 }: SegmentedTabsProps) {
   const colors = useFlareColors();
 
@@ -38,11 +35,7 @@ export function SegmentedTabs({
       style={[
         styles.track,
         { padding: trackPadding },
-        {
-          backgroundColor: colors.card,
-          borderColor: colors.cardBorder,
-          borderWidth: border ? 1 : 0,
-        },
+        { backgroundColor: colors.card },
         shadow
           ? {
               shadowColor: colors.cardShadow.shadowColor,

@@ -167,8 +167,6 @@ export function AppointmentsListPane({
                   icon={FLARE_FEATURE_LUCIDE.appointments}
                   iconDisc
                   label={row.type?.trim() || "Appointment"}
-                  labelFontFamily={TYPOGRAPHY.fontFamily.bold}
-                  labelFontWeight={TYPOGRAPHY.fontWeight.semibold}
                   sublabel={sublabel}
                   labelTrailing={pastReminder || !hasReminder ? undefined : <WriggleReminderBell color={c.textSecondary} />}
                   sublabelMiddle={pastReminder ? <WriggleReminderBell color={c.textSecondary} /> : undefined}

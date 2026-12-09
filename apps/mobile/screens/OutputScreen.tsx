@@ -492,9 +492,6 @@ export function OutputScreen({ user }: { user: SessionUser }) {
             activeValue={activeTab}
             onChange={setActiveTab}
             activePrimary
-            shadow
-            border={false}
-            trackPadding={SPACING.sm}
           />
 
           {todayKindMl != null ? (

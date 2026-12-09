@@ -16,19 +16,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { PrimaryButton, SecondaryButton } from "../components/FlareButton";
 import { InfoHintTitleRow } from "../components/InfoHintButton";
-import {
-  FLARE_INPUT_BORDER_RADIUS,
-  flareFieldErrorStyle,
-  FlareTextInput,
-  flareInputStyles,
-} from "../components/FlareInput";
+import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
+import { formFieldStyle } from "../components/FormSheet";
+import { Card } from "../components/MidnightLagoonCard";
+import { Brown_separator } from "../lib/brown_separator";
+import { SLATE_SAGE } from "../lib/slateSage";
 import { ScrollView } from "../lib/scrollViews";
 import { formatUkDate } from "../lib/formatUkDate";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import {
   FLARE_FONT_SIZE,
+  HEADER_CHROME_ICON_SIZE,
   SUPPLIES_SETUP_PICKER_PILL_GAP,
-  SCREEN_EDGE_PADDING,
   bottomTabBarScrollInset,
 } from "../lib/layoutConstants";
 import {
@@ -98,7 +97,7 @@ function RadioRow({
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
     >
-      <View style={[styles.radioOuter, { borderColor: c.cardBorder }]}>
+      <View style={[styles.radioOuter, { borderColor: selected ? c.primary : c.textSecondary }]}>
         {selected ? <View style={[styles.radioInner, { backgroundColor: c.primary }]} /> : null}
       </View>
       <Text style={[styles.radioLabel, { color: c.text }]}>{label}</Text>
@@ -128,6 +127,8 @@ export function MedicalSuppliesSetupScreen({
   const insets = useSafeAreaInsets();
   const bottomScrollInset = bottomTabBarScrollInset(insets.bottom);
   const errTextStyle = flareFieldErrorStyle(c, "input");
+  const fieldStyle = formFieldStyle(c);
+  const listCardStyle = [styles.listCard, c.isDark ? { backgroundColor: SLATE_SAGE.trayRow } : null];
 
   const startStep = Math.min(Math.max(startStepProp, STEP_INTRO), STEP_LAST);
   const [step, setStep] = useState(startStep);
@@ -212,13 +213,13 @@ export function MedicalSuppliesSetupScreen({
           accessibilityLabel="Back"
           hitSlop={{ top: 10, bottom: 10, left: 8, right: 20 }}
           onPress={stepBack}
-          style={{ paddingLeft: 4, paddingVertical: 4 }}
+          style={styles.headerBack}
         >
-          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.back} size={24} color={c.textMuted} />
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.back} size={HEADER_CHROME_ICON_SIZE} color={c.text} />
         </Pressable>
       ),
     });
-  }, [c.textMuted, navigation, stepBack]);
+  }, [c.text, navigation, stepBack]);
 
   useFocusEffect(
     useCallback(() => {
@@ -401,14 +402,14 @@ export function MedicalSuppliesSetupScreen({
         ) : null}
 
         {step === STEP_INTRO ? (
-          <Text style={[styles.support, { color: c.textMuted }]}>
+          <Text style={[styles.support, { color: c.textSecondary }]}>
             Supply crates are containers you can reuse whenever you need to restock.
           </Text>
         ) : null}
 
         {step === STEP_NAME ? (
           <>
-            <Text style={[styles.support, { color: c.textMuted }]}>
+            <Text style={[styles.support, { color: c.textSecondary }]}>
               Give your crate a name so you can easily identify it amongst your supplies.
             </Text>
             <View style={styles.nameContent}>
@@ -416,8 +417,9 @@ export function MedicalSuppliesSetupScreen({
                 value={kitName}
                 onChangeText={setKitName}
                 placeholder="e.g. My tpn, Stoma"
+                placeholderTextColor={c.sheetPlaceholder}
                 autoCapitalize="sentences"
-                style={styles.fieldInput}
+                style={fieldStyle}
               />
               {stepError ? <Text style={[errTextStyle, styles.stepErrorInContent]}>{stepError}</Text> : null}
             </View>
@@ -427,18 +429,20 @@ export function MedicalSuppliesSetupScreen({
         {step === STEP_CADENCE ? (
           <View style={styles.cadenceStack}>
             <Text style={[styles.questionInStack, { color: c.text }]}>{questionTitle}</Text>
-            <View style={styles.radioListInStack}>
+            <Card noPadding style={listCardStyle}>
               {SUPPLY_CADENCE_OPTIONS.map((opt) => (
-                <RadioRow
-                  key={opt.days}
-                  label={opt.label}
-                  selected={!cadenceCustom && cadenceDays === opt.days}
-                  onPress={() => {
-                    setCadenceCustom(false);
-                    setCadenceDays(opt.days);
-                    setStepError("");
-                  }}
-                />
+                <View key={opt.days}>
+                  <RadioRow
+                    label={opt.label}
+                    selected={!cadenceCustom && cadenceDays === opt.days}
+                    onPress={() => {
+                      setCadenceCustom(false);
+                      setCadenceDays(opt.days);
+                      setStepError("");
+                    }}
+                  />
+                  <Brown_separator />
+                </View>
               ))}
               <RadioRow
                 label="Custom"
@@ -449,7 +453,7 @@ export function MedicalSuppliesSetupScreen({
                   setStepError("");
                 }}
               />
-            </View>
+            </Card>
             {cadenceCustom ? (
               <View style={styles.customWeeksInStack}>
                 <Text style={[styles.questionInStack, { color: c.text }]}>Every how many weeks?</Text>
@@ -460,8 +464,9 @@ export function MedicalSuppliesSetupScreen({
                     setStepError("");
                   }}
                   placeholder="e.g. 8"
+                  placeholderTextColor={c.sheetPlaceholder}
                   keyboardType="number-pad"
-                  style={styles.fieldInput}
+                  style={fieldStyle}
                 />
               </View>
             ) : null}
@@ -490,10 +495,19 @@ export function MedicalSuppliesSetupScreen({
                 setPickerDraftDate(clampDuePickerDate(parsed));
                 setDatePickerOpen(true);
               }}
-              style={[styles.pickerPill, { backgroundColor: c.surfaceSubtle, borderColor: c.cardBorder }]}
+              style={[
+                styles.pickerPill,
+                {
+                  height: fieldStyle.height,
+                  borderRadius: fieldStyle.borderRadius,
+                  paddingHorizontal: fieldStyle.paddingHorizontal,
+                  backgroundColor: fieldStyle.backgroundColor,
+                  borderColor: fieldStyle.borderColor,
+                },
+              ]}
             >
               <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
-              <Text style={[styles.pickerPillText, { color: nextDueDate ? c.text : c.textMuted }]}>
+              <Text style={[styles.pickerPillText, { color: nextDueDate ? c.text : c.sheetPlaceholder }]}>
                 {nextDueDate ? formatUkDate(nextDueDate) : "Select date"}
               </Text>
             </Pressable>
@@ -561,7 +575,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   support: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: FLARE_FONT_SIZE.subhead,
     fontFamily: TYPOGRAPHY.fontFamily.regular,
     marginBottom: SPACING.lg,
     lineHeight: 22,
@@ -575,8 +589,10 @@ const styles = StyleSheet.create({
     lineHeight: TYPOGRAPHY.type.h1.lineHeight,
     marginBottom: 0,
   },
-  radioListInStack: {
-    gap: SPACING.sm,
+  listCard: {
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    marginBottom: 0,
   },
   customWeeksInStack: {
     gap: SPACING.lg,
@@ -584,15 +600,18 @@ const styles = StyleSheet.create({
   actionsInStack: {
     gap: SPACING.md,
   },
-  fieldInput: { marginTop: 0 },
+  headerBack: {
+    justifyContent: "center",
+    alignItems: "flex-start",
+    paddingVertical: SPACING.sm,
+    paddingLeft: Platform.OS === "ios" ? 6 : SPACING.xs,
+  },
   radioRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACING.sm,
+    gap: SPACING.md,
     paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    borderRadius: 8,
-    minHeight: 48,
+    minHeight: 56,
   },
   radioOuter: {
     width: RADIO_OUTER_SIZE,
@@ -609,19 +628,17 @@ const styles = StyleSheet.create({
   },
   radioLabel: {
     flex: 1,
-    fontSize: TYPOGRAPHY.fontSize.md,
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    fontFamily: TYPOGRAPHY.fontFamily.medium,
+    fontWeight: TYPOGRAPHY.fontWeight.medium,
   },
   pickerPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: SUPPLIES_SETUP_PICKER_PILL_GAP,
     borderWidth: 1,
-    borderRadius: FLARE_INPUT_BORDER_RADIUS,
-    paddingHorizontal: SCREEN_EDGE_PADDING,
-    minHeight: flareInputStyles.trigger.minHeight,
   },
-  pickerPillText: { flex: 1, fontSize: TYPOGRAPHY.fontSize.md, fontFamily: TYPOGRAPHY.fontFamily.regular },
+  pickerPillText: { flex: 1, fontSize: FLARE_FONT_SIZE.subhead, fontFamily: TYPOGRAPHY.fontFamily.regular },
   stepError: { marginTop: SPACING.lg },
   stepErrorInContent: { marginTop: 0 },
   actions: {
@@ -629,7 +646,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingTop: SPACING.lg,
   },
-  actionsAfterSupport: { marginTop: SPACING.sm },
+  actionsAfterSupport: { paddingTop: 0 },
 });
 
 export type MedicalSuppliesSetupParams = {

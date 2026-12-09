@@ -340,11 +340,33 @@ export const CARE_DAY_CHIP = {
   padV: 6,
 } as const;
 
-/** Date tile on the Care next visit card. Weekday and month share the top line so the tile stays short. */
-export const CARE_DATE_TILE = {
-  width: 72,
-  height: 54,
-  captionGap: 4,
+/** Care Next appointment card (brown spec, 9 Dec 2026). Inner padding matches Still to do on Today (TODAY_M3_LAYOUT). */
+export const CARE_NEXT_CARD = {
+  radius: 28,
+  titleSize: 19,
+  titleLine: 22,
+  sectionGap: 10,
+  bandRadius: 18,
+  bandHeight: 100,
+  whatSize: 13,
+  whatLine: 14,
+  whatToWhen: 2,
+  whenSize: 28,
+  whenLine: 36,
+  whenToWhere: 4,
+  whereSize: 15,
+  whereLine: 20,
+  pinSize: 14,
+  pinGap: 4,
+  emptyTitleSize: 22,
+  buttonHeight: 44,
+  buttonRadius: 22,
+  buttonHitSlop: 2,
+  buttonIconSize: 14,
+  buttonIconStroke: 2,
+  buttonGap: 8,
+  buttonLabelSize: 15,
+  buttonLabelLine: 20,
 } as const;
 
 /** Next visit card on Care. Values with no shared token. */
