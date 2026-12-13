@@ -117,26 +117,15 @@ export function outputPayloadFromForm(form: OutputFormState) {
   };
 }
 
-/** Local calendar day bounds as ISO for querying today's logs. */
-export function todayLocalOccurredAtRange(): { startIso: string; endIso: string } {
-  const start = new Date(`${todayYmd()}T00:00:00`);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  return { startIso: start.toISOString(), endIso: end.toISOString() };
-}
-
 export function emptyTodayOutputTotals(): TodayOutputTotals {
   return { totalMl: 0, byKind: {} };
 }
 
 export async function fetchTodayOutputTotals(userId: string): Promise<TodayOutputTotals> {
-  const { startIso, endIso } = todayLocalOccurredAtRange();
   const { data, error } = await supabase
     .from(TABLES.TRACK_OUTPUT)
     .select("amount_ml, kind")
-    .eq("user_id", userId)
-    .gte("occurred_at", startIso)
-    .lt("occurred_at", endIso);
+    .eq("user_id", userId);
   if (error) throw error;
 
   const byKind: Partial<Record<OutputKind, number>> = {};

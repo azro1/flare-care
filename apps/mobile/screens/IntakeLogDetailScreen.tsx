@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_TAB_LUCIDE, FlareLucideIcon, type LucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -11,10 +11,12 @@ import { Brown_separator } from "../lib/brown_separator";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatUkTimeFromOccurred } from "../lib/bowelMovementShared";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
+import { HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
+import { TILE_CHIP } from "../lib/slateSage";
 import {
   formatIntakeMl,
   intakeFormFromRow,
+  intakeKindIcon,
   intakeKindLabel,
   intakeSizeLabel,
   intakePayloadFromForm,
@@ -219,21 +221,24 @@ export function IntakeLogDetailScreen({ user }: { user: SessionUser }) {
   }
 
   const amountLabel = formatIntakeMl(row.amount_ml);
-  const detailRows = [
-    { label: "Item", value: row.body?.trim() || "Not set" },
+  const kindIcon = intakeKindIcon(row.kind);
+  const detailRows: { label: string; value: string; icon: LucideIcon }[] = [
+    { label: "Item", value: row.body?.trim() || "Not set", icon: kindIcon },
   ];
   const portionLabel = intakeSizeLabel(row.size);
-  if (portionLabel) detailRows.push({ label: "Portion", value: portionLabel });
+  if (portionLabel) detailRows.push({ label: "Portion", value: portionLabel, icon: FLARE_CHROME_LUCIDE.expandOpen });
   if (row.quantity != null && Number.isFinite(Number(row.quantity))) {
-    detailRows.push({ label: "Qty", value: String(row.quantity) });
+    detailRows.push({ label: "Qty", value: String(row.quantity), icon: FLARE_CHROME_LUCIDE.dose });
   }
-  if (amountLabel) detailRows.push({ label: "Amount", value: amountLabel });
+  if (amountLabel) detailRows.push({ label: "Amount", value: amountLabel, icon: FLARE_FEATURE_LUCIDE.output });
   detailRows.push(
-    { label: "Type", value: intakeKindLabel(row.kind) || "Not set" },
-    { label: "Date", value: formatIntakeLogDate(row.occurred_at) },
-    { label: "Time", value: formatUkTimeFromOccurred(row.occurred_at) || "Not set" },
+    { label: "Type", value: intakeKindLabel(row.kind) || "Not set", icon: FLARE_TAB_LUCIDE.logs },
+    { label: "Date", value: formatIntakeLogDate(row.occurred_at), icon: FLARE_CHROME_LUCIDE.calendar },
+    { label: "Time", value: formatUkTimeFromOccurred(row.occurred_at) || "Not set", icon: FLARE_CHROME_LUCIDE.time },
   );
-  if (notes) detailRows.push({ label: "Notes", value: notes });
+  if (notes) detailRows.push({ label: "Notes", value: notes, icon: FLARE_CHROME_LUCIDE.notes });
+
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
 
   return (
     <>
@@ -246,15 +251,20 @@ export function IntakeLogDetailScreen({ user }: { user: SessionUser }) {
               return (
                 <View key={item.label}>
                   {index > 0 ? <Brown_separator /> : null}
-                  <View style={rowStyle}>
-                    <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>{item.label}</Text>
-                    <Text style={[styles.fieldValue, { color: c.text }]}>{item.value}</Text>
+                  <View style={[rowStyle, styles.rowBody]}>
+                    <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+                      <FlareLucideIcon icon={item.icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+                    </View>
+                    <View style={styles.rowText}>
+                      <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>{item.label}</Text>
+                      <Text style={[styles.fieldValue, { color: c.text }]}>{item.value}</Text>
+                    </View>
                   </View>
                 </View>
               );
             })}
           </Card>
-          <Text style={[styles.loggedLine, { color: c.textSecondary }]}>{formatLoggedLine(row.created_at)}</Text>
+          <Text style={[styles.loggedLine, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{formatLoggedLine(row.created_at)}</Text>
         </ScrollView>
       </View>
 
@@ -300,6 +310,23 @@ const styles = StyleSheet.create({
     minHeight: 72,
     justifyContent: "center",
   },
+  rowBody: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+  },
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  rowText: {
+    flex: 1,
+    minWidth: 0,
+  },
   rowFirst: {
     paddingBottom: ROW_CENTER_PAD,
   },
@@ -318,10 +345,9 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   loggedLine: {
-    marginTop: 20,
-    fontFamily: TYPOGRAPHY.fontFamily.semibold,
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    lineHeight: 18,
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    textAlign: "center",
+    marginTop: SPACING.md,
   },
   headerEditDeleteRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   headerIconBtn: { width: HEADER_ACTION_BTN_WIDTH, height: 44, alignItems: "center", justifyContent: "center" },

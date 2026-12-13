@@ -3,7 +3,7 @@ import type { Theme as NavTheme } from "@react-navigation/native";
 import { DarkTheme as NavDark, DefaultTheme as NavLight } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Appearance, StyleSheet, View } from "react-native";
 import { AuroraBackground } from "./components/AuroraBackground";
 import { SLATE_SAGE, SLATE_SAGE_ACCENT_TEXT, SLATE_SAGE_LIGHT, SLATE_SAGE_ON_CHIP, SLATE_SAGE_ON_CHIP_LIGHT, SLATE_SAGE_OVERDUE, SLATE_SAGE_OVERDUE_LIGHT, SLATE_SAGE_PROGRESS, SLATE_SAGE_PROGRESS_LIGHT } from "./lib/slateSage";
 
@@ -1551,7 +1551,9 @@ type FlareThemeContextValue = {
 const FlareThemeCtx = createContext<FlareThemeContextValue | null>(null);
 
 export function FlareThemeProvider({ children }: { children: React.ReactNode }) {
-  const [appearancePreference, setAppearancePreferenceState] = useState<AppearancePreference>("light");
+  const [appearancePreference, setAppearancePreferenceState] = useState<AppearancePreference>(
+    Appearance.getColorScheme() === "dark" ? "dark" : "light",
+  );
   const [appearanceHydrated, setAppearanceHydrated] = useState(false);
 
   useEffect(() => {

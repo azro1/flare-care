@@ -4,6 +4,7 @@ import { PrimaryButton, SecondaryButton } from "./FlareButton";
 import {
   CONFIRM_MODAL_ACTIONS_GAP,
   CONFIRM_MODAL_MESSAGE,
+  CONFIRM_MODAL_SAVED_RADIUS,
   CONFIRM_MODAL_STACK_GAP,
   CONFIRM_MODAL_TITLE,
 } from "../lib/layoutConstants";
@@ -108,6 +109,7 @@ export function ConfirmModal({
           <View
             style={[
               styles.card,
+              title === "Saved" && { borderRadius: CONFIRM_MODAL_SAVED_RADIUS },
               {
                 backgroundColor: c.card,
                 borderColor: c.cardBorder,

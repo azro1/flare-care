@@ -1,21 +1,21 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from "react-native";
-import { BriefMetricCard } from "../components/BriefMetricCard";
-import { AppointmentBriefScrollScreen } from "../components/AppointmentBriefScrollScreen";
-import { flareFieldErrorStyle } from "../components/FlareInput";
+import { BriefMetricCard } from "../../../components/BriefMetricCard";
+import { AppointmentBriefScrollScreen } from "../../../components/AppointmentBriefScrollScreen";
+import { flareFieldErrorStyle } from "../../../components/FlareInput";
 import {
   formatAppointmentBriefText,
   formatBriefPeriodChoiceLabel,
   type AppointmentBriefRouteParams,
-} from "../lib/appointmentBriefShared";
-import { formatUkDate } from "../lib/formatUkDate";
-import { withAppLockExternalUi } from "../lib/biometricLock";
-import { useAppointmentBrief } from "../lib/useAppointmentBrief";
-import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
-import { FlareLucideIcon, FLARE_CHROME_LUCIDE, FLARE_TAB_LUCIDE } from "../lib/flareLucideIcons";
-import { APPOINTMENT_DETAIL, SUMMARY_BRIEF } from "../lib/layoutConstants";
-import { useFlareColors } from "../theme";
+} from "../../../lib/appointmentBriefShared";
+import { formatUkDate } from "../../../lib/formatUkDate";
+import { withAppLockExternalUi } from "../../../lib/biometricLock";
+import { useAppointmentBrief } from "../../../lib/useAppointmentBrief";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../../../designTokens";
+import { FlareLucideIcon, FLARE_CHROME_LUCIDE, FLARE_TAB_LUCIDE } from "../../../lib/flareLucideIcons";
+import { APPOINTMENT_DETAIL, SUMMARY_BRIEF } from "../../../lib/layoutConstants";
+import { useFlareColors } from "../../../theme";
 import { AppointmentBriefEmailSheet } from "./AppointmentBriefEmailSheet";
 
 type SessionUser = { id: string };
@@ -118,7 +118,7 @@ export function AppointmentBriefResultScreen({ user }: { user: SessionUser }) {
                 accessibilityRole="button"
                 accessibilityLabel="Email"
                 onPress={() => setEmailOpen(true)}
-                style={[styles.actionButton, styles.emailButton, { backgroundColor: c.card, borderColor: c.cardBorder }]}
+                style={[styles.actionButton, { backgroundColor: c.card }]}
               >
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.mail} size={SUMMARY_BRIEF.buttonIcon} color={c.text} />
                 <Text style={[styles.actionLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>Email</Text>
@@ -156,9 +156,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: SPACING.sm,
-  },
-  emailButton: {
-    borderWidth: 1,
   },
   actionLabel: {
     fontSize: TYPOGRAPHY.fontSize.cardTitle,

@@ -1,12 +1,12 @@
 import React from "react";
 import { View, StyleSheet } from "react-native";
-import { ScrollView } from "../lib/scrollViews";
+import { ScrollView } from "../../../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
+import { ScreenHeader } from "../../../components/MidnightLagoonScreenHeader";
 import { AppointmentsListPane } from "./AppointmentsListPane";
-import { useAppointmentsList } from "../lib/useAppointmentsList";
-import { SPACING } from "../designTokens";
-import { useFlareColors } from "../theme";
+import { useAppointmentsList } from "../../../lib/useAppointmentsList";
+import { SPACING } from "../../../designTokens";
+import { useFlareColors } from "../../../theme";
 
 type SessionUser = { id: string };
 

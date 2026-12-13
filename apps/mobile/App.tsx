@@ -1,5 +1,6 @@
 import "react-native-gesture-handler";
 import { Image as ExpoImage } from "expo-image";
+import { Brain, Cigarette, Gauge, PillBottle, RefreshCw, Tablets, Wine } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import * as WebBrowser from "expo-web-browser";
 import Constants from "expo-constants";
@@ -50,7 +51,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { SLATE_SAGE, SLATE_SAGE_LIGHT } from "./lib/slateSage";
+import { SLATE_SAGE, SLATE_SAGE_LIGHT, TILE_CHIP } from "./lib/slateSage";
 import { todayMaterial3 } from "./lib/todayMaterial3";
 import { ScrollView } from "./lib/scrollViews";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -178,8 +179,10 @@ import {
   WIZARD_LANDING_BELOW_SAFE_TOP,
   WIZARD_LANDING_BLOCK_PADDING_BOTTOM,
   wizardLandingMinHeight,
-  LAUNCH_SPLASH_IMAGE,
+  TRACK_TILES,
+  APPOINTMENT_DETAIL,
 } from "./lib/layoutConstants";
+import { LAUNCH_SPLASH } from "./lib/launchSplash";
 import {
   formatOtpCountdown,
   OTP_MAX_RESENDS,
@@ -200,13 +203,7 @@ import {
   logHistoryCardStyles,
   logHistoryListStyles,
 } from "./components/LogHistoryList";
-import {
-  DetailAddedLine,
-  DetailFieldRows,
-  DetailMedicationEntries,
-  DetailNotesBody,
-  DetailSectionCard,
-} from "./components/MidnightLagoonDetailSection";
+import { DetailNotesBody } from "./components/MidnightLagoonDetailSection";
 import { formatAddedAtHeader } from "./lib/logDisplay";
 import { useWizardLogHistory } from "./lib/wizardLogHistory";
 import { openAppNotificationSettings } from "./lib/openAppNotificationSettings";
@@ -277,15 +274,15 @@ import { WellbeingWizardScreen } from "./screens/WellbeingWizardScreen";
 import { LatestNewsScreen } from "./screens/LatestNewsScreen";
 import { InfoHintButton } from "./components/InfoHintButton";
 import { clearAllHubTipsDismissed } from "./lib/hubTipDismiss";
-import { AppointmentBriefChangesScreen } from "./screens/AppointmentBriefChangesScreen";
-import { AppointmentBriefCustomRangeScreen } from "./screens/AppointmentBriefCustomRangeScreen";
-import { AppointmentBriefHealthScreen } from "./screens/AppointmentBriefHealthScreen";
-import { AppointmentBriefNextScreen } from "./screens/AppointmentBriefNextScreen";
-import { AppointmentBriefResultScreen } from "./screens/AppointmentBriefResultScreen";
-import { AppointmentBriefScreen } from "./screens/AppointmentBriefScreen";
-import { AppointmentDetailScreen } from "./screens/AppointmentDetailScreen";
-import { AppointmentsPastScreen } from "./screens/AppointmentsPastScreen";
-import { AppointmentsScreen } from "./screens/AppointmentsScreen";
+import { AppointmentBriefChangesScreen } from "./screens/appointments/summary/AppointmentBriefChangesScreen";
+import { AppointmentBriefCustomRangeScreen } from "./screens/appointments/summary/AppointmentBriefCustomRangeScreen";
+import { AppointmentBriefHealthScreen } from "./screens/appointments/summary/AppointmentBriefHealthScreen";
+import { AppointmentBriefNextScreen } from "./screens/appointments/summary/AppointmentBriefNextScreen";
+import { AppointmentBriefResultScreen } from "./screens/appointments/summary/AppointmentBriefResultScreen";
+import { AppointmentBriefScreen } from "./screens/appointments/summary/AppointmentBriefScreen";
+import { AppointmentDetailScreen } from "./screens/appointments/detail/AppointmentDetailScreen";
+import { AppointmentsPastScreen } from "./screens/appointments/list/AppointmentsPastScreen";
+import { AppointmentsScreen } from "./screens/appointments/AppointmentsScreen";
 import { MedicalSuppliesScreen } from "./screens/MedicalSuppliesScreen";
 import { MedicalSupplyOrderScreen } from "./screens/MedicalSupplyOrderScreen";
 import { MedicalSupplyRequestScreen } from "./screens/MedicalSupplyRequestScreen";
@@ -508,13 +505,21 @@ function SplashScreen() {
   );
 }
 
-/** Same picture and putty page as the native launch splash, so the hand-off looks like one screen. */
+/** Light and dark launch pictures. The only in-app splash. */
 function LaunchSplash() {
+  const { appearancePreference, appearanceHydrated } = useFlareTheme();
+  // The phone's night setting is only a guess. Showing the sand picture before the
+  // saved light or dark setting is read flashes the wrong splash on reload.
+  if (!appearanceHydrated) {
+    return <View style={[styles.splashScreen, { backgroundColor: LAUNCH_SPLASH.light.background }]} />;
+  }
+  const splash = appearancePreference === "dark" ? LAUNCH_SPLASH.dark : LAUNCH_SPLASH.light;
   return (
-    <View style={[styles.splashScreen, { backgroundColor: LAUNCH_SPLASH_IMAGE.background }]}>
+    <View style={[styles.splashScreen, { backgroundColor: splash.background }]}>
       <Image
-        source={require("./assets/putty logo/flarecare-launch.png")}
-        style={{ width: LAUNCH_SPLASH_IMAGE.width, height: LAUNCH_SPLASH_IMAGE.height }}
+        source={splash.source}
+        fadeDuration={0}
+        style={{ width: LAUNCH_SPLASH.width, height: LAUNCH_SPLASH.height }}
         resizeMode="contain"
         accessibilityLabel="FlareCare"
       />
@@ -1978,6 +1983,106 @@ function formatSymptomScoreDisplay(raw: unknown): string {
   return s;
 }
 
+function symptomDetailIcon(label: string): LucideIcon {
+  switch (label) {
+    case "Severity":
+      return Gauge;
+    case "Stress Level":
+      return Brain;
+    case "Frequency":
+      return FLARE_FEATURE_LUCIDE.bowel;
+    case "Frequency Changed":
+      return RefreshCw;
+    case "Change Description":
+      return FLARE_CHROME_LUCIDE.notes;
+    case "End Date":
+      return FLARE_CHROME_LUCIDE.calendar;
+    case "Smoked":
+    case "Smoker":
+    case "Smoking Habits":
+      return Cigarette;
+    case "Alcohol":
+    case "Alcohol Units Consumed":
+    case "Alcohol Habits (on average)":
+      return Wine;
+    default:
+      return FLARE_FEATURE_LUCIDE.intake;
+  }
+}
+
+function SymptomDetailFact({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  return (
+    <View style={symptomDetailStyles.fact}>
+      <View style={[symptomDetailStyles.disc, { backgroundColor: chip.circle }]}>
+        <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+      </View>
+      <View style={symptomDetailStyles.factText}>
+        <Text style={[symptomDetailStyles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
+        <Text style={[textRoles.row, { color: c.text }]}>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
+function SymptomDetailGroup({
+  title,
+  fields,
+  first,
+}: {
+  title: string;
+  fields: { label: string; value: string }[];
+  first?: boolean;
+}) {
+  const visible = fields.filter((field) => field.value !== "");
+  if (!visible.length) return null;
+  return (
+    <View>
+      <SectionLabel style={first ? symptomDetailStyles.groupLabelFirst : symptomDetailStyles.groupLabel}>{title}</SectionLabel>
+      {visible.map((field) => (
+        <SymptomDetailFact key={field.label} icon={symptomDetailIcon(field.label)} label={field.label} value={field.value} />
+      ))}
+    </View>
+  );
+}
+
+function LogDetailIconGroup({
+  title,
+  fields,
+  first,
+}: {
+  title: string;
+  fields: { label: string; value: string; icon: LucideIcon }[];
+  first?: boolean;
+}) {
+  const visible = fields.filter((field) => field.value !== "");
+  if (!visible.length) return null;
+  return (
+    <View>
+      <SectionLabel style={first ? symptomDetailStyles.groupLabelFirst : symptomDetailStyles.groupLabel}>{title}</SectionLabel>
+      {visible.map((field, index) => (
+        <SymptomDetailFact key={`${field.label}-${index}`} icon={field.icon} label={field.label} value={field.value} />
+      ))}
+    </View>
+  );
+}
+
+function medicationDetailFields(
+  items: MedicationLogDetailItem[],
+  icon: LucideIcon,
+  withDose: boolean,
+): { label: string; value: string; icon: LucideIcon }[] {
+  return items.flatMap((item) => [
+    { label: "Medication", value: item.medication, icon },
+    ...(withDose
+      ? [{ label: "Dose", value: item.dosage && item.dosage !== "N/A" ? item.dosage : "Not set", icon: FLARE_CHROME_LUCIDE.dose }]
+      : []),
+    { label: "Date", value: item.date ? formatUkDate(item.date) : "Not set", icon: FLARE_CHROME_LUCIDE.calendar },
+    { label: "Time", value: item.timeOfDay || "Not set", icon: FLARE_CHROME_LUCIDE.time },
+  ]);
+}
+
 function SymptomDetailScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
@@ -2193,37 +2298,78 @@ function SymptomDetailScreen({ user }: { user: SessionUser }) {
     value: entry.items.map((item) => `${item.food}${item.quantity ? ` (${item.quantity})` : ""}`).join("\n"),
   }));
 
+  const endDateValue = durationFields.find((field) => field.label === "End Date")?.value ?? "";
+  const statusWord = isOngoing ? "Ongoing" : "Ended";
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const detailGroups = [
+    { title: "Severity & stress", fields: severityFields },
+    { title: "Bathroom frequency", fields: bathroomFields },
+    { title: "Lifestyle", fields: lifestyleFields },
+    { title: "Meals", fields: mealFields },
+  ];
+  const addedLine = formatAddedAtHeader(createdIso);
+
   return (
     <>
       <ScrollView
         style={{ flex: 1, backgroundColor: c.screen }}
-        contentContainerStyle={{ paddingHorizontal: SPACING.screen, paddingTop: SPACING.lg, paddingBottom: bottomScrollInset + 24 }}
+        contentContainerStyle={{ paddingHorizontal: SPACING.screen, paddingTop: SPACING.screen, paddingBottom: bottomScrollInset + 24 }}
       >
-        <DetailAddedLine text={formatAddedAtHeader(createdIso)} />
+        <Card
+          noPadding
+          style={[
+            symptomDetailStyles.titleCard,
+            !c.isDark && {
+              overflow: "visible",
+              shadowColor: c.cardShadow.shadowColor,
+              shadowOpacity: c.cardShadow.shadowOpacity,
+              shadowRadius: c.cardShadow.shadowRadius,
+              shadowOffset: c.cardShadow.shadowOffset,
+              elevation: 0,
+            },
+          ]}
+        >
+          <View style={symptomDetailStyles.titleRow}>
+            <Text style={[symptomDetailStyles.title, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]} numberOfLines={1}>
+              {timelineStart}
+            </Text>
+            <View style={[symptomDetailStyles.pill, { backgroundColor: chip.circle }]}>
+              <Text style={[symptomDetailStyles.pillText, { color: chip.icon, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+                {statusWord}
+              </Text>
+            </View>
+          </View>
+        </Card>
 
-        <DetailSectionCard title="Basic Information">
-          <DetailFieldRows fields={durationFields} />
-        </DetailSectionCard>
-        <DetailSectionCard title="Severity & stress">
-          <DetailFieldRows fields={severityFields} />
-        </DetailSectionCard>
-        <DetailSectionCard title="Bathroom frequency">
-          <DetailFieldRows fields={bathroomFields} />
-        </DetailSectionCard>
-        {lifestyleFields.length > 0 ? (
-          <DetailSectionCard title="Lifestyle">
-            <DetailFieldRows fields={lifestyleFields} />
-          </DetailSectionCard>
-        ) : null}
-        {mealFields.length > 0 ? (
-          <DetailSectionCard title="Meals">
-            <DetailFieldRows fields={mealFields} />
-          </DetailSectionCard>
-        ) : null}
-        {notesText ? (
-          <DetailSectionCard title="Notes">
-            <DetailNotesBody notes={notesText} />
-          </DetailSectionCard>
+        <Card noPadding style={symptomDetailStyles.detailsCard}>
+          {endDateValue ? (
+            <SymptomDetailFact icon={symptomDetailIcon("End Date")} label="End Date" value={endDateValue} />
+          ) : null}
+          {detailGroups
+            .filter((group) => group.fields.some((field) => field.value !== ""))
+            .map((group, index) => (
+              <SymptomDetailGroup key={group.title} title={group.title} fields={group.fields} first={index === 0 && !endDateValue} />
+            ))}
+          {notesText ? (
+            <View>
+              <SectionLabel
+                style={
+                  endDateValue || detailGroups.some((group) => group.fields.some((field) => field.value !== ""))
+                    ? symptomDetailStyles.groupLabel
+                    : symptomDetailStyles.groupLabelFirst
+                }
+              >
+                Notes
+              </SectionLabel>
+              <View style={symptomDetailStyles.notes}>
+                <DetailNotesBody notes={notesText} />
+              </View>
+            </View>
+          ) : null}
+        </Card>
+
+        {addedLine ? (
+          <Text style={[symptomDetailStyles.added, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{addedLine}</Text>
         ) : null}
       </ScrollView>
       <ConfirmModal
@@ -2238,6 +2384,80 @@ function SymptomDetailScreen({ user }: { user: SessionUser }) {
     </>
   );
 }
+
+const symptomDetailStyles = StyleSheet.create({
+  titleCard: {
+    paddingTop: SPACING.xl,
+    paddingBottom: APPOINTMENT_DETAIL.heroPadding,
+    paddingHorizontal: APPOINTMENT_DETAIL.heroPadding,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  title: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
+  },
+  pill: {
+    flexShrink: 0,
+    borderRadius: RADIUS.pill,
+    paddingVertical: APPOINTMENT_DETAIL.pillPadY,
+    paddingHorizontal: APPOINTMENT_DETAIL.pillPadX,
+  },
+  pillText: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    letterSpacing: TYPOGRAPHY.fontSize.xs * 0.04,
+    textTransform: "uppercase",
+  },
+  detailsCard: {
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.xxs,
+    marginBottom: 0,
+  },
+  groupLabelFirst: {
+    marginTop: SPACING.md,
+    marginBottom: 0,
+    marginHorizontal: SPACING.card,
+  },
+  groupLabel: {
+    marginTop: SPACING.lg,
+    marginBottom: 0,
+    marginHorizontal: SPACING.card,
+  },
+  fact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.card,
+  },
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  factText: {
+    flex: 1,
+    gap: APPOINTMENT_DETAIL.labelValueGap,
+  },
+  factLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+  },
+  notes: {
+    paddingHorizontal: SPACING.card,
+    paddingBottom: SPACING.md,
+  },
+  added: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    textAlign: "center",
+    marginTop: SPACING.md,
+  },
+});
 
 function MedicationTrackingHistoryScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
@@ -2394,19 +2614,6 @@ function MedicationLogDetailScreen({ user }: { user: SessionUser }) {
   const nsaidItems = parseMedicationLogList(row?.nsaid_list, true);
   const antibioticItems = parseMedicationLogList(row?.antibiotic_list, true);
 
-  const renderListSection = (
-    title: string,
-    items: MedicationLogDetailItem[],
-    showDosage: boolean,
-  ) => {
-    if (!items.length) return null;
-    return (
-      <DetailSectionCard title={title}>
-        <DetailMedicationEntries items={items} showDosage={showDosage} />
-      </DetailSectionCard>
-    );
-  };
-
   if (loading) {
     return (
       <View style={[styles.centered, { flex: 1, backgroundColor: c.screen, paddingBottom: bottomScrollInset }]}>
@@ -2427,26 +2634,52 @@ function MedicationLogDetailScreen({ user }: { user: SessionUser }) {
     );
   }
 
+  const logDate = formatUkDate(createdIso);
+  const medGroups = [
+    { title: "Missed medications", fields: medicationDetailFields(missedItems, FLARE_FEATURE_LUCIDE.meds, false) },
+    { title: "NSAIDs", fields: medicationDetailFields(nsaidItems, Tablets, true) },
+    { title: "Antibiotics", fields: medicationDetailFields(antibioticItems, PillBottle, true) },
+  ].filter((group) => group.fields.length > 0);
+  const addedLine = formatAddedAtHeader(createdIso);
+
   return (
     <>
       <ScrollView
         style={{ flex: 1, backgroundColor: c.screen }}
-        contentContainerStyle={{ paddingHorizontal: SPACING.screen, paddingTop: SPACING.lg, paddingBottom: bottomScrollInset + 24 }}
+        contentContainerStyle={{ paddingHorizontal: SPACING.screen, paddingTop: SPACING.screen, paddingBottom: bottomScrollInset + 24 }}
       >
-        <DetailAddedLine text={formatAddedAtHeader(createdIso)} />
+        <Card
+          noPadding
+          style={[
+            symptomDetailStyles.titleCard,
+            !c.isDark && {
+              overflow: "visible",
+              shadowColor: c.cardShadow.shadowColor,
+              shadowOpacity: c.cardShadow.shadowOpacity,
+              shadowRadius: c.cardShadow.shadowRadius,
+              shadowOffset: c.cardShadow.shadowOffset,
+              elevation: 0,
+            },
+          ]}
+        >
+          <View style={symptomDetailStyles.titleRow}>
+            <Text style={[symptomDetailStyles.title, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]} numberOfLines={1}>
+              {logDate || "Medication"}
+            </Text>
+          </View>
+        </Card>
 
-        <DetailSectionCard title="Summary">
-          <DetailFieldRows
-            fields={[
-              { label: "Missed medications", value: String(missedItems.length) },
-              { label: "NSAIDs", value: String(nsaidItems.length) },
-              { label: "Antibiotics", value: String(antibioticItems.length) },
-            ]}
-          />
-        </DetailSectionCard>
-        {renderListSection("Missed Medications", missedItems, false)}
-        {renderListSection("NSAIDs Taken", nsaidItems, true)}
-        {renderListSection("Antibiotics Taken", antibioticItems, true)}
+        {medGroups.length ? (
+          <Card noPadding style={symptomDetailStyles.detailsCard}>
+            {medGroups.map((group, index) => (
+              <LogDetailIconGroup key={group.title} title={group.title} fields={group.fields} first={index === 0} />
+            ))}
+          </Card>
+        ) : null}
+
+        {addedLine ? (
+          <Text style={[symptomDetailStyles.added, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{addedLine}</Text>
+        ) : null}
       </ScrollView>
       <ConfirmModal
         visible={deleteConfirmOpen}
@@ -2482,6 +2715,7 @@ function HydrationScreen({ user }: { user: SessionUser }) {
   const [targetOpen, setTargetOpen] = useState(false);
   const [savingTarget, setSavingTarget] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [editTargetFocused, setEditTargetFocused] = useState(false);
   const glassesRef = useRef(glasses);
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const atGoal = glasses >= target;
@@ -2649,6 +2883,61 @@ function HydrationScreen({ user }: { user: SessionUser }) {
       }
     >
       <LogHistoryCard style={styles.hydrationCard}>
+        <View style={styles.hydrationCardBody}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            styles.hydrationMark,
+            { backgroundColor: (c.isDark ? TILE_CHIP.dark : TILE_CHIP.light).circle },
+          ]}
+        >
+          <FlareLucideIcon
+            icon={FLARE_FEATURE_LUCIDE.hydration}
+            size={TRACK_TILES.iconSize}
+            color={(c.isDark ? TILE_CHIP.dark : TILE_CHIP.light).icon}
+          />
+        </View>
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.hydrationEditTargetSlot,
+            editTargetFocused && {
+              top: SPACING.md - HYDRATION_EDIT_TARGET_FOCUS * 2,
+              right: SPACING.md - HYDRATION_EDIT_TARGET_FOCUS * 2,
+              padding: HYDRATION_EDIT_TARGET_FOCUS,
+              borderWidth: HYDRATION_EDIT_TARGET_FOCUS,
+              borderColor: c.primary,
+              borderRadius: RADIUS.pill,
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Edit daily fluid target"
+            onPress={() => setTargetOpen(true)}
+            onFocus={() => setEditTargetFocused(true)}
+            onBlur={() => setEditTargetFocused(false)}
+            hitSlop={{ top: SPACING.sm, bottom: SPACING.sm }}
+            style={[
+              styles.hydrationEditTarget,
+              { backgroundColor: c.isDark ? todayMaterial3(true).surface : todayMaterial3(false).onPrimary },
+            ]}
+          >
+            {({ pressed }) => (
+              <>
+                {pressed ? (
+                  <View
+                    pointerEvents="none"
+                    style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(111, 90, 74, 0.08)" }]}
+                  />
+                ) : null}
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.pencil} size={16} color={c.primary} />
+                <Text style={[styles.hydrationEditTargetText, { color: c.primary }]}>Edit target</Text>
+              </>
+            )}
+          </Pressable>
+        </View>
         <View style={styles.hydrationTrackerBody}>
           <HydrationProgressRing
             glasses={glasses}
@@ -2656,18 +2945,6 @@ function HydrationScreen({ user }: { user: SessionUser }) {
             atGoal={atGoal}
             settled={glassesReady && targetReady}
           />
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Daily target, ${target} cups`}
-            onPress={() => setTargetOpen(true)}
-            style={({ pressed }) => [styles.hydrationTargetRow, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={[styles.hydrationTargetText, { color: c.textSecondary, fontFamily: FLARE_FONT_FAMILY.regular }]}>
-              {`Target · ${target} cups`}
-            </Text>
-            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={FLARE_FONT_SIZE.navTitle} color={c.primary} />
-          </Pressable>
 
           <HydrationStepper
             value={glasses}
@@ -2677,6 +2954,7 @@ function HydrationScreen({ user }: { user: SessionUser }) {
             atGoal={atGoal}
             onReset={() => setResetConfirmOpen(true)}
           />
+        </View>
         </View>
       </LogHistoryCard>
     </InstructionScreenShell>
@@ -3080,6 +3358,7 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
   const reminderStatusIcon = permissionGranted
     ? FLARE_CHROME_LUCIDE.notifications
     : FLARE_CHROME_LUCIDE.notificationsOff;
+  const reminderChip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.screen }}>
@@ -3089,11 +3368,11 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
       >
         <Card>
           <View style={styles.remindersStatusRow}>
-            <View style={[styles.accountAvatarWell, { backgroundColor: c.isDark ? c.iconDisc : c.tray }]}>
+            <View style={[styles.accountAvatarWell, { backgroundColor: reminderChip.circle }]}>
               <FlareLucideIcon
                 icon={reminderStatusIcon}
                 size={26}
-                color={c.primary}
+                color={reminderChip.icon}
               />
             </View>
             <View style={styles.accountIdentityTextCol}>
@@ -3114,13 +3393,13 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
             </View>
           ) : !permissionGranted ? (
             <View style={styles.remindersSetupBlock}>
-              <Text style={[styles.muted, { color: c.textMuted, lineHeight: 20, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+              <Text style={[styles.remindersBody, { color: c.textMuted, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
                 {REMINDERS_SETUP_INTRO_OFF}
               </Text>
               <PrimaryButton title="Open phone settings" onPress={() => void openAppNotificationSettings()} />
             </View>
           ) : (
-            <Text style={[styles.muted, { color: c.textMuted, marginTop: 16, lineHeight: 20, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            <Text style={[styles.remindersBody, { color: c.textMuted, marginTop: SPACING.lg, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               {scheduled > 0 ? REMINDERS_READY_BODY : REMINDERS_READY_NONE}
             </Text>
           )}
@@ -3944,7 +4223,12 @@ function AccountSecurityScreen({
                 style={styles.unlockSwitch}
               >
                 <View
-                  style={[styles.unlockSwitchTrack, { backgroundColor: c.appearanceChipInactiveBg }]}
+                  style={[
+                    styles.unlockSwitchTrack,
+                    {
+                      backgroundColor: c.isDark ? c.surfaceSubtle : SLATE_SAGE_LIGHT.stillTrack,
+                    },
+                  ]}
                 />
                 <View
                   style={[
@@ -4892,9 +5176,6 @@ function AppTabs({
       Trends: "",
       Reports: "Reports",
     };
-    const isSummaryRestyle =
-      route.name === "AppointmentBriefResult" || route.name === "AppointmentBriefHealth";
-    const isNextAppointment = route.name === "AppointmentBriefNext";
     const isSymptomLogWizard = route.name === "SymptomLogWizard";
     const isMedicationTrackingWizard = route.name === "MedicationTrackingWizard";
     const isWellbeingWizard = route.name === "WellbeingWizard";
@@ -5006,7 +5287,7 @@ function AppTabs({
                       />
                       <Text
                         style={{
-                          fontFamily: FLARE_FONT_FAMILY.bold,
+                          fontFamily: FLARE_FONT_FAMILY.greeting,
                           fontSize: FLARE_FONT_SIZE.navTitle,
                           color: colors.text,
                         }}
@@ -5031,12 +5312,7 @@ function AppTabs({
       headerStyle: { backgroundColor: route.name === "MyCard" ? todayMaterial3(colors.isDark).surface : colors.screenSolid },
       headerTitleStyle: {
         fontFamily: FLARE_FONT_FAMILY.greeting,
-        fontSize:
-          isSummaryRestyle ||
-            isNextAppointment ||
-            route.name === "AppointmentDetail"
-            ? FLARE_FONT_SIZE.sectionTitle
-            : FLARE_FONT_SIZE.navTitle,
+        fontSize: FLARE_FONT_SIZE.navTitle,
         color: colors.text,
       },
       headerTintColor: colors.textMuted,
@@ -5541,7 +5817,7 @@ function AppRoot() {
       return <SplashScreen />;
     }
     if (!fontsLoaded || loading || !appearanceHydrated) {
-      return null;
+      return <LaunchSplash />;
     }
     if (postSignInSplash || authBusy) {
       return <LaunchSplash />;
@@ -5550,7 +5826,7 @@ function AppRoot() {
       return <ProfileSetupScreen user={user!} onComplete={(next) => setUser(next)} />;
     }
     if (user && (bioEnabled === null || newUserIntroPending === null)) {
-      return null;
+      return <LaunchSplash />;
     }
     if (user && newUserIntroPending) {
       return <NewUserIntroScreen onFinished={finishNewUserIntro} />;
@@ -5661,6 +5937,10 @@ function ThemedStatusBar({ authScreenActive: _authScreenActive }: { authScreenAc
   // Transparent so the system fingerprint dim is one piece, including the status bar.
   return <StatusBar style={colors.isDark ? "light" : "dark"} translucent backgroundColor="transparent" />;
 }
+
+const HYDRATION_CORNER_CONTROL = 38;
+const HYDRATION_EDIT_TARGET_HEIGHT = 32;
+const HYDRATION_EDIT_TARGET_FOCUS = 2;
 
 const styles = StyleSheet.create({
   appEntryShell: { flex: 1 },
@@ -5978,7 +6258,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 28,
   },
-  splashLogo: { width: 132, height: 132 },
   centered: { flex: 1, justifyContent: "center", alignItems: "center", gap: 10 },
   card: { borderRadius: 14, padding: 14, marginBottom: 12 },
   /** Dashboard greeting — equal pad; weather metrics cleaned so inset isn’t faked. */
@@ -6140,10 +6419,13 @@ const styles = StyleSheet.create({
   },
   remindersStatusRow: { flexDirection: "row", alignItems: "flex-start" },
   remindersStatusSubtitle: {
-    fontSize: 14,
-    fontFamily: TYPOGRAPHY.fontFamily.regular,
-    lineHeight: 20,
-    marginTop: 4,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: FLARE_LINE_HEIGHT.body,
+    marginTop: SPACING.xs,
+  },
+  remindersBody: {
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: FLARE_LINE_HEIGHT.body,
   },
   remindersHelpBlock: { gap: 12 },
   remindersHelpPathItem: { gap: 8 },
@@ -6579,16 +6861,46 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: FLARE_LINE_HEIGHT.caption,
   },
-  hydrationCard: { paddingTop: 28, paddingBottom: 24, paddingHorizontal: 16 },
-  hydrationTrackerBody: { alignSelf: "stretch", alignItems: "center", gap: 18 },
-  hydrationTargetRow: {
+  hydrationCard: { padding: 0 },
+  hydrationCardBody: { position: "relative", alignSelf: "stretch" },
+  hydrationTrackerBody: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: 18,
+    paddingTop: SPACING.md + HYDRATION_CORNER_CONTROL + SPACING.md,
+    paddingBottom: 24,
+    paddingHorizontal: 16,
+  },
+  hydrationMark: {
+    position: "absolute",
+    top: SPACING.md,
+    left: SPACING.md,
+    zIndex: 2,
+    width: HYDRATION_CORNER_CONTROL,
+    height: HYDRATION_CORNER_CONTROL,
+    borderRadius: HYDRATION_CORNER_CONTROL / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  hydrationEditTargetSlot: {
+    position: "absolute",
+    top: SPACING.md,
+    right: SPACING.md,
+    zIndex: 2,
+  },
+  hydrationEditTarget: {
+    height: HYDRATION_EDIT_TARGET_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    gap: 5,
+    borderRadius: RADIUS.pill,
+    overflow: "hidden",
   },
-  hydrationTargetText: {
-    fontSize: FLARE_FONT_SIZE.body,
-    lineHeight: FLARE_LINE_HEIGHT.body,
+  hydrationEditTargetText: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TYPOGRAPHY.fontSize.md,
+    lineHeight: 18,
   },
   hydrationHelpLinkPress: {
     flexDirection: "row",

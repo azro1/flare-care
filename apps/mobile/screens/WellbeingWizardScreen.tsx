@@ -1,6 +1,6 @@
 import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
+import { FlareLucideIcon, FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_TAB_LUCIDE, FLARE_WEATHER_LUCIDE, type LucideIcon } from "../lib/flareLucideIcons";
 import { Brown_separator } from "../lib/brown_separator";
 import {
   ActivityIndicator,
@@ -26,6 +26,8 @@ import type { WizardReviewField } from "../components/symptomReviewLayout";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
+import { TILE_CHIP } from "../lib/slateSage";
 import {
   getTodayWellbeingEntry,
   invalidateWellbeingListCache,
@@ -60,48 +62,76 @@ import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
 
-function ReviewSectionCard({
+function reviewWellbeingIcon(label: string): LucideIcon {
+  switch (label) {
+    case "Mood":
+      return FLARE_TAB_LUCIDE.care;
+    case "Energy":
+      return FLARE_TAB_LUCIDE.track;
+    case "Sleep quality":
+      return FLARE_CHROME_LUCIDE.moon;
+    case "Anxiety":
+      return FLARE_FEATURE_LUCIDE.wellbeing;
+    case "Pain / discomfort":
+      return FLARE_FEATURE_LUCIDE.symptoms;
+    case "IBD impact":
+      return FLARE_CHROME_LUCIDE.stethoscope;
+    case "Brain fog":
+      return FLARE_WEATHER_LUCIDE.cloudy;
+    case "Exercised":
+      return FLARE_FEATURE_LUCIDE.goingOut;
+    case "Social interaction":
+      return FLARE_CHROME_LUCIDE.brandMark;
+    case "Time outdoors":
+      return FLARE_CHROME_LUCIDE.sun;
+    default:
+      return FLARE_CHROME_LUCIDE.notes;
+  }
+}
+
+function ReviewIconSection({
   title,
+  fields,
   onEdit,
-  children,
+  first,
 }: {
   title: string;
+  fields: WizardReviewField[];
   onEdit: () => void;
-  children: React.ReactNode;
+  first?: boolean;
 }) {
   const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const visible = fields.filter((field) => field.value !== "");
+  if (!visible.length) return null;
   return (
-    <Card>
-      <View style={styles.reviewCardHeader}>
-        <View style={styles.reviewInCardLabelWrap}>
-          <SectionLabel style={styles.reviewInCardLabel}>{title}</SectionLabel>
-        </View>
+    <View style={first ? undefined : styles.reviewSectionFollow}>
+      <View style={styles.reviewSectionHead}>
+        <SectionLabel style={styles.reviewInCardLabel}>{title}</SectionLabel>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Edit ${title}`}
           onPress={onEdit}
-          hitSlop={10}
-          style={[styles.reviewEditBtn, { backgroundColor: c.surfaceSubtle }]}
+          hitSlop={13}
+          style={styles.reviewPencil}
         >
-          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.primary} />
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={HEADER_CHROME_ICON_SIZE} color={c.textSecondary} />
         </Pressable>
       </View>
-      {children}
-    </Card>
-  );
-}
-
-function ReviewFieldRows({ fields }: { fields: { label: string; value: string }[] }) {
-  const c = useFlareColors();
-  return (
-    <>
-      {fields.map((field, i) => (
-        <View key={`${field.label}-${i}`} style={[styles.reviewFieldRow, i > 0 && styles.reviewFieldRowGap]}>
-          <Text style={[styles.reviewFieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{field.label}</Text>
-          <Text style={[styles.reviewFieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>{field.value}</Text>
+      {visible.map((field, index) => (
+        <View key={`${field.label}-${index}`} style={[styles.reviewIconRow, index > 0 && styles.reviewIconRowFollow]}>
+          <View collapsable={false} style={[styles.reviewIconDisc, { backgroundColor: chip.circle }]}>
+            <FlareLucideIcon icon={reviewWellbeingIcon(field.label)} size={TRACK_TILES.iconSize} color={chip.icon} />
+          </View>
+          <View style={styles.reviewIconText}>
+            {field.label ? (
+              <Text style={[styles.reviewIconLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{field.label}</Text>
+            ) : null}
+            <Text style={[styles.reviewIconValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{field.value}</Text>
+          </View>
         </View>
       ))}
-    </>
+    </View>
   );
 }
 
@@ -532,22 +562,18 @@ export function WellbeingWizardScreen({ user }: { user: SessionUser }) {
           {currentStep === WELLBEING_WIZARD_REVIEW_STEP ? (
             <View style={styles.reviewContent}>
               <Text style={[styles.reviewPageTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>Review your log</Text>
-              <Text style={[styles.reviewPageSubtitle, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Check everything looks right before saving.</Text>
+              <Text style={[styles.reviewPageSubtitle, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Take a moment to review your entries and make any changes before saving.</Text>
               <View style={styles.reviewSections}>
-              <ReviewSectionCard title="Feelings" onEdit={() => openReviewEdit("feelings")}>
-                <ReviewFieldRows fields={reviewFeelingsFields} />
-              </ReviewSectionCard>
-              <ReviewSectionCard title="IBD" onEdit={() => openReviewEdit("ibd")}>
-                <ReviewFieldRows fields={reviewIbdFields} />
-              </ReviewSectionCard>
-              <ReviewSectionCard title="Activities" onEdit={() => openReviewEdit("activities")}>
-                <ReviewFieldRows fields={reviewActivitiesFields} />
-              </ReviewSectionCard>
-              <ReviewSectionCard title="Notes" onEdit={() => openReviewEdit("notes")}>
-                <Text style={[styles.reviewNotesText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {form.notes.trim() ? `\u201C${form.notes.trim()}\u201D` : "None"}
-                </Text>
-              </ReviewSectionCard>
+              <Card noPadding style={styles.reviewOneCard}>
+                <ReviewIconSection first title="Feelings" fields={reviewFeelingsFields} onEdit={() => openReviewEdit("feelings")} />
+                <ReviewIconSection title="IBD" fields={reviewIbdFields} onEdit={() => openReviewEdit("ibd")} />
+                <ReviewIconSection title="Activities" fields={reviewActivitiesFields} onEdit={() => openReviewEdit("activities")} />
+                <ReviewIconSection
+                  title="Notes"
+                  onEdit={() => openReviewEdit("notes")}
+                  fields={[{ label: "", value: form.notes.trim() ? `\u201C${form.notes.trim()}\u201D` : "None" }]}
+                />
+              </Card>
               </View>
             </View>
           ) : null}
@@ -593,7 +619,7 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xl,
   },
   scrollPadWizardSteps: { paddingHorizontal: SPACING.screen, paddingTop: SPACING.lg, paddingBottom: 80 },
-  scrollPadReview: { paddingTop: 0, paddingBottom: SPACING.lg * 2 },
+  scrollPadReview: { paddingTop: 0, paddingBottom: 0 },
   landing: {
     flex: 1,
     justifyContent: "center",
@@ -652,58 +678,66 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   reviewPageSubtitle: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
     lineHeight: 20,
     marginBottom: SPACING.sm,
   },
   reviewSections: {
-    marginTop: SPACING.md,
+    marginTop: SPACING.md + 3,
   },
-  reviewCardHeader: {
+  reviewOneCard: {
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.lg,
+    marginBottom: 0,
+  },
+  reviewSectionFollow: {
+    marginTop: SPACING.section + SPACING.xl,
+  },
+  reviewSectionHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: SPACING.sm,
+    paddingHorizontal: SPACING.screen,
     marginBottom: SPACING.md,
   },
-  reviewInCardLabelWrap: {
+  reviewPencil: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reviewIconRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.screen,
+  },
+  reviewIconRowFollow: {
+    marginTop: SPACING.section,
+  },
+  reviewIconDisc: {
+    width: TRACK_TILES.disc,
+    minWidth: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    flexShrink: 0,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reviewIconText: {
     flex: 1,
-    minWidth: 0,
+    gap: 1,
+  },
+  reviewIconLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+  },
+  reviewIconValue: {
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: 21,
   },
   reviewInCardLabel: {
     marginTop: 0,
     marginBottom: 0,
     marginHorizontal: 0,
     letterSpacing: 0.8,
-  },
-  reviewEditBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reviewFieldRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: SPACING.md,
-  },
-  reviewFieldRowGap: {
-    marginTop: SPACING.md,
-  },
-  reviewFieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    flex: 1,
-  },
-  reviewFieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    textAlign: "right",
-    flex: 1,
-  },
-  reviewNotesText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
   },
   footer: {
     flexDirection: "row",

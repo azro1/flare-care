@@ -46,6 +46,7 @@ import {
   Newspaper,
   Package,
   PenLine,
+  Pencil,
   Pill,
   Plus,
   Scale,
@@ -158,6 +159,7 @@ export const FLARE_CHROME_LUCIDE = {
   circle: Circle,
   edit: SquarePen,
   penLine: PenLine,
+  pencil: Pencil,
   rowEdit: SquarePen,
   rowDelete: Trash2,
   delete: Trash2,
@@ -192,6 +194,7 @@ export const FLARE_CHROME_LUCIDE = {
   settings: Settings,
   help: CircleHelp,
   bell: Bell,
+  notes: FileText,
   stethoscope: Stethoscope,
 } as const;
 

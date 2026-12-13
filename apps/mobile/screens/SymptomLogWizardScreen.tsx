@@ -1,4 +1,5 @@
-import { FLARE_FEATURE_LUCIDE, FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_FEATURE_LUCIDE, FLARE_TAB_LUCIDE, FlareLucideIcon, FLARE_CHROME_LUCIDE, type LucideIcon } from "../lib/flareLucideIcons";
+import { Brain, CalendarCheck, Cigarette, Gauge, Wine } from "lucide-react-native";
 import { Brown_separator } from "../lib/brown_separator";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -53,6 +54,8 @@ import {
   upsertUserPreferencesMobile,
 } from "../lib/symptomWizardShared";
 import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
+import { HEADER_CHROME_ICON_SIZE, REVIEW_GROUP_LINE_BELOW_ICON, TRACK_TILES } from "../lib/layoutConstants";
+import { TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
@@ -91,69 +94,179 @@ function isDrinkRow(item: MealRow): boolean {
   return (item.quantity ?? "").toLowerCase().includes("ml");
 }
 
-function drinkAmountInputValue(quantity: string): string {
+function splitDrinkPortion(quantity: string): { amount: string; size: string } {
+  let q = (quantity ?? "").trim();
+  let size = "";
+  for (const portion of ["Small", "Medium", "Large"] as const) {
+    if (q === portion) return { amount: "", size: portion };
+    const suffix = ` ${portion}`;
+    if (q.endsWith(suffix)) {
+      size = portion;
+      q = q.slice(0, -suffix.length).trim();
+      break;
+    }
+  }
+  const amount = q.replace(/\s*ml$/i, "").replace(/[^0-9]/g, "");
+  return { amount, size };
+}
+
+function joinDrinkPortion(amount: string, size: string): string {
+  const digits = amount.replace(/[^0-9]/g, "");
+  if (digits && size) return `${digits} ${size}`;
+  return digits || size;
+}
+
+const FOOD_PORTION_SIZES = ["Small", "Medium", "Large"] as const;
+
+function splitFoodPortion(quantity: string): { amount: string; size: string } {
   const q = (quantity ?? "").trim();
-  if (!q || q.toLowerCase() === "ml") return "";
-  return q.replace(/\s*ml$/i, "");
+  const exact = FOOD_PORTION_SIZES.find((size) => size === q);
+  if (exact) return { amount: "", size: exact };
+  for (const size of FOOD_PORTION_SIZES) {
+    const suffix = ` ${size}`;
+    if (q.endsWith(suffix)) return { amount: q.slice(0, -suffix.length).trim(), size };
+  }
+  return { amount: q.replace(/[^0-9]/g, "").slice(0, 2), size: "" };
 }
 
-function drinkQuantityFromInput(raw: string): string {
-  const digits = raw.replace(/[^0-9]/g, "");
-  return digits ? `${digits} ml` : "";
-}
-
-function foodQuantityFromInput(raw: string): string {
-  return raw.replace(/[^0-9]/g, "").slice(0, 2);
+function joinFoodPortion(amount: string, size: string): string {
+  const digits = amount.replace(/[^0-9]/g, "").slice(0, 2);
+  if (digits && size) return `${digits} ${size}`;
+  return digits || size;
 }
 
 const SYMPTOM_REVIEW_STEP = SYMPTOM_WIZARD_REVIEW_STEP;
 
-function ReviewSectionCard({
+function reviewRowIcon(label: string): LucideIcon {
+  switch (label) {
+    case "Start Date":
+      return FLARE_CHROME_LUCIDE.calendar;
+    case "End Date":
+      return CalendarCheck;
+    case "Still ongoing":
+      return FLARE_TAB_LUCIDE.track;
+    case "Severity":
+      return Gauge;
+    case "Stress Level":
+      return Brain;
+    case "Usually":
+    case "Change":
+      return FLARE_FEATURE_LUCIDE.bowel;
+    case "Breakfast":
+    case "Lunch":
+    case "Dinner":
+      return FLARE_FEATURE_LUCIDE.intake;
+    case "Smoker":
+    case "Smoking Habits":
+    case "Smoked":
+    case "Smoked today":
+      return Cigarette;
+    case "Alcohol":
+    case "Alcohol Habits (on average)":
+    case "Alcohol consumed":
+    case "Drank today":
+      return Wine;
+    default:
+      return FLARE_CHROME_LUCIDE.notes;
+  }
+}
+
+function primaryAtOpacity(hex: string, opacity: number): string {
+  const h = hex.replace("#", "");
+  const r = Number.parseInt(h.slice(0, 2), 16);
+  const g = Number.parseInt(h.slice(2, 4), 16);
+  const b = Number.parseInt(h.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
+function ReviewIconSection({
   title,
+  fields,
   onEdit,
-  children,
+  first,
+  connector,
+  connectorIcons,
 }: {
   title: string;
+  fields: WizardReviewField[];
   onEdit: () => void;
-  children: React.ReactNode;
+  first?: boolean;
+  /** First row keeps its circle. Later rows have no circle, with a line under the first circle. */
+  connector?: boolean;
+  /** Rows with these labels keep a circle. Each one starts its own line through the icon-free rows under it. */
+  connectorIcons?: readonly string[];
 }) {
   const c = useFlareColors();
-  return (
-    <Card>
-      <View style={styles.reviewCardHeader}>
-        <View style={styles.reviewInCardLabelWrap}>
-          <SectionLabel style={styles.reviewInCardLabel}>{title}</SectionLabel>
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const visible = fields.filter((field) => field.value !== "");
+  if (!visible.length) return null;
+  const grouped = connector || Boolean(connectorIcons?.length);
+  const keepsIcon = (field: WizardReviewField, index: number) => {
+    if (!grouped) return true;
+    if (connectorIcons?.length) return connectorIcons.includes(field.label);
+    return index === 0;
+  };
+  const groups: { icon: WizardReviewField; iconIndex: number; rest: { field: WizardReviewField; index: number }[] }[] = [];
+  visible.forEach((field, index) => {
+    if (keepsIcon(field, index) || !groups.length) {
+      groups.push({ icon: field, iconIndex: index, rest: [] });
+    } else {
+      groups[groups.length - 1].rest.push({ field, index });
+    }
+  });
+  const rowBody = (field: WizardReviewField, withIcon: boolean) => (
+    <>
+      {withIcon ? (
+        <View collapsable={false} style={[styles.reviewIconDisc, { backgroundColor: chip.circle }]}>
+          <FlareLucideIcon icon={reviewRowIcon(field.label)} size={TRACK_TILES.iconSize} color={chip.icon} />
         </View>
+      ) : (
+        <View collapsable={false} style={styles.reviewIconSlot} />
+      )}
+      <View style={styles.reviewIconText}>
+        {field.label ? (
+          <Text
+            style={[
+              styles.reviewIconLabel,
+              !withIcon && Boolean(connectorIcons?.length) && styles.reviewIconValue,
+              { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+            ]}
+          >
+            {field.label}
+          </Text>
+        ) : null}
+        <Text style={[styles.reviewIconValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{field.value}</Text>
+      </View>
+    </>
+  );
+  return (
+    <View style={first ? undefined : styles.reviewSectionFollow}>
+      <View style={styles.reviewSectionHead}>
+        <SectionLabel style={styles.reviewInCardLabel}>{title}</SectionLabel>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Edit ${title}`}
           onPress={onEdit}
-          hitSlop={10}
-          style={[styles.reviewEditBtn, { backgroundColor: c.surfaceSubtle }]}
+          hitSlop={13}
+          style={styles.reviewPencil}
         >
-          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.primary} />
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={HEADER_CHROME_ICON_SIZE} color={c.textSecondary} />
         </Pressable>
       </View>
-      {children}
-    </Card>
-  );
-}
-
-function ReviewFieldRows({ fields }: { fields: WizardReviewField[] }) {
-  const c = useFlareColors();
-  return (
-    <>
-      {fields.map((field, i) => (
-        <View key={`${field.label}-${i}`} style={[styles.reviewFieldRow, i > 0 && styles.reviewFieldRowGap]}>
-          <Text style={[styles.reviewFieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-            {field.label}
-          </Text>
-          <Text style={[styles.reviewFieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-            {field.value}
-          </Text>
+      {groups.map((group, groupIndex) => (
+        <View key={`${group.icon.label}-${group.iconIndex}`} style={[groupIndex > 0 && styles.reviewIconRowFollow, styles.reviewConnectorGroup]}>
+          {group.rest.length > 0 ? (
+            <View pointerEvents="none" style={[styles.reviewConnector, { backgroundColor: primaryAtOpacity(c.primary, 0.3) }]} />
+          ) : null}
+          <View style={styles.reviewIconRow}>{rowBody(group.icon, keepsIcon(group.icon, group.iconIndex))}</View>
+          {group.rest.map((item) => (
+            <View key={`${item.field.label}-${item.index}`} style={[styles.reviewIconRow, styles.reviewIconRowFollow]}>
+              {rowBody(item.field, false)}
+            </View>
+          ))}
         </View>
       ))}
-    </>
+    </View>
   );
 }
 
@@ -654,6 +767,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
                 <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>No food added yet</Text>
               ) : (
                 foodEntries.map(({ item, index }, originalIndex) => {
+                  const portion = splitFoodPortion(item.quantity);
                   return (
                     <View key={index}>
                       {originalIndex > 0 ? <Brown_separator /> : null}
@@ -667,29 +781,29 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
                             style={styles.mealNameInput}
                           />
                           <FlareTextInput
-                            value={item.quantity && !["Small", "Medium", "Large"].includes(item.quantity) ? item.quantity : item.quantity || ""}
-                            onChangeText={(t) => patchRow(index, { quantity: foodQuantityFromInput(t), kind: "food" })}
+                            value={portion.amount}
+                            onChangeText={(t) => patchRow(index, { quantity: joinFoodPortion(t, portion.size), kind: "food" })}
                             placeholder="Qty"
                             keyboardType="number-pad"
-                            maxLength={["Small", "Medium", "Large"].includes(item.quantity) ? undefined : 2}
+                            maxLength={2}
                             style={styles.mealAmountInputSmall}
                           />
                         </View>
                         <View style={styles.portionChips}>
                           <OptionChip
                             label="Small"
-                            selected={item.quantity === "Small"}
-                            onPress={() => patchRow(index, { quantity: "Small", kind: "food" })}
+                            selected={portion.size === "Small"}
+                            onPress={() => patchRow(index, { quantity: joinFoodPortion(portion.amount, "Small"), kind: "food" })}
                           />
                           <OptionChip
                             label="Medium"
-                            selected={item.quantity === "Medium"}
-                            onPress={() => patchRow(index, { quantity: "Medium", kind: "food" })}
+                            selected={portion.size === "Medium"}
+                            onPress={() => patchRow(index, { quantity: joinFoodPortion(portion.amount, "Medium"), kind: "food" })}
                           />
                           <OptionChip
                             label="Large"
-                            selected={item.quantity === "Large"}
-                            onPress={() => patchRow(index, { quantity: "Large", kind: "food" })}
+                            selected={portion.size === "Large"}
+                            onPress={() => patchRow(index, { quantity: joinFoodPortion(portion.amount, "Large"), kind: "food" })}
                           />
                         </View>
                       </View>
@@ -729,6 +843,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
                 <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>No drinks added yet</Text>
               ) : (
                 drinkEntries.map(({ item, index }, originalIndex) => {
+                  const portion = splitDrinkPortion(item.quantity);
                   return (
                     <View key={index}>
                       {originalIndex > 0 ? <Brown_separator /> : null}
@@ -742,28 +857,28 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
                             style={styles.mealNameInput}
                           />
                           <FlareTextInput
-                            value={drinkAmountInputValue(item.quantity)}
-                            onChangeText={(t) => patchRow(index, { quantity: drinkQuantityFromInput(t), kind: "drink" })}
-                            placeholder="ml"
+                            value={portion.amount}
+                            onChangeText={(t) => patchRow(index, { quantity: joinDrinkPortion(t, portion.size), kind: "drink" })}
+                            placeholder="Qty"
                             keyboardType="number-pad"
                             style={styles.mealAmountInputSmall}
                           />
                         </View>
                         <View style={styles.portionChips}>
                           <OptionChip
-                            label="250 ml"
-                            selected={item.quantity === "250 ml"}
-                            onPress={() => patchRow(index, { quantity: "250 ml", kind: "drink" })}
+                            label="Small"
+                            selected={portion.size === "Small"}
+                            onPress={() => patchRow(index, { quantity: joinDrinkPortion(portion.amount, "Small"), kind: "drink" })}
                           />
                           <OptionChip
-                            label="330 ml"
-                            selected={item.quantity === "330 ml"}
-                            onPress={() => patchRow(index, { quantity: "330 ml", kind: "drink" })}
+                            label="Medium"
+                            selected={portion.size === "Medium"}
+                            onPress={() => patchRow(index, { quantity: joinDrinkPortion(portion.amount, "Medium"), kind: "drink" })}
                           />
                           <OptionChip
-                            label="500 ml"
-                            selected={item.quantity === "500 ml"}
-                            onPress={() => patchRow(index, { quantity: "500 ml", kind: "drink" })}
+                            label="Large"
+                            selected={portion.size === "Large"}
+                            onPress={() => patchRow(index, { quantity: joinDrinkPortion(portion.amount, "Large"), kind: "drink" })}
                           />
                         </View>
                       </View>
@@ -788,7 +903,7 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
               onPress={() => {
                 setForm((p) => ({
                   ...p,
-                  [meal]: [...p[meal], { food: "", quantity: "250 ml", kind: "drink" }],
+                  [meal]: [...p[meal], { food: "", quantity: "", kind: "drink" }],
                 }));
               }}
               style={[styles.addFoodButton, { borderColor: c.inputBorder }]}
@@ -1153,34 +1268,29 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
         {/* Step 17: Review */}
         {currentStep === SYMPTOM_REVIEW_STEP ? (
           <View style={styles.reviewContent}>
-            <Text style={[styles.reviewPageTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
-              Review your log
-            </Text>
+            <Text style={[styles.reviewPageTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>Review your log</Text>
             <Text style={[styles.reviewPageSubtitle, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              Check everything looks right before saving.
+              Take a moment to review your entries and make any changes before saving.
             </Text>
 
-            <ReviewSectionCard title={SYMPTOM_WIZARD_SECTION_LABELS.duration} onEdit={() => openReviewEdit("duration")}>
-              <ReviewFieldRows fields={reviewDurationFields} />
-            </ReviewSectionCard>
-
-            <ReviewSectionCard title={SYMPTOM_WIZARD_SECTION_LABELS.severity} onEdit={() => openReviewEdit("severity")}>
-              <ReviewFieldRows fields={reviewSeverityFields} />
-            </ReviewSectionCard>
-
-            <ReviewSectionCard title={SYMPTOM_WIZARD_SECTION_LABELS.bathroom} onEdit={() => openReviewEdit("bathroom")}>
-              <ReviewFieldRows fields={reviewBathroomFields} />
-            </ReviewSectionCard>
-
-            {showLifestyleReview && reviewLifestyleFields.length > 0 ? (
-              <ReviewSectionCard title={SYMPTOM_WIZARD_SECTION_LABELS.lifestyle} onEdit={() => openReviewEdit("lifestyle")}>
-                <ReviewFieldRows fields={reviewLifestyleFields} />
-              </ReviewSectionCard>
-            ) : null}
-
-            {mealReviewEntries.length > 0 ? (
-              <ReviewSectionCard title={SYMPTOM_WIZARD_SECTION_LABELS.meals} onEdit={() => openReviewEdit("meals")}>
-                <ReviewFieldRows
+            <View style={styles.reviewSections}>
+            <Card noPadding style={styles.reviewOneCard}>
+              <ReviewIconSection title={SYMPTOM_WIZARD_SECTION_LABELS.duration} fields={reviewDurationFields} onEdit={() => openReviewEdit("duration")} first />
+              <ReviewIconSection title={SYMPTOM_WIZARD_SECTION_LABELS.severity} fields={reviewSeverityFields} onEdit={() => openReviewEdit("severity")} />
+              <ReviewIconSection title={SYMPTOM_WIZARD_SECTION_LABELS.bathroom} fields={reviewBathroomFields} onEdit={() => openReviewEdit("bathroom")} />
+              {showLifestyleReview && reviewLifestyleFields.length > 0 ? (
+                <ReviewIconSection
+                  title={SYMPTOM_WIZARD_SECTION_LABELS.lifestyle}
+                  fields={reviewLifestyleFields}
+                  onEdit={() => openReviewEdit("lifestyle")}
+                  connectorIcons={["Smoker", "Alcohol"]}
+                />
+              ) : null}
+              {mealReviewEntries.length > 0 ? (
+                <ReviewIconSection
+                  title={SYMPTOM_WIZARD_SECTION_LABELS.meals}
+                  onEdit={() => openReviewEdit("meals")}
+                  connector
                   fields={mealReviewEntries.map((entry) => ({
                     label: entry.label,
                     value: entry.skipped
@@ -1188,16 +1298,16 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
                       : (entry.items ?? []).map((item) => `${item.food}${item.quantity ? ` (${item.quantity})` : ""}`).join(", "),
                   }))}
                 />
-              </ReviewSectionCard>
-            ) : null}
-
-            {form.notes.trim() ? (
-              <ReviewSectionCard title={SYMPTOM_WIZARD_SECTION_LABELS.notes} onEdit={() => openReviewEdit("notes")}>
-                <Text style={[styles.reviewNotesText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {`\u201C${form.notes.trim()}\u201D`}
-                </Text>
-              </ReviewSectionCard>
-            ) : null}
+              ) : null}
+              {form.notes.trim() ? (
+                <ReviewIconSection
+                  title={SYMPTOM_WIZARD_SECTION_LABELS.notes}
+                  onEdit={() => openReviewEdit("notes")}
+                  fields={[{ label: "", value: `\u201C${form.notes.trim()}\u201D` }]}
+                />
+              ) : null}
+            </Card>
+            </View>
           </View>
         ) : null}
       </ScrollView>
@@ -1268,7 +1378,7 @@ const styles = StyleSheet.create({
   },
   scrollContentReview: {
     paddingTop: 0,
-    paddingBottom: SPACING.lg * 2,
+    paddingBottom: 0,
   },
   progressWrap: {
     marginBottom: SPACING.xl,
@@ -1430,9 +1540,77 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   reviewPageSubtitle: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
     lineHeight: 20,
     marginBottom: SPACING.sm,
+  },
+  reviewSections: {
+    marginTop: SPACING.md + 3,
+  },
+  reviewOneCard: {
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.lg,
+    marginBottom: 0,
+  },
+  reviewSectionFollow: {
+    marginTop: SPACING.section + SPACING.xl,
+  },
+  reviewSectionHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACING.screen,
+    marginBottom: SPACING.md,
+  },
+  reviewPencil: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reviewIconRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.screen,
+  },
+  reviewIconRowFollow: {
+    marginTop: SPACING.section,
+  },
+  reviewIconDisc: {
+    width: TRACK_TILES.disc,
+    minWidth: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    flexShrink: 0,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reviewIconSlot: {
+    width: TRACK_TILES.disc,
+    minWidth: TRACK_TILES.disc,
+    flexShrink: 0,
+  },
+  reviewConnectorGroup: {
+    position: "relative",
+  },
+  reviewConnector: {
+    position: "absolute",
+    left: SPACING.screen + TRACK_TILES.disc / 2 - SPACING.xxs / 2,
+    top: TRACK_TILES.disc + REVIEW_GROUP_LINE_BELOW_ICON,
+    bottom: 0,
+    width: SPACING.xxs,
+    borderRadius: SPACING.xxs / 2,
+    zIndex: 0,
+  },
+  reviewIconText: {
+    flex: 1,
+    gap: 1,
+  },
+  reviewIconLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+  },
+  reviewIconValue: {
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: 21,
   },
   reviewHero: {
     marginTop: SPACING.md,
@@ -1472,52 +1650,11 @@ const styles = StyleSheet.create({
   heroChipText: {
     fontSize: TYPOGRAPHY.fontSize.sm,
   },
-  reviewCardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-  reviewInCardLabelWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
   reviewInCardLabel: {
     marginTop: 0,
     marginBottom: 0,
     marginHorizontal: 0,
     letterSpacing: 0.8,
-  },
-  reviewEditBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reviewFieldRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: SPACING.md,
-  },
-  reviewFieldRowGap: {
-    marginTop: SPACING.md,
-  },
-  reviewFieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    flex: 1,
-  },
-  reviewFieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    textAlign: "right",
-    flex: 1,
-  },
-  reviewNotesText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
-    fontStyle: "italic",
   },
   footer: {
     flexDirection: "row",

@@ -1,16 +1,16 @@
 import { useRoute } from "@react-navigation/native";
 import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { ScrollView } from "../lib/scrollViews";
+import { ScrollView } from "../../../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppointmentBriefScrollScreen } from "../components/AppointmentBriefScrollScreen";
-import { BriefMetricCard } from "../components/BriefMetricCard";
-import { flareFieldErrorStyle } from "../components/FlareInput";
-import { SPACING } from "../designTokens";
-import { FLARE_FEATURE_LUCIDE, FLARE_TAB_LUCIDE } from "../lib/flareLucideIcons";
-import type { AppointmentBriefRouteParams } from "../lib/appointmentBriefShared";
-import { useAppointmentBrief } from "../lib/useAppointmentBrief";
-import { useFlareColors } from "../theme";
+import { AppointmentBriefScrollScreen } from "../../../components/AppointmentBriefScrollScreen";
+import { BriefMetricCard } from "../../../components/BriefMetricCard";
+import { flareFieldErrorStyle } from "../../../components/FlareInput";
+import { SPACING } from "../../../designTokens";
+import { FLARE_FEATURE_LUCIDE, FLARE_TAB_LUCIDE } from "../../../lib/flareLucideIcons";
+import type { AppointmentBriefRouteParams } from "../../../lib/appointmentBriefShared";
+import { useAppointmentBrief } from "../../../lib/useAppointmentBrief";
+import { useFlareColors } from "../../../theme";
 
 type SessionUser = { id: string };
 

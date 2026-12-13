@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { showFlareAlert } from "../components/FlareAlertHost";
-import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
-import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
-import { formatUkDate } from "../lib/formatUkDate";
-import { TYPOGRAPHY } from "../designTokens";
-import type { AppointmentBriefData } from "../lib/appointmentBriefShared";
-import { useFlareColors } from "../theme";
+import { showFlareAlert } from "../../../components/FlareAlertHost";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../../../components/FormSheet";
+import { flareFieldErrorStyle, FlareTextInput } from "../../../components/FlareInput";
+import { formatUkDate } from "../../../lib/formatUkDate";
+import { TYPOGRAPHY } from "../../../designTokens";
+import type { AppointmentBriefData } from "../../../lib/appointmentBriefShared";
+import { useFlareColors } from "../../../theme";
 
 export function AppointmentBriefEmailSheet({
   visible,

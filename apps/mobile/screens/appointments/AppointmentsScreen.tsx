@@ -1,22 +1,22 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../../lib/flareLucideIcons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
-import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { ScrollView } from "../lib/scrollViews";
+import { ScrollView } from "../../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
-import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
-import { SegmentedTabs } from "../components/MidnightLagoonSegmentedTabs";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
-import { InfoHintButton } from "../components/InfoHintButton";
-import { OptionPickerModal } from "../components/OptionPickerModal";
-import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
-import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
-import { useAppointmentsList } from "../lib/useAppointmentsList";
-import { formatUkDate } from "../lib/formatUkDate";
-import { rescheduleAppointmentNotificationsForUser } from "../lib/medicationNotifications";
-import { invalidateAllAppointmentCaches } from "../lib/appointmentCaches";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../../components/FormSheet";
+import { flareFieldErrorStyle, FlareTextInput } from "../../components/FlareInput";
+import { SegmentedTabs } from "../../components/MidnightLagoonSegmentedTabs";
+import { ScreenHeader } from "../../components/MidnightLagoonScreenHeader";
+import { InfoHintButton } from "../../components/InfoHintButton";
+import { OptionPickerModal } from "../../components/OptionPickerModal";
+import { TrackerThumbFab, useTrackerThumbFabLayout } from "../../components/TrackerThumbFab";
+import { invalidateDashboardSnapshot } from "../../lib/dashboardSnapshotCache";
+import { useAppointmentsList } from "../../lib/useAppointmentsList";
+import { formatUkDate } from "../../lib/formatUkDate";
+import { rescheduleAppointmentNotificationsForUser } from "../../lib/medicationNotifications";
+import { invalidateAllAppointmentCaches } from "../../lib/appointmentCaches";
 import {
   APPOINTMENT_REMINDER_PICKER_LABELS,
   appointmentPayloadFromForm,
@@ -25,20 +25,18 @@ import {
   reminderMinutesFromPickerLabel,
   validateAppointmentForm,
   type AppointmentFormState,
-} from "../lib/appointmentShared";
-import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, bottomTabBarHeight } from "../lib/layoutConstants";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { supabase, TABLES } from "../lib/supabase";
-import { useFlareColors } from "../theme";
-import { AppointmentBriefContent } from "./AppointmentBriefContent";
-import { AppointmentsListPane } from "./AppointmentsListPane";
-import { AppointmentQuestionsPane } from "./AppointmentQuestionsPane";
+} from "../../lib/appointmentShared";
+import { FLARE_FONT_SIZE, TIME_PICKER_MINUTE_INTERVAL, bottomTabBarHeight } from "../../lib/layoutConstants";
+import { SPACING, TYPOGRAPHY } from "../../designTokens";
+import { supabase, TABLES } from "../../lib/supabase";
+import { useFlareColors } from "../../theme";
+import { AppointmentBriefContent } from "./summary/AppointmentBriefContent";
+import { AppointmentsListPane } from "./list/AppointmentsListPane";
 
 type SessionUser = { id: string };
 
 const APPOINTMENTS_HUB_TABS = [
   { label: "Appointments", value: "appointments" },
-  { label: "Questions", value: "questions" },
   { label: "Summary", value: "summary" },
 ] as const;
 
@@ -299,20 +297,30 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
   const [form, setForm] = useState<AppointmentFormState>(() => quickAppointmentFormState());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [activeTab, setActiveTab] = useState("appointments");
+  const [activeTab, setActiveTab] = useState(
+    route.params?.tab === "summary" ? "summary" : "appointments",
+  );
   const [listSelectionMode, setListSelectionMode] = useState(false);
-  const [questionsSelectionMode, setQuestionsSelectionMode] = useState(false);
-  const openQuestionAddRef = useRef<() => void>(() => {});
+
+  const selectTab = useCallback(
+    (tab: string) => {
+      setActiveTab(tab);
+      if (tab === "appointments" || tab === "summary") {
+        navigation.setParams({ tab });
+      }
+    },
+    [navigation],
+  );
 
   useFocusEffect(
     useCallback(() => {
       const tab = route.params?.tab;
-      if (tab === "appointments" || tab === "questions" || tab === "summary") {
+      if (tab === "appointments" || tab === "summary") {
         setActiveTab(tab);
       }
     }, [route.params?.tab]),
   );
-  const anySelectionMode = listSelectionMode || questionsSelectionMode;
+  const anySelectionMode = listSelectionMode;
 
   const closeSheet = useCallback(() => {
     setSheetOpen(false);
@@ -335,10 +343,6 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
       navigation.setParams({ add: undefined });
     }, [navigation, openAdd, route.params?.add]),
   );
-
-  const registerOpenQuestionAdd = useCallback((fn: () => void) => {
-    openQuestionAddRef.current = fn;
-  }, []);
 
   const renderAppointmentsHint = useCallback(
     () => (
@@ -388,7 +392,7 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
     }
   };
 
-  const showFab = (activeTab === "appointments" && !listSelectionMode) || (activeTab === "questions" && !questionsSelectionMode);
+  const showFab = activeTab === "appointments" && !listSelectionMode;
 
   return (
     <>
@@ -417,7 +421,7 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
           <SegmentedTabs
             tabs={APPOINTMENTS_HUB_TABS}
             activeValue={activeTab}
-            onChange={setActiveTab}
+            onChange={selectTab}
             activePrimary
           />
 
@@ -437,24 +441,13 @@ export function AppointmentsScreen({ user }: { user: SessionUser }) {
             />
           )}
 
-          {activeTab === "questions" && (
-            <AppointmentQuestionsPane
-              user={user}
-              embedded
-              selectionRouteName="Appointments"
-              headerActive={true}
-              registerOpenAdd={registerOpenQuestionAdd}
-              onSelectionModeChange={setQuestionsSelectionMode}
-            />
-          )}
-
           {activeTab === "summary" && <AppointmentBriefContent />}
         </ScrollView>
 
         {showFab ? (
           <TrackerThumbFab
-            accessibilityLabel={activeTab === "questions" ? "Add question" : "Add appointment"}
-            onPress={activeTab === "questions" ? () => openQuestionAddRef.current() : openAdd}
+            accessibilityLabel="Add appointment"
+            onPress={openAdd}
             tabBarClearance={tabBarClearance}
           />
         ) : null}

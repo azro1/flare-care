@@ -5,6 +5,9 @@ const mobileRoot = path.join(__dirname, "..");
 const resRoot = path.join(mobileRoot, "android", "app", "src", "main", "res");
 const PUTTY = "#FFF8F5";
 const SPLASH_IMAGE = "./assets/putty logo/flarecare-launch.png";
+const SAND_SPLASH_IMAGE = "./assets/putty logo/sand-flarecare-launch.png";
+/** Dark page. Used only as the dark launch splash background. */
+const DARK_PAGE = "#151311";
 /** On-screen width. The picture is 4× this, so the phone does not stretch a small file. */
 const SPLASH_WIDTH = 183;
 const SPLASH_PNG = { width: 732, height: 580 } as const;
@@ -51,7 +54,6 @@ const splashConfigFiles = [
   "android/app/src/main/res/values/styles.xml",
   "android/app/src/main/AndroidManifest.xml",
   "android/app/src/main/java/com/flarecare/mobile/MainActivity.kt",
-  "android/app/src/main/res/drawable/transparent_splash_icon.xml",
 ];
 
 test("the launch path has no near-black color and one putty splash", () => {
@@ -69,7 +71,12 @@ test("the launch path has no near-black color and one putty splash", () => {
     backgroundColor: PUTTY,
     imageWidth: SPLASH_WIDTH,
   });
-  expect(splash.dark).toBeUndefined();
+  expect(splash.dark).toEqual({
+    image: SAND_SPLASH_IMAGE,
+    resizeMode: "contain",
+    backgroundColor: DARK_PAGE,
+    imageWidth: SPLASH_WIDTH,
+  });
   expect(resolved.expo.splash.image).toBe(SPLASH_IMAGE);
   expect(resolved.expo.splash.imageWidth).toBe(SPLASH_WIDTH);
   expect(resolved.expo.splash.resizeMode).toBe("contain");
@@ -85,9 +92,11 @@ test("the launch path has no near-black color and one putty splash", () => {
   expect(launch).toContain('android:drawable="@color/splashscreen_background"');
   expect(launch).toContain('android:src="@drawable/splashscreen_logo"');
 
-  expect(fs.existsSync(path.join(resRoot, "values-night"))).toBe(false);
-  const nightFiles = walk(resRoot).filter((file) => file.includes(`${path.sep}drawable-night`));
-  expect(nightFiles).toEqual([]);
+  const nightColors = read("android/app/src/main/res/values-night/colors.xml");
+  expect(nightColors).toContain(`<color name="splashscreen_background">${DARK_PAGE}</color>`);
+  const nightLogo = path.join(resRoot, "drawable-night", "splashscreen_logo.png");
+  expect(fs.existsSync(nightLogo)).toBe(true);
+  expect(pngSize(nightLogo)).toEqual({ width: SPLASH_WIDTH, height: 145 });
   const logos = walk(resRoot).filter((file) => file.endsWith("splashscreen_logo.png"));
   expect(logos.length).toBeGreaterThan(0);
 
@@ -99,7 +108,7 @@ test("the launch path has no near-black color and one putty splash", () => {
   const hits: string[] = [];
   for (const file of launchFiles) {
     for (const hex of hexesIn(fs.readFileSync(file, "utf8"))) {
-      if (isNearBlack(hex)) hits.push(`${path.relative(mobileRoot, file)} ${hex}`);
+      if (isNearBlack(hex) && hex.toLowerCase() !== DARK_PAGE) hits.push(`${path.relative(mobileRoot, file)} ${hex}`);
     }
   }
   expect(hits).toEqual([]);
@@ -109,9 +118,12 @@ test("the splash picture is the 732 by 580 file at the current on-screen size", 
   const appJson = JSON.parse(read("app.json"));
   const resolved = require("../app.config.js")();
   const file = path.join(mobileRoot, "assets", "putty logo", "flarecare-launch.png");
+  const sand = path.join(mobileRoot, "assets", "putty logo", "sand-flarecare-launch.png");
 
   expect(fs.existsSync(file)).toBe(true);
   expect(pngSize(file)).toEqual(SPLASH_PNG);
+  expect(fs.existsSync(sand)).toBe(true);
+  expect(pngSize(sand)).toEqual(SPLASH_PNG);
   expect(appJson.expo.splash.image).toBe(SPLASH_IMAGE);
   expect(resolved.expo.splash.image).toBe(SPLASH_IMAGE);
   expect(appJson.expo.splash.imageWidth).toBe(SPLASH_WIDTH);

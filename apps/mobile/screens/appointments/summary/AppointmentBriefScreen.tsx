@@ -1,11 +1,11 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { ScrollView } from "../lib/scrollViews";
-import { ScreenHeader } from "../components/MidnightLagoonScreenHeader";
-import { SPACING } from "../designTokens";
+import { ScrollView } from "../../../lib/scrollViews";
+import { ScreenHeader } from "../../../components/MidnightLagoonScreenHeader";
+import { SPACING } from "../../../designTokens";
 import { AppointmentBriefContent } from "./AppointmentBriefContent";
-import { useFlareColors } from "../theme";
+import { useFlareColors } from "../../../theme";
 
 type SessionUser = { id: string };
 

@@ -201,6 +201,8 @@ export const LOG_TRAY_SECOND_LINE_GAP = STACKED_LINE_GAP + 1;
 export const CONFIRM_MODAL_STACK_GAP = 8;
 /** Confirm / notice modal — message→actions. */
 export const CONFIRM_MODAL_ACTIONS_GAP = 16;
+/** Saved dialog after a wizard log is saved. Material 3 dialog corner. */
+export const CONFIRM_MODAL_SAVED_RADIUS = 28;
 
 /** Confirm / notice modal title — shared by every `ConfirmModal`. */
 export const CONFIRM_MODAL_TITLE = {
@@ -237,7 +239,7 @@ export const FLARE_CAPTION_HINT = {
  * Pair with `c.text` — not `c.primary` (see DEV_NOTES tappable text rule).
  */
 export const HELP_NAV_LINK_LABEL = {
-  fontSize: FLARE_FONT_SIZE.body,
+  fontSize: FLARE_FONT_SIZE.navTitle,
   lineHeight: FLARE_LINE_HEIGHT.body,
   fontFamily: FLARE_FONT_FAMILY.regular,
   textDecorationLine: "underline" as const,
@@ -334,6 +336,9 @@ export const TRACK_TILES = {
   historyMinHeight: 44,
 } as const;
 
+/** Space under a review circle before the connector line starts. */
+export const REVIEW_GROUP_LINE_BELOW_ICON = 6;
+
 /** Day chip on the Care appointment card. Padding on every side. Fully rounded. */
 export const CARE_DAY_CHIP = {
   padH: SPACING.md,
@@ -351,7 +356,7 @@ export const CARE_NEXT_CARD = {
   whatSize: 13,
   whatLine: 14,
   whatToWhen: 2,
-  whenSize: 28,
+  whenSize: 22,
   whenLine: 36,
   whenToWhere: 4,
   whereSize: 15,
@@ -1362,11 +1367,4 @@ export const CARE_HEADER_MASCOT = {
   size: PLAIN_GREETING_CARD.mascotSize * 1.5,
   height: PLAIN_GREETING_CARD.mascotHeight * 1.5,
   opacity: PLAIN_GREETING_CARD.mascotOpacity,
-} as const;
-
-/** Launch picture after sign-in. Width and background must equal `splash` in app.json so it matches the native splash. */
-export const LAUNCH_SPLASH_IMAGE = {
-  background: "#FFF8F5",
-  width: 183,
-  height: Math.round((183 * 580) / 732),
 } as const;

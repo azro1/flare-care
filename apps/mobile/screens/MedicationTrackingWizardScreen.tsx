@@ -1,4 +1,5 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { PillBottle, Tablets, type LucideIcon } from "lucide-react-native";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import { Brown_separator } from "../lib/brown_separator";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -40,6 +41,8 @@ import {
 } from "../lib/medicationWizardShared";
 import { TRACK_MEDICATIONS_ICON } from "../lib/medicationFeatureIcons";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
+import { HEADER_CHROME_ICON_SIZE, HELP_NAV_LINK_LABEL, REVIEW_GROUP_LINE_BELOW_ICON, TRACK_TILES } from "../lib/layoutConstants";
+import { TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
 type SessionUser = { id: string };
@@ -90,48 +93,115 @@ function listKey(kind: ListKind): "missedMedicationsList" | "nsaidList" | "antib
 
 const MEDICATION_REVIEW_STEP = MEDICATION_WIZARD_REVIEW_STEP;
 
-function ReviewSectionCard({
+const REVIEW_MED_CARD_GAP = 14.5;
+const REVIEW_MED_PAD_TOP = 17.5;
+const REVIEW_MED_PAD_BOTTOM = 18;
+const REVIEW_MED_LABEL_TO_CIRCLE = 11.5;
+const REVIEW_MED_BELOW_CIRCLE = 20;
+const REVIEW_MED_COLUMN_INSET = 10;
+const REVIEW_MED_PENCIL_CENTER = 30;
+/** Three-column row only. Weights still add up to 3, so Time keeps the same share. Dose gives the spare width to Date. */
+const REVIEW_MED_DOSE_FLEX = 0.85;
+const REVIEW_MED_DATE_FLEX = 1.15;
+
+function primaryAtOpacity(hex: string, opacity: number): string {
+  const h = hex.replace("#", "");
+  const r = Number.parseInt(h.slice(0, 2), 16);
+  const g = Number.parseInt(h.slice(2, 4), 16);
+  const b = Number.parseInt(h.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
+type MedReviewItem = { medication: string; date: string; timeOfDay: string; dosage?: string };
+
+function ReviewMedCard({
   title,
+  items,
+  withDose,
+  icon,
   onEdit,
-  children,
 }: {
   title: string;
+  items: MedReviewItem[];
+  withDose: boolean;
+  icon: LucideIcon;
   onEdit: () => void;
-  children: React.ReactNode;
 }) {
   const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  if (!items.length) return null;
   return (
-    <Card>
-      <View style={styles.reviewCardHeader}>
-        <View style={styles.reviewInCardLabelWrap}>
-          <SectionLabel style={styles.reviewInCardLabel}>{title}</SectionLabel>
-        </View>
+    <Card noPadding style={styles.reviewMedCard}>
+      <View style={styles.reviewSectionHead}>
+        <SectionLabel style={styles.reviewInCardLabel}>{title}</SectionLabel>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Edit ${title}`}
           onPress={onEdit}
-          hitSlop={10}
-          style={[styles.reviewEditBtn, { backgroundColor: c.surfaceSubtle }]}
+          hitSlop={13}
+          style={styles.reviewPencil}
         >
-          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={16} color={c.primary} />
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={HEADER_CHROME_ICON_SIZE} color={c.textSecondary} />
         </Pressable>
       </View>
-      {children}
+      <View style={styles.reviewConnectorGroup}>
+        {items.map((item, index) => {
+          const columns = withDose
+            ? [
+                { label: "Dose", value: item.dosage || "Not set" },
+                { label: "Date", value: item.date ? formatUkDate(item.date) : "Not set" },
+                { label: "Time", value: item.timeOfDay || "Not set" },
+              ]
+            : [
+                { label: "Date", value: item.date ? formatUkDate(item.date) : "Not set" },
+                { label: "Time", value: item.timeOfDay || "Not set" },
+              ];
+          const last = index === items.length - 1;
+          return (
+            <View key={`${item.medication}-${index}`} style={[styles.reviewEntry, index > 0 && styles.reviewEntryFollow]}>
+              {items.length > 1 ? (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.reviewConnector,
+                    last ? styles.reviewConnectorLast : styles.reviewConnectorToNext,
+                    { backgroundColor: primaryAtOpacity(c.primary, 0.3) },
+                  ]}
+                />
+              ) : null}
+              <View style={styles.reviewEntryHead}>
+                <View collapsable={false} style={[styles.reviewIconDisc, { backgroundColor: chip.circle }]}>
+                  <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+                </View>
+                <View style={styles.reviewIconText}>
+                  <Text style={[styles.reviewIconLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Medication</Text>
+                  <Text style={[styles.reviewIconValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{item.medication}</Text>
+                </View>
+              </View>
+              <View style={styles.reviewColumns}>
+                {columns.map((column) => (
+                  <View
+                    key={column.label}
+                    style={[
+                      withDose && column.label === "Dose"
+                        ? styles.reviewDoseColumn
+                        : withDose && column.label === "Date"
+                          ? styles.reviewDateColumn
+                          : styles.reviewColumn,
+                      withDose && column.label === "Date" && styles.reviewDateGroupNudge,
+                      withDose && column.label === "Time" && styles.reviewTimeGroupNudge,
+                    ]}
+                  >
+                    <Text style={[styles.reviewIconLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{column.label}</Text>
+                    <Text style={[styles.reviewIconValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{column.value}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          );
+        })}
+      </View>
     </Card>
-  );
-}
-
-function ReviewFieldRows({ fields }: { fields: { label: string; value: string }[] }) {
-  const c = useFlareColors();
-  return (
-    <>
-      {fields.map((field, i) => (
-        <View key={`${field.label}-${i}`} style={[styles.reviewFieldRow, i > 0 && styles.reviewFieldRowGap]}>
-          <Text style={[styles.reviewFieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{field.label}</Text>
-          <Text style={[styles.reviewFieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>{field.value}</Text>
-        </View>
-      ))}
-    </>
   );
 }
 
@@ -600,56 +670,30 @@ export function MedicationTrackingWizardScreen({ user }: { user: SessionUser }) 
           <View style={styles.reviewContent}>
             <Text style={[styles.reviewPageTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>Review your log</Text>
             <Text style={[styles.reviewPageSubtitle, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              Check everything looks right before saving.
+              Take a moment to review your entries and make any changes before saving.
             </Text>
             <View style={styles.reviewSections}>
-            {cleanedForReview.missedMedicationsList.length > 0 ? (
-              <ReviewSectionCard title="Missed medications" onEdit={() => openReviewEdit("missed")}>
-                {cleanedForReview.missedMedicationsList.map((item, idx) => (
-                  <View key={idx} style={idx > 0 ? styles.reviewItemGap : undefined}>
-                    <ReviewFieldRows
-                      fields={[
-                        { label: "Medication", value: item.medication },
-                        { label: "Date", value: item.date ? formatUkDate(item.date) : "Not set" },
-                        { label: "Time", value: item.timeOfDay || "Not set" },
-                      ]}
-                    />
-                  </View>
-                ))}
-              </ReviewSectionCard>
-            ) : null}
-            {cleanedForReview.nsaidList.length > 0 ? (
-              <ReviewSectionCard title="NSAIDs" onEdit={() => openReviewEdit("nsaid")}>
-                {cleanedForReview.nsaidList.map((item, idx) => (
-                  <View key={idx} style={idx > 0 ? styles.reviewItemGap : undefined}>
-                    <ReviewFieldRows
-                      fields={[
-                        { label: "Medication", value: item.medication },
-                        { label: "Dose", value: item.dosage || "Not set" },
-                        { label: "Date", value: item.date ? formatUkDate(item.date) : "Not set" },
-                        { label: "Time", value: item.timeOfDay || "Not set" },
-                      ]}
-                    />
-                  </View>
-                ))}
-              </ReviewSectionCard>
-            ) : null}
-            {cleanedForReview.antibioticList.length > 0 ? (
-              <ReviewSectionCard title="Antibiotics" onEdit={() => openReviewEdit("antibiotic")}>
-                {cleanedForReview.antibioticList.map((item, idx) => (
-                  <View key={idx} style={idx > 0 ? styles.reviewItemGap : undefined}>
-                    <ReviewFieldRows
-                      fields={[
-                        { label: "Medication", value: item.medication },
-                        { label: "Dose", value: item.dosage || "Not set" },
-                        { label: "Date", value: item.date ? formatUkDate(item.date) : "Not set" },
-                        { label: "Time", value: item.timeOfDay || "Not set" },
-                      ]}
-                    />
-                  </View>
-                ))}
-              </ReviewSectionCard>
-            ) : null}
+              <ReviewMedCard
+                title="Missed medications"
+                items={cleanedForReview.missedMedicationsList}
+                withDose={false}
+                icon={FLARE_FEATURE_LUCIDE.meds}
+                onEdit={() => openReviewEdit("missed")}
+              />
+              <ReviewMedCard
+                title="NSAIDs"
+                items={cleanedForReview.nsaidList}
+                withDose
+                icon={Tablets}
+                onEdit={() => openReviewEdit("nsaid")}
+              />
+              <ReviewMedCard
+                title="Antibiotics"
+                items={cleanedForReview.antibioticList}
+                withDose
+                icon={PillBottle}
+                onEdit={() => openReviewEdit("antibiotic")}
+              />
             </View>
           </View>
         ) : null}
@@ -700,7 +744,7 @@ const styles = StyleSheet.create({
   },
   scrollContentReview: {
     paddingTop: 0,
-    paddingBottom: SPACING.lg * 2,
+    paddingBottom: 0,
   },
   centered: {
     flex: 1,
@@ -834,57 +878,108 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   reviewPageSubtitle: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
     lineHeight: 20,
     marginBottom: SPACING.sm,
   },
   reviewSections: {
-    marginTop: SPACING.md,
+    marginTop: SPACING.md + 2,
+    gap: REVIEW_MED_CARD_GAP,
   },
-  reviewCardHeader: {
+  reviewMedCard: {
+    paddingTop: REVIEW_MED_PAD_TOP,
+    paddingBottom: REVIEW_MED_PAD_BOTTOM,
+    marginBottom: 0,
+  },
+  reviewSectionHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
+    paddingLeft: SPACING.screen,
+    paddingRight: REVIEW_MED_PENCIL_CENTER - HEADER_CHROME_ICON_SIZE / 2,
+    marginBottom: REVIEW_MED_LABEL_TO_CIRCLE,
   },
-  reviewInCardLabelWrap: {
+  reviewPencil: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reviewEntryFollow: {
+    marginTop: SPACING.section,
+  },
+  reviewEntry: {
+    position: "relative",
+    overflow: "visible",
+  },
+  reviewEntryHead: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.screen,
+  },
+  reviewConnectorGroup: {
+    position: "relative",
+  },
+  reviewConnector: {
+    position: "absolute",
+    left: SPACING.screen + TRACK_TILES.disc / 2 - SPACING.xxs / 2,
+    top: TRACK_TILES.disc + REVIEW_GROUP_LINE_BELOW_ICON,
+    width: SPACING.xxs,
+    borderRadius: SPACING.xxs / 2,
+    zIndex: 0,
+  },
+  reviewConnectorToNext: {
+    bottom: -(SPACING.section - REVIEW_GROUP_LINE_BELOW_ICON),
+  },
+  reviewConnectorLast: {
+    bottom: 0,
+  },
+  reviewIconDisc: {
+    width: TRACK_TILES.disc,
+    minWidth: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    flexShrink: 0,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  reviewIconText: {
     flex: 1,
-    minWidth: 0,
+    gap: 1,
+  },
+  reviewColumns: {
+    flexDirection: "row",
+    marginTop: REVIEW_MED_BELOW_CIRCLE,
+    marginLeft: SPACING.screen + TRACK_TILES.disc + SPACING.md,
+    marginRight: REVIEW_MED_COLUMN_INSET,
+  },
+  reviewColumn: {
+    flex: 1,
+  },
+  reviewDoseColumn: {
+    flex: REVIEW_MED_DOSE_FLEX,
+  },
+  reviewDateColumn: {
+    flex: REVIEW_MED_DATE_FLEX,
+  },
+  reviewDateGroupNudge: {
+    marginLeft: SPACING.lg,
+  },
+  reviewTimeGroupNudge: {
+    marginLeft: SPACING.lg * 2,
+  },
+  reviewIconLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+  },
+  reviewIconValue: {
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: 21,
   },
   reviewInCardLabel: {
     marginTop: 0,
     marginBottom: 0,
     marginHorizontal: 0,
     letterSpacing: 0.8,
-  },
-  reviewEditBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reviewFieldRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: SPACING.md,
-  },
-  reviewFieldRowGap: {
-    marginTop: SPACING.md,
-  },
-  reviewFieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    flex: 1,
-  },
-  reviewFieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    textAlign: "right",
-    flex: 1,
-  },
-  reviewItemGap: {
-    marginTop: SPACING.lg,
   },
   footer: {
     flexDirection: "row",
@@ -901,7 +996,6 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
   },
   helpLinkText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    textDecorationLine: "underline",
+    ...HELP_NAV_LINK_LABEL,
   },
 });

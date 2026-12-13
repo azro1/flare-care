@@ -1,16 +1,18 @@
 import { useRoute } from "@react-navigation/native";
 import React, { useMemo } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { ScrollView } from "../lib/scrollViews";
+import { ScrollView } from "../../../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card } from "../components/MidnightLagoonCard";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { flareFieldErrorStyle } from "../components/FlareInput";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
-import type { AppointmentBriefRouteParams } from "../lib/appointmentBriefShared";
-import { useAppointmentBrief } from "../lib/useAppointmentBrief";
-import { useFlareColors } from "../theme";
-import { Brown_separator } from "../lib/brown_separator";
+import { AppointmentBriefScrollScreen } from "../../../components/AppointmentBriefScrollScreen";
+import { Card } from "../../../components/MidnightLagoonCard";
+import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
+import { flareFieldErrorStyle } from "../../../components/FlareInput";
+import { SPACING, TYPOGRAPHY } from "../../../designTokens";
+import type { AppointmentBriefRouteParams } from "../../../lib/appointmentBriefShared";
+import { useAppointmentBrief } from "../../../lib/useAppointmentBrief";
+import { useFlareColors } from "../../../theme";
+import { type as textRoles } from "../../../theme/typography";
+import { Brown_separator } from "../../../lib/brown_separator";
 
 type SessionUser = { id: string };
 
@@ -57,35 +59,25 @@ export function AppointmentBriefChangesScreen({ user }: { user: SessionUser }) {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.screen }]}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <SectionLabel text="Notable Changes" />
+    <AppointmentBriefScrollScreen paddingTop={SPACING.xl}>
+      <Card noPadding style={styles.detailsCard}>
+        <SectionLabel style={styles.groupLabel}>Notable Changes</SectionLabel>
         {talkingPointItems.length === 0 ? (
-          <Card>
-            <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-              No notable changes in this period.
-            </Text>
-          </Card>
+          <Text style={[styles.emptyText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            No notable changes in this period.
+          </Text>
         ) : (
-          <Card noPadding>
-            {talkingPointItems.map((item, index) => (
-              <View key={item.id}>
-                {index > 0 ? <Brown_separator /> : null}
-                <View style={styles.pointRow}>
-                  <Text style={[styles.pointText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                    {item.title}
-                  </Text>
-                </View>
+          talkingPointItems.map((item, index) => (
+            <View key={item.id}>
+              {index > 0 ? <Brown_separator /> : null}
+              <View style={styles.pointRow}>
+                <Text style={[textRoles.row, { color: c.text }]}>{item.title}</Text>
               </View>
-            ))}
-          </Card>
+            </View>
+          ))
         )}
-      </ScrollView>
-    </View>
+      </Card>
+    </AppointmentBriefScrollScreen>
   );
 }
 
@@ -101,14 +93,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  detailsCard: {
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.xxs,
+    marginBottom: 0,
+  },
+  groupLabel: {
+    marginTop: SPACING.md,
+    marginBottom: 0,
+    marginHorizontal: SPACING.card,
+  },
   emptyText: {
     fontSize: TYPOGRAPHY.fontSize.md,
+    paddingHorizontal: SPACING.card,
+    paddingBottom: SPACING.md,
   },
   pointRow: {
-    padding: SPACING.lg,
-  },
-  pointText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.card,
   },
 });

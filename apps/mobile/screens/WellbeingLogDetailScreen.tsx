@@ -1,18 +1,21 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_TAB_LUCIDE, FLARE_WEATHER_LUCIDE, FlareLucideIcon, type LucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "../components/MidnightLagoonCard";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
+import { DetailNotesBody } from "../components/MidnightLagoonDetailSection";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatAddedAtHeader } from "../lib/logDisplay";
+import { formatUkDate } from "../lib/formatUkDate";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
-import { HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
+import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
+import { TILE_CHIP } from "../lib/slateSage";
+import { type as textRoles } from "../theme/typography";
 import { formatWellbeingYesNoDisplay } from "../lib/wellbeingWizardShared";
 import {
   invalidateWellbeingListCache,
@@ -68,22 +71,67 @@ function DetailDeleteHeaderButton({ onPress, disabled }: { onPress: () => void; 
   );
 }
 
-function DetailSection({ title, fields }: { title: string; fields: { label: string; value: string }[] }) {
+function wellbeingDetailIcon(label: string): LucideIcon {
+  switch (label) {
+    case "Mood":
+      return FLARE_TAB_LUCIDE.care;
+    case "Energy":
+      return FLARE_TAB_LUCIDE.track;
+    case "Sleep quality":
+      return FLARE_CHROME_LUCIDE.moon;
+    case "Anxiety":
+      return FLARE_FEATURE_LUCIDE.wellbeing;
+    case "Pain / discomfort":
+      return FLARE_FEATURE_LUCIDE.symptoms;
+    case "IBD impact":
+      return FLARE_CHROME_LUCIDE.stethoscope;
+    case "Brain fog":
+      return FLARE_WEATHER_LUCIDE.cloudy;
+    case "Exercised":
+      return FLARE_FEATURE_LUCIDE.goingOut;
+    case "Social interaction":
+      return FLARE_CHROME_LUCIDE.brandMark;
+    case "Time outdoors":
+      return FLARE_CHROME_LUCIDE.sun;
+    default:
+      return FLARE_CHROME_LUCIDE.notes;
+  }
+}
+
+function WellbeingDetailFact({ label, value }: { label: string; value: string }) {
   const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   return (
-    <Card>
-      <SectionLabel style={styles.inCardLabel}>{title}</SectionLabel>
-      {fields.map((field, i) => (
-        <View key={field.label} style={[styles.fieldRow, i > 0 && styles.fieldRowGap]}>
-          <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-            {field.label}
-          </Text>
-          <Text style={[styles.fieldValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
-            {field.value}
-          </Text>
-        </View>
+    <View style={styles.fact}>
+      <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+        <FlareLucideIcon icon={wellbeingDetailIcon(label)} size={TRACK_TILES.iconSize} color={chip.icon} />
+      </View>
+      <View style={styles.factText}>
+        <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
+        <Text style={[textRoles.row, { color: c.text }]}>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
+function WellbeingDetailGroup({
+  title,
+  fields,
+  first,
+}: {
+  title: string;
+  fields: { label: string; value: string }[];
+  first?: boolean;
+}) {
+  const visible = fields.filter((field) => field.value !== "");
+  if (!visible.length) return null;
+  return (
+    <View>
+      <SectionLabel style={first ? styles.groupLabelFirst : styles.groupLabel}>{title}</SectionLabel>
+      {visible.map((field) => (
+        <WellbeingDetailFact key={field.label} label={field.label} value={field.value} />
       ))}
-    </Card>
+    </View>
   );
 }
 
@@ -95,7 +143,6 @@ export function WellbeingLogDetailScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
   const c = useFlareColors();
-  const insets = useSafeAreaInsets();
   const id = String((route.params as WellbeingLogDetailParams | undefined)?.id ?? "");
   const wellbeingId = parseInt(id, 10);
 
@@ -176,8 +223,6 @@ export function WellbeingLogDetailScreen({ user }: { user: SessionUser }) {
     };
   }, [deleting, handleEdit, loading, navigation, row]);
 
-  const bottomPad = Math.max(insets.bottom, 16) + 24;
-
   if (loading) {
     return (
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
@@ -194,7 +239,7 @@ export function WellbeingLogDetailScreen({ user }: { user: SessionUser }) {
   if (!row) {
     return (
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
-        <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}>
+        <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}>
           <Text style={[styles.mutedText, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
             Could not load this entry.
           </Text>
@@ -225,29 +270,60 @@ export function WellbeingLogDetailScreen({ user }: { user: SessionUser }) {
     { label: "Time outdoors", value: formatWellbeingYesNoDisplay(row.time_outdoors) },
   ];
 
+  const detailGroups = [
+    { title: "Feelings", fields: feelingsFields },
+    { title: "IBD", fields: ibdFields },
+    { title: "Activities", fields: activityFields },
+  ];
+  const notesText = row.notes?.trim() ?? "";
+  const addedLine = formatAddedAtHeader(row.created_at);
+  const logDate = formatUkDate(row.date);
+
   return (
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={[styles.addedHeader, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-            {formatAddedAtHeader(row.created_at)}
-          </Text>
-
-          <DetailSection title="Feelings" fields={feelingsFields} />
-          <DetailSection title="IBD" fields={ibdFields} />
-          <DetailSection title="Activities" fields={activityFields} />
-
-          {row.notes?.trim() ? (
-            <Card>
-              <SectionLabel style={styles.inCardLabel}>Notes</SectionLabel>
-              <Text style={[styles.notesText, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                {`\u201C${row.notes.trim()}\u201D`}
+          <Card
+            noPadding
+            style={[
+              styles.titleCard,
+              !c.isDark && {
+                overflow: "visible",
+                shadowColor: c.cardShadow.shadowColor,
+                shadowOpacity: c.cardShadow.shadowOpacity,
+                shadowRadius: c.cardShadow.shadowRadius,
+                shadowOffset: c.cardShadow.shadowOffset,
+                elevation: 0,
+              },
+            ]}
+          >
+            <View style={styles.titleRow}>
+              <Text style={[styles.title, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]} numberOfLines={1}>
+                {logDate || "Wellbeing"}
               </Text>
-            </Card>
+            </View>
+          </Card>
+
+          <Card noPadding style={styles.detailsCard}>
+            {detailGroups.map((group, index) => (
+              <WellbeingDetailGroup key={group.title} title={group.title} fields={group.fields} first={index === 0} />
+            ))}
+            {notesText ? (
+              <View>
+                <SectionLabel style={styles.groupLabel}>Notes</SectionLabel>
+                <View style={styles.notes}>
+                  <DetailNotesBody notes={notesText} />
+                </View>
+              </View>
+            ) : null}
+          </Card>
+
+          {addedLine ? (
+            <Text style={[styles.added, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{addedLine}</Text>
           ) : null}
         </ScrollView>
       </View>
@@ -270,7 +346,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: SPACING.screen,
-    paddingTop: SPACING.lg,
+    paddingTop: SPACING.screen,
   },
   centered: {
     flex: 1,
@@ -281,38 +357,65 @@ const styles = StyleSheet.create({
   mutedText: {
     fontSize: TYPOGRAPHY.fontSize.md,
   },
-  addedHeader: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    marginBottom: SPACING.lg,
+  titleCard: {
+    paddingTop: SPACING.xl,
+    paddingBottom: APPOINTMENT_DETAIL.heroPadding,
+    paddingHorizontal: APPOINTMENT_DETAIL.heroPadding,
   },
-  inCardLabel: {
-    marginTop: 0,
-    marginBottom: SPACING.md,
-    marginHorizontal: 0,
-    letterSpacing: 0.8,
-  },
-  fieldRow: {
+  titleRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: SPACING.md,
+    alignItems: "center",
+    gap: SPACING.sm,
   },
-  fieldRowGap: {
+  title: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
+  },
+  detailsCard: {
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.xxs,
+    marginBottom: 0,
+  },
+  groupLabelFirst: {
     marginTop: SPACING.md,
+    marginBottom: 0,
+    marginHorizontal: SPACING.card,
   },
-  fieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+  groupLabel: {
+    marginTop: SPACING.lg,
+    marginBottom: 0,
+    marginHorizontal: SPACING.card,
+  },
+  fact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.card,
+  },
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  factText: {
     flex: 1,
+    gap: APPOINTMENT_DETAIL.labelValueGap,
   },
-  fieldValue: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    textAlign: "right",
-    flex: 1,
+  factLabel: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
   },
-  notesText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-    lineHeight: 22,
-    fontStyle: "italic",
+  notes: {
+    paddingHorizontal: SPACING.card,
+    paddingBottom: SPACING.md,
+  },
+  added: {
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    textAlign: "center",
+    marginTop: SPACING.md,
   },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 2 },
   headerIconBtn: { width: HEADER_ACTION_BTN_WIDTH, height: 44, alignItems: "center", justifyContent: "center" },

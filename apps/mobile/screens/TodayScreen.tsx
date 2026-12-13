@@ -295,6 +295,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
     valueColor: string;
     valueFontFamily: string;
     showBell?: boolean;
+    isVisit?: boolean;
   }[] = [];
   if (stillMed?.kind === "medicine") {
     const clock = medicationClockLabel(stillMed.timeOfDay);
@@ -333,6 +334,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
   if (stillVisit) {
     stillItems.push({
       key: `visit-${stillVisit.id}`,
+      isVisit: true,
       when: visitToday ? "Today" : "Tomorrow",
       label: stillVisit.type?.trim() || "Appointment",
       value: visitTime(stillVisit),
@@ -458,7 +460,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
 
             {nextItem ? (
               <View>
-                <View style={[styles.heroBand, { backgroundColor: m3.heroBand }]}>
+                <View style={[styles.heroBand, { backgroundColor: colors.isDark ? m3.heroBand : "rgba(255, 255, 255, 0.14)" }]}>
                 <Text
                   style={[
                     styles.timelineWhen,
@@ -518,9 +520,27 @@ export function TodayScreen({ user }: TodayScreenProps) {
                       </Text>
                     ) : null}
                     <View style={styles.timelineTitleRow}>
-                      <Text style={[type.row, styles.timelineLabel, { color: m3.onSlab, fontFamily: TYPOGRAPHY.fontFamily.heroTitle }]} numberOfLines={1}>
+                      <Text
+                        style={[
+                          type.row,
+                          item.isVisit && item.value ? styles.visitName : styles.timelineLabel,
+                          { color: m3.onSlab, fontFamily: TYPOGRAPHY.fontFamily.heroTitle },
+                        ]}
+                        numberOfLines={1}
+                      >
                         {item.label}
                       </Text>
+                      {item.isVisit && item.value ? (
+                        <View
+                          pointerEvents="none"
+                          accessibilityElementsHidden
+                          importantForAccessibility="no-hide-descendants"
+                          style={[
+                            styles.visitTimeLink,
+                            { backgroundColor: colors.isDark ? HAIRLINE.colorDark : HAIRLINE.colorLight },
+                          ]}
+                        />
+                      ) : null}
                       {item.value ? (
                         <Text
                           numberOfLines={1}
@@ -840,6 +860,16 @@ const styles = StyleSheet.create({
   timelineLabel: {
     flex: 1,
     minWidth: 0,
+  },
+  visitName: {
+    flexShrink: 1,
+  },
+  visitTimeLink: {
+    flexGrow: 1,
+    flexShrink: 1,
+    height: HAIRLINE.weight,
+    marginLeft: SPACING.sm,
+    alignSelf: "center",
   },
   timelineValue: {
     marginLeft: SPACING.md,

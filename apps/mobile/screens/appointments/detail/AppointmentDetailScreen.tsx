@@ -1,48 +1,57 @@
-﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../../../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
-import type { LucideIcon } from "../lib/flareLucideIcons";
+import type { LucideIcon } from "../../../lib/flareLucideIcons";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { showFlareAlert } from "../components/FlareAlertHost";
-import { ScrollView } from "../lib/scrollViews";
+import { ActivityIndicator, InteractionManager, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { showFlareAlert } from "../../../components/FlareAlertHost";
+import { ScrollView } from "../../../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ConfirmModal } from "../components/ConfirmModal";
-import { Card } from "../components/MidnightLagoonCard";
-import { HeroCard } from "../components/MidnightLagoonHeroCard";
-import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
-import { formatAddedAtHeader } from "../lib/logDisplay";
-import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
-import { rescheduleAppointmentNotificationsForUser } from "../lib/medicationNotifications";
-import { invalidateAllAppointmentCaches } from "../lib/appointmentCaches";
+import { ConfirmModal } from "../../../components/ConfirmModal";
+import { Card } from "../../../components/MidnightLagoonCard";
+import { HeroCard } from "../../../components/MidnightLagoonHeroCard";
+import { invalidateDashboardSnapshot } from "../../../lib/dashboardSnapshotCache";
+import { recordRecentActivityEvent } from "../../../lib/recentActivityEvents";
+import { rescheduleAppointmentNotificationsForUser } from "../../../lib/medicationNotifications";
+import { invalidateAllAppointmentCaches } from "../../../lib/appointmentCaches";
 import {
   appointmentFormFromRow,
   appointmentPayloadFromForm,
+  getAppointmentsListCache,
   quickAppointmentFormState,
   reminderLabelFromMinutes,
   type AppointmentFormState,
   type AppointmentRow,
-} from "../lib/appointmentShared";
-import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
-import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
-import { type } from "../theme/typography";
-import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
-import { supabase, TABLES } from "../lib/supabase";
-import { useFlareColors } from "../theme";
-import { AppointmentSheet } from "./AppointmentsScreen";
-import { QuestionSheet } from "./AppointmentQuestionsPane";
+} from "../../../lib/appointmentShared";
+import { SLATE_SAGE, TILE_CHIP } from "../../../lib/slateSage";
+import { todayMaterial3 } from "../../../lib/todayMaterial3";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../../../designTokens";
+import { type } from "../../../theme/typography";
+import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../../../lib/layoutConstants";
+import { supabase, TABLES } from "../../../lib/supabase";
+import { useFlareColors } from "../../../theme";
+import { AppointmentSheet } from "../AppointmentsScreen";
+import { QuestionSheet } from "../questions/AppointmentQuestionsPane";
 import {
   emptyAppointmentQuestionForm,
   fetchAppointmentQuestionsForUser,
+  getAppointmentQuestionsCache,
   insertAppointmentQuestion,
   questionsForAppointment,
   updateAppointmentQuestion,
   type AppointmentQuestionFormState,
   type AppointmentQuestionRow,
-} from "../lib/appointmentQuestionsShared";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { TrayRow } from "../components/MidnightLagoonTray";
+} from "../../../lib/appointmentQuestionsShared";
+import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
 
 type SessionUser = { id: string };
+
+function withAlpha(hex: string, alpha: number): string {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
 
 export type AppointmentDetailParams = {
   id: string;
@@ -87,13 +96,16 @@ function DetailFact({
   icon,
   label,
   value,
+  link,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
+  link?: boolean;
 }) {
   const c = useFlareColors();
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const mapsLink = Boolean(link && value && value !== "Not set");
   return (
     <View style={styles.fact}>
       <View style={[styles.disc, { backgroundColor: chip.circle }]}>
@@ -101,7 +113,26 @@ function DetailFact({
       </View>
       <View style={styles.factText}>
         <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
-        <Text style={[type.row, { color: c.text }]}>{value}</Text>
+        {mapsLink ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`Open ${value} in Google Maps`}
+            onPress={() => {
+              Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`).catch(() => {});
+            }}
+          >
+            <Text
+              style={[
+                type.row,
+                { color: c.text, textDecorationLine: "underline", textDecorationColor: c.text },
+              ]}
+            >
+              {value}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={[type.row, { color: c.text }]}>{value}</Text>
+        )}
       </View>
     </View>
   );
@@ -124,15 +155,20 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
   const id = String((route.params as AppointmentDetailParams | undefined)?.id ?? "");
   const aptId = parseInt(id, 10);
 
-  const [loading, setLoading] = useState(true);
-  const [row, setRow] = useState<AppointmentRow | null>(null);
+  const cachedVisits = getAppointmentsListCache(user.id);
+  const cachedQuestions = getAppointmentQuestionsCache(user.id);
+  const cachedRow = cachedVisits?.find((item) => item.id === aptId) ?? null;
+  const [loading, setLoading] = useState(!cachedRow || !cachedQuestions);
+  const [row, setRow] = useState<AppointmentRow | null>(cachedRow);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [form, setForm] = useState<AppointmentFormState>(() => quickAppointmentFormState());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [questions, setQuestions] = useState<AppointmentQuestionRow[]>([]);
+  const [questions, setQuestions] = useState<AppointmentQuestionRow[]>(() =>
+    cachedQuestions && cachedRow ? questionsForAppointment(cachedQuestions.rows, aptId) : [],
+  );
   const [questionSheetOpen, setQuestionSheetOpen] = useState(false);
   const [questionForm, setQuestionForm] = useState<AppointmentQuestionFormState>(() => emptyAppointmentQuestionForm());
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
@@ -140,15 +176,27 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
   const [questionSaveError, setQuestionSaveError] = useState("");
   const deleteInFlight = useRef(false);
 
-  useEffect(() => {
-    const addQuestion = (route.params as AppointmentDetailParams | undefined)?.addQuestion;
-    if (!addQuestion || loading || !row) return;
-    setQuestionForm(emptyAppointmentQuestionForm());
-    setEditingQuestionId(null);
-    setQuestionSaveError("");
-    setQuestionSheetOpen(true);
-    navigation.setParams({ addQuestion: undefined });
-  }, [loading, navigation, route.params, row]);
+  useFocusEffect(
+    useCallback(() => {
+      const addQuestion = (route.params as AppointmentDetailParams | undefined)?.addQuestion;
+      if (!addQuestion || loading || !row) return undefined;
+      let cancelled = false;
+      const task = InteractionManager.runAfterInteractions(() => {
+        requestAnimationFrame(() => {
+          if (cancelled) return;
+          setQuestionForm(emptyAppointmentQuestionForm());
+          setEditingQuestionId(null);
+          setQuestionSaveError("");
+          setQuestionSheetOpen(true);
+          navigation.setParams({ addQuestion: undefined });
+        });
+      });
+      return () => {
+        cancelled = true;
+        task.cancel();
+      };
+    }, [loading, navigation, route.params, row]),
+  );
 
   const load = useCallback(async () => {
     if (!id || Number.isNaN(aptId)) {
@@ -156,15 +204,19 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    const knownVisit = getAppointmentsListCache(user.id)?.some((item) => item.id === aptId) ?? false;
+    const knownQuestions = getAppointmentQuestionsCache(user.id) != null;
+    if (!knownVisit || !knownQuestions) setLoading(true);
     const { data, error } = await supabase.from(TABLES.APPOINTMENTS).select("*").eq("user_id", user.id).eq("id", aptId).maybeSingle();
-    setRow(error || !data ? null : (data as AppointmentRow));
+    let nextQuestions: AppointmentQuestionRow[] = [];
     try {
       const all = await fetchAppointmentQuestionsForUser(user.id);
-      setQuestions(questionsForAppointment(all, aptId));
+      nextQuestions = questionsForAppointment(all, aptId);
     } catch {
-      setQuestions([]);
+      nextQuestions = [];
     }
+    setRow(error || !data ? null : (data as AppointmentRow));
+    setQuestions(nextQuestions);
     setLoading(false);
   }, [aptId, id, user.id]);
 
@@ -280,6 +332,9 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
   const whenLine = appointmentWhenLine(visitDate, row.time);
   const notes = row.notes?.trim() ?? "";
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const m3 = todayMaterial3(c.isDark);
+  const questionRipple = withAlpha(m3.primary, 0.12);
+  const addQuestionRipple = withAlpha(m3.onPrimary, 0.12);
 
   return (
     <>
@@ -300,26 +355,23 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
               },
             ]}
           >
-            {dayChip ? (
-              <View
-                style={[
-                  styles.dayPill,
-                  { backgroundColor: chip.circle },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.dayPillText,
-                    { color: chip.icon, fontFamily: TYPOGRAPHY.fontFamily.semibold },
-                  ]}
-                >
-                  {dayChip}
-                </Text>
-              </View>
-            ) : null}
-            <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
-              {row.type?.trim() || "Appointment"}
-            </Text>
+            <View style={styles.heroTitleRow}>
+              <Text style={[styles.heroTitle, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+                {row.type?.trim() || "Appointment"}
+              </Text>
+              {dayChip ? (
+                <View style={[styles.dayPill, { backgroundColor: chip.circle }]}>
+                  <Text
+                    style={[
+                      styles.dayPillText,
+                      { color: chip.icon, fontFamily: TYPOGRAPHY.fontFamily.semibold },
+                    ]}
+                  >
+                    {dayChip}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             {whenLine ? (
               <Text style={[styles.heroWhen, { color: c.mossCardText, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{whenLine}</Text>
             ) : null}
@@ -327,70 +379,62 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
 
           <Card
             noPadding
-            style={[
-              styles.detailsCard,
-              notes ? null : styles.cardAboveAdded,
-            ]}
+            style={[styles.detailsCard, styles.cardAboveAdded]}
           >
             <DetailFact icon={FLARE_CHROME_LUCIDE.person} label="Clinician" value={row.clinician_name?.trim() || "Not set"} />
             <DetailFact icon={FLARE_CHROME_LUCIDE.mapPin} label="Location" value={row.location?.trim() || "Not set"} />
             <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label="Reminder" value={reminderLabelFromMinutes(row.reminder_minutes_before)} />
+            <DetailFact icon={FLARE_CHROME_LUCIDE.notes} label="Notes" value={notes || "Not set"} />
           </Card>
 
-          {notes ? (
-            <Card
-              style={[styles.notesCard, styles.cardAboveAdded]}
-            >
-              <Text style={[styles.notesLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Notes</Text>
-              <Text style={[type.row, { color: c.text }]}>{notes}</Text>
-            </Card>
-          ) : null}
-
           <SectionLabel>Questions</SectionLabel>
-          <Card
-            noPadding
-            style={styles.questionsCard}
-          >
-            {questions.length === 0 ? (
-              <Text style={[styles.questionsEmpty, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                No questions yet.
-              </Text>
-            ) : (
-              questions.map((question) => (
-                <TrayRow
-                  key={question.id}
-                  icon={FLARE_CHROME_LUCIDE.help}
-                  label={question.body}
-                  showChevron
-                  onPress={() => {
-                    setQuestionForm({ body: question.body });
-                    setEditingQuestionId(question.id);
-                    setQuestionSaveError("");
-                    setQuestionSheetOpen(true);
-                  }}
-                />
-              ))
-            )}
+          <Card noPadding style={styles.questionsCard}>
+            {questions.length > 0 ? (
+              <View style={[styles.questionPanel, { backgroundColor: m3.surface }]}>
+                {questions.map((question) => (
+                  <Pressable
+                    key={question.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={question.body}
+                    android_ripple={{ color: questionRipple }}
+                    onPress={() => {
+                      setQuestionForm({ body: question.body });
+                      setEditingQuestionId(question.id);
+                      setQuestionSaveError("");
+                      setQuestionSheetOpen(true);
+                    }}
+                    hitSlop={{ top: SPACING.xs, bottom: SPACING.xs }}
+                    style={({ pressed }) => [
+                      styles.questionRow,
+                      pressed && Platform.OS !== "android" && { backgroundColor: questionRipple },
+                    ]}
+                  >
+                    <Text style={[styles.questionText, { color: m3.onSurface }]}>{question.body}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add question"
+              android_ripple={{ color: addQuestionRipple }}
               onPress={() => {
                 setQuestionForm(emptyAppointmentQuestionForm());
                 setEditingQuestionId(null);
                 setQuestionSaveError("");
                 setQuestionSheetOpen(true);
               }}
-              style={questions.length === 0 ? styles.addQuestionAfterEmpty : undefined}
+              style={({ pressed }) => [
+                styles.addQuestion,
+                { backgroundColor: m3.primary },
+                questions.length > 0 && styles.addQuestionAfterPanel,
+                pressed && Platform.OS !== "android" && { opacity: 0.92 },
+              ]}
             >
-              <Text style={[styles.addQuestionText, { color: c.link, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                Add question
-              </Text>
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={18} color={m3.onPrimary} />
+              <Text style={[styles.addQuestionText, { color: m3.onPrimary }]}>Add question</Text>
             </Pressable>
           </Card>
-
-          <Text style={[styles.added, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-            {formatAddedAtHeader(row.created_at)}
-          </Text>
         </ScrollView>
       </View>
 
@@ -449,15 +493,22 @@ const styles = StyleSheet.create({
   },
   hero: {
     marginTop: 0,
-    padding: APPOINTMENT_DETAIL.heroPadding,
+    paddingTop: SPACING.xl,
+    paddingBottom: APPOINTMENT_DETAIL.heroPadding,
+    paddingHorizontal: APPOINTMENT_DETAIL.heroPadding,
     borderWidth: 0,
   },
+  heroTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+    marginBottom: SPACING.xxs,
+  },
   dayPill: {
-    alignSelf: "flex-start",
+    flexShrink: 0,
     borderRadius: RADIUS.heroButton,
     paddingVertical: APPOINTMENT_DETAIL.pillPadY,
     paddingHorizontal: APPOINTMENT_DETAIL.pillPadX,
-    marginBottom: SPACING.md,
   },
   dayPillText: {
     fontSize: TYPOGRAPHY.fontSize.xs,
@@ -465,8 +516,9 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   heroTitle: {
+    flex: 1,
+    minWidth: 0,
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
-    marginBottom: SPACING.xxs,
   },
   heroWhen: {
     fontSize: TYPOGRAPHY.fontSize.button,
@@ -497,34 +549,44 @@ const styles = StyleSheet.create({
   factLabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,
   },
-  notesCard: {
-    paddingVertical: SPACING.screen,
-    paddingHorizontal: SPACING.card,
-  },
   questionsCard: {
-    paddingVertical: SPACING.screen,
-    paddingHorizontal: SPACING.card,
+    padding: SPACING.md,
+  },
+  questionPanel: {
+    borderRadius: RADIUS.tray,
+    overflow: "hidden",
+    paddingVertical: SPACING.sm,
+    gap: SPACING.xs,
+  },
+  questionRow: {
+    justifyContent: "center",
+    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.md,
+  },
+  questionText: {
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    lineHeight: type.row.lineHeight,
+  },
+  addQuestion: {
+    height: 48,
+    borderRadius: RADIUS.pill,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    overflow: "hidden",
+  },
+  addQuestionAfterPanel: {
+    marginTop: 10,
   },
   cardAboveAdded: {
     marginBottom: 0,
   },
-  notesLabel: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    marginBottom: APPOINTMENT_DETAIL.notesLabelGap,
-  },
-  added: {
-    fontSize: TYPOGRAPHY.fontSize.xs,
-    textAlign: "center",
-    marginTop: SPACING.lg,
-  },
-  questionsEmpty: {
-    fontSize: TYPOGRAPHY.fontSize.md,
-  },
-  addQuestionAfterEmpty: {
-    marginTop: TRACK_TILES.sectionGap,
-  },
   addQuestionText: {
-    fontSize: TYPOGRAPHY.fontSize.md,
+    fontFamily: TYPOGRAPHY.fontFamily.buttonBold,
+    fontSize: 18,
+    lineHeight: 22,
   },
   centered: {
     flex: 1,

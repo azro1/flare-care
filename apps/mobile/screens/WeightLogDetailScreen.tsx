@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FlareLucideIcon, type LucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -12,7 +12,7 @@ import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatUkTimeFromOccurred } from "../lib/bowelMovementShared";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE } from "../lib/layoutConstants";
+import { HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
 import {
   formatWeightKg,
   invalidateWeightListCache,
@@ -22,6 +22,7 @@ import {
   type WeightFormState,
   type WeightRow,
 } from "../lib/weightShared";
+import { TILE_CHIP } from "../lib/slateSage";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 import { WeightLogSheet } from "./WeightScreen";
@@ -217,26 +218,32 @@ export function WeightLogDetailScreen({ user }: { user: SessionUser }) {
     );
   }
 
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const detailRows: { label: string; value: string; icon: LucideIcon }[] = [
+    { label: "Date", value: formatWeightLogDate(row.date), icon: FLARE_CHROME_LUCIDE.calendar },
+    { label: "Weight", value: formatWeightKg(row.value_kg), icon: FLARE_FEATURE_LUCIDE.weight },
+  ];
+  if (notes) detailRows.push({ label: "Notes", value: notes, icon: FLARE_CHROME_LUCIDE.notes });
+
   return (
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}>
           <Card noPadding style={styles.logCard}>
-            {(
-              [
-                { label: "Date", value: formatWeightLogDate(row.date) },
-                { label: "Weight", value: formatWeightKg(row.value_kg) },
-                ...(notes ? [{ label: "Notes", value: notes }] : []),
-              ] as const
-            ).map((item, index, items) => {
+            {detailRows.map((item, index) => {
               const rowStyle =
-                index === 0 ? styles.rowFirst : index === items.length - 1 ? styles.rowLast : styles.rowMid;
+                index === 0 ? styles.rowFirst : index === detailRows.length - 1 ? styles.rowLast : styles.rowMid;
               return (
                 <View key={item.label}>
                   {index > 0 ? <Brown_separator /> : null}
-                  <View style={rowStyle}>
-                    <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>{item.label}</Text>
-                    <Text style={[styles.fieldValue, { color: c.text }]}>{item.value}</Text>
+                  <View style={[rowStyle, styles.rowBody]}>
+                    <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+                      <FlareLucideIcon icon={item.icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+                    </View>
+                    <View style={styles.rowText}>
+                      <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>{item.label}</Text>
+                      <Text style={[styles.fieldValue, { color: c.text }]}>{item.value}</Text>
+                    </View>
                   </View>
                 </View>
               );
@@ -293,6 +300,23 @@ const styles = StyleSheet.create({
   },
   rowLast: {
     paddingTop: ROW_CENTER_PAD,
+  },
+  rowBody: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+  },
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  rowText: {
+    flex: 1,
+    minWidth: 0,
   },
   fieldLabel: {
     fontFamily: TYPOGRAPHY.fontFamily.semibold,

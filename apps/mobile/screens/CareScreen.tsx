@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet, Linking } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -249,12 +249,14 @@ export function CareScreen({ user }: CareScreenProps) {
         <View style={styles.list}>
         {(() => {
           const visit = careReady ? nextAppointment : null;
-          const typeName = visit?.type?.trim() || "Appointment";
+          const typeRaw = visit?.type?.trim() ?? "";
+          const typeLabel = typeRaw.toUpperCase();
+          const typeName = typeRaw || "Appointment";
           const when = visit ? visitDayChip(visit.date) : null;
           const parts = visit ? visitDateParts(visit.date) : null;
           const dayLabel = when ?? parts?.short ?? "";
           const clock = visit ? visitClock(visit.time) : "";
-          const whenLine = [dayLabel, clock].filter(Boolean).join(" · ");
+          const whenLine = clock && dayLabel ? `${dayLabel} at ${clock}` : dayLabel || clock;
           const place = visit?.location?.trim() || "";
           const spokenWhen = [dayLabel, clock ? `at ${clock}` : ""].filter(Boolean).join(" ");
           const bandLabel = ["Next appointment", typeName, spokenWhen, place].filter(Boolean).join(", ");
@@ -279,37 +281,76 @@ export function CareScreen({ user }: CareScreenProps) {
                   accessibilityRole="button"
                   accessibilityLabel={bandLabel}
                   onPress={() => navigation.navigate("AppointmentDetail", { id: String(visit.id) })}
-                  style={[styles.nextBand, { backgroundColor: m3.heroBand }]}
+                  style={[styles.nextBand, { backgroundColor: colors.isDark ? m3.heroBand : "rgba(255, 255, 255, 0.14)" }]}
                 >
-                  <Text style={[styles.nextWhat, { color: m3.onSlab }]} numberOfLines={1}>
-                    {typeName}
-                  </Text>
-                  <Text style={[styles.nextWhen, { color: m3.onSlab }]} numberOfLines={1}>
-                    {whenLine}
-                  </Text>
-                  {place ? (
+                  {whenLine ? (
+                    <Text style={[styles.nextWhen, { color: m3.onSlab }]} numberOfLines={1}>
+                      {whenLine}
+                    </Text>
+                  ) : null}
+                  {typeLabel || place ? (
                     <View style={styles.nextWhereRow}>
-                      <View accessible={false} importantForAccessibility="no-hide-descendants">
-                        <FlareLucideIcon
-                          icon={FLARE_CHROME_LUCIDE.mapPin}
-                          size={CARE_NEXT_CARD.pinSize}
-                          color={m3.onSlab}
-                          strokeWidth={CARE_NEXT_CARD.buttonIconStroke}
-                        />
+                      {place ? (
+                        <View accessible={false} importantForAccessibility="no-hide-descendants">
+                          <FlareLucideIcon
+                            icon={FLARE_CHROME_LUCIDE.mapPin}
+                            size={CARE_NEXT_CARD.pinSize}
+                            color={m3.onSlab}
+                            strokeWidth={CARE_NEXT_CARD.buttonIconStroke}
+                          />
+                        </View>
+                      ) : null}
+                      <View style={styles.nextPlaceText}>
+                        {typeLabel ? (
+                          <Text
+                            style={[
+                              styles.nextWhere,
+                              styles.nextPlaceLine,
+                              { color: colors.isDark ? m3.onSlab : "rgba(255, 255, 255, 0.8)" },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {place ? `${typeLabel} · ` : typeLabel}
+                          </Text>
+                        ) : null}
+                        {place ? (
+                          <Pressable
+                            accessibilityRole="link"
+                            accessibilityLabel={`Open ${place} in Google Maps`}
+                            onPress={() => {
+                              Linking.openURL(
+                                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`,
+                              ).catch(() => {});
+                            }}
+                            style={styles.nextPlaceLink}
+                          >
+                            <Text
+                              style={[
+                                styles.nextWhere,
+                                styles.nextPlaceLine,
+                                {
+                                  color: colors.isDark ? m3.onSlab : "rgba(255, 255, 255, 0.8)",
+                                  textDecorationLine: "underline",
+                                  textDecorationColor: colors.isDark ? m3.onSlab : "rgba(255, 255, 255, 0.8)",
+                                },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {place}
+                            </Text>
+                          </Pressable>
+                        ) : null}
                       </View>
-                      <Text style={[styles.nextWhere, { color: m3.onSlab }]} numberOfLines={1}>
-                        {place}
-                      </Text>
                     </View>
                   ) : null}
                 </Pressable>
               ) : (
-                <View style={[styles.nextBand, styles.nextBandFlush, { backgroundColor: m3.heroBand }]}>
+                <View style={[styles.nextBand, styles.nextBandFlush, styles.nextBandEmpty, { backgroundColor: m3.heroBand }]}>
                   <Text style={[styles.nextEmptyTitle, { color: m3.onSlab }]} numberOfLines={2}>
-                    No upcoming appointments
+                    No appointments
                   </Text>
                   <Text style={[styles.nextWhere, { color: m3.onSlab }]} numberOfLines={2}>
-                    Keep your care organised so you never miss an appointment.
+                    Keep your care organised so you never miss a visit.
                   </Text>
                 </View>
               )}
@@ -322,7 +363,11 @@ export function CareScreen({ user }: CareScreenProps) {
                     ? navigation.navigate("AppointmentDetail", { id: String(visit.id), addQuestion: true })
                     : openAddAppointment()
                 }
-                style={[styles.nextButton, visit ? null : styles.nextButtonEmpty, { backgroundColor: m3.slabButton }]}
+                style={[
+                  styles.nextButton,
+                  visit ? null : styles.nextButtonEmpty,
+                  { backgroundColor: colors.isDark ? m3.surface : m3.slabButton },
+                ]}
               >
                 {({ pressed }) => (
                   <>
@@ -340,7 +385,14 @@ export function CareScreen({ user }: CareScreenProps) {
                         strokeWidth={CARE_NEXT_CARD.buttonIconStroke}
                       />
                     </View>
-                    <Text style={[styles.nextButtonLabel, { color: m3.onSlabButton }]}>{buttonLabel}</Text>
+                    <Text
+                      style={[
+                        visit ? styles.nextButtonLabelBooked : styles.nextButtonLabel,
+                        { color: m3.onSlabButton },
+                      ]}
+                    >
+                      {buttonLabel}
+                    </Text>
                   </>
                 )}
               </Pressable>
@@ -458,27 +510,25 @@ const styles = StyleSheet.create({
     padding: TODAY_M3_LAYOUT.cardPad,
   },
   nextTitle: {
-    fontFamily: TYPOGRAPHY.fontFamily.bold,
-    fontSize: CARE_NEXT_CARD.titleSize,
-    lineHeight: CARE_NEXT_CARD.titleLine,
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: TODAY_M3_LAYOUT.slabHeadingSize,
+    lineHeight: TODAY_M3_LAYOUT.slabHeadingLineHeight,
   },
   nextBandFlush: {
     marginTop: 0,
   },
+  nextBandEmpty: {
+    marginTop: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
+    padding: SPACING.screen,
+    minHeight: CARE_NEXT_CARD.bandHeight,
+  },
   nextBand: {
     marginTop: CARE_NEXT_CARD.sectionGap,
-    minHeight: CARE_NEXT_CARD.bandHeight,
     borderRadius: CARE_NEXT_CARD.bandRadius,
     marginHorizontal: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.lg,
     paddingHorizontal: SPACING.lg,
-  },
-  nextWhat: {
-    fontFamily: TYPOGRAPHY.fontFamily.semibold,
-    fontSize: CARE_NEXT_CARD.whatSize,
-    lineHeight: CARE_NEXT_CARD.whatLine,
-    marginBottom: CARE_NEXT_CARD.whatToWhen,
   },
   nextWhen: {
     fontFamily: TYPOGRAPHY.fontFamily.bold,
@@ -497,11 +547,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: CARE_NEXT_CARD.pinGap,
   },
+  nextPlaceText: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexShrink: 1,
+  },
+  nextPlaceLink: {
+    flexShrink: 1,
+  },
   nextWhere: {
     flexShrink: 1,
     fontFamily: TYPOGRAPHY.fontFamily.semibold,
     fontSize: CARE_NEXT_CARD.whereSize,
     lineHeight: CARE_NEXT_CARD.whereLine,
+  },
+  nextPlaceLine: {
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
   },
   nextButton: {
     marginTop: CARE_NEXT_CARD.sectionGap,
@@ -515,11 +576,17 @@ const styles = StyleSheet.create({
     gap: CARE_NEXT_CARD.buttonGap,
   },
   nextButtonEmpty: {
-    marginTop: SPACING.card,
+    marginTop: SPACING.screen,
+    marginBottom: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
   },
   nextButtonLabel: {
     fontFamily: TYPOGRAPHY.fontFamily.semibold,
     fontSize: CARE_NEXT_CARD.buttonLabelSize,
     lineHeight: CARE_NEXT_CARD.buttonLabelLine,
+  },
+  nextButtonLabelBooked: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: CARE_NEXT_CARD.buttonLabelSize,
+    lineHeight: 22,
   },
 });

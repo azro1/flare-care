@@ -2,15 +2,15 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { useNavigation } from "@react-navigation/native";
 import React, { useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
-import { PrimaryButton } from "../components/FlareButton";
-import { flareFieldErrorStyle, FlareInputTrigger } from "../components/FlareInput";
-import { AppointmentBriefScrollScreen } from "../components/AppointmentBriefScrollScreen";
-import { Card } from "../components/MidnightLagoonCard";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { formatUkDate } from "../lib/formatUkDate";
-import { resolveBriefPeriod } from "../lib/appointmentBriefShared";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { useFlareColors } from "../theme";
+import { PrimaryButton } from "../../../components/FlareButton";
+import { flareFieldErrorStyle, FlareInputTrigger } from "../../../components/FlareInput";
+import { AppointmentBriefScrollScreen } from "../../../components/AppointmentBriefScrollScreen";
+import { Card } from "../../../components/MidnightLagoonCard";
+import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
+import { formatUkDate } from "../../../lib/formatUkDate";
+import { resolveBriefPeriod } from "../../../lib/appointmentBriefShared";
+import { SPACING, TYPOGRAPHY } from "../../../designTokens";
+import { useFlareColors } from "../../../theme";
 
 type SessionUser = { id: string };
 

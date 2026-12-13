@@ -49,7 +49,7 @@ import { bowelLogFormSchema } from "../lib/bowelLogFormSchema";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { useLogListSelection } from "../lib/useLogListSelection";
-import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, FLARE_LINE_HEIGHT, CARD_SECTION_INNER_GAP, NAV_ROW_CHEVRON_SIZE, SCREEN_EDGE_PADDING, TIME_PICKER_MINUTE_INTERVAL, TRACK_TILES, UNDER_CARD_LINK, bottomTabBarHeight } from "../lib/layoutConstants";
+import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, FLARE_LINE_HEIGHT, CARD_SECTION_INNER_GAP, HELP_NAV_LINK_LABEL, NAV_ROW_CHEVRON_SIZE, SCREEN_EDGE_PADDING, TIME_PICKER_MINUTE_INTERVAL, TRACK_TILES, UNDER_CARD_LINK, bottomTabBarHeight } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { formatUkDate } from "../lib/formatUkDate";
 import { supabase, TABLES } from "../lib/supabase";
@@ -715,9 +715,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   guideLink: {
-    fontSize: FLARE_FONT_SIZE.body,
-    fontFamily: FLARE_FONT_FAMILY.regular,
-    textDecorationLine: "underline",
+    ...HELP_NAV_LINK_LABEL,
   },
   whenBlock: { marginBottom: 22 },
   whenRow: { flexDirection: "row", gap: STACKED_DETAIL_ROW_EDGE },

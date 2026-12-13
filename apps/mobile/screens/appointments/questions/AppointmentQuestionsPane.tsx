@@ -1,27 +1,28 @@
-﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../../../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { showFlareAlert } from "../components/FlareAlertHost";
-import { ScrollView } from "../lib/scrollViews";
-import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../components/FormSheet";
-import { flareFieldErrorStyle, FlareTextInput } from "../components/FlareInput";
-import { Card } from "../components/MidnightLagoonCard";
-import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
-import { InfoHintButton } from "../components/InfoHintButton";
-import { TrayRow } from "../components/MidnightLagoonTray";
-import { ConfirmModal } from "../components/ConfirmModal";
-import { useDeferredListLoading } from "../lib/useDeferredListLoading";
-import { useLogListSelection } from "../lib/useLogListSelection";
+import { showFlareAlert } from "../../../components/FlareAlertHost";
+import { ScrollView } from "../../../lib/scrollViews";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../../../components/FormSheet";
+import { flareFieldErrorStyle, FlareTextInput } from "../../../components/FlareInput";
+import { Card } from "../../../components/MidnightLagoonCard";
+import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
+import { InfoHintButton } from "../../../components/InfoHintButton";
+import { TrayRow } from "../../../components/MidnightLagoonTray";
+import { ConfirmModal } from "../../../components/ConfirmModal";
+import { useDeferredListLoading } from "../../../lib/useDeferredListLoading";
+import { useLogListSelection } from "../../../lib/useLogListSelection";
 import {
   fetchAppointmentsForUser,
   findNextUpcomingAppointment,
+  getAppointmentsListCache,
   splitAppointmentsByTab,
   type AppointmentRow,
-} from "../lib/appointmentShared";
-import { formatUkDate } from "../lib/formatUkDate";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { TRACK_TILES } from "../lib/layoutConstants";
+} from "../../../lib/appointmentShared";
+import { formatUkDate } from "../../../lib/formatUkDate";
+import { SPACING, TYPOGRAPHY } from "../../../designTokens";
+import { TRACK_TILES } from "../../../lib/layoutConstants";
 import {
   APPOINTMENT_QUESTIONS_HINT,
   appointmentQuestionFormFromRow,
@@ -34,8 +35,8 @@ import {
   validateAppointmentQuestionForm,
   type AppointmentQuestionFormState,
   type AppointmentQuestionRow,
-} from "../lib/appointmentQuestionsShared";
-import { useFlareColors } from "../theme";
+} from "../../../lib/appointmentQuestionsShared";
+import { useFlareColors } from "../../../theme";
 
 type SessionUser = { id: string };
 
@@ -168,10 +169,12 @@ export function AppointmentQuestionsPane({
   const c = useFlareColors();
   const navigation = useNavigation<any>();
   const cached = getAppointmentQuestionsCache(user.id);
+  const cachedVisits = getAppointmentsListCache(user.id);
   const [rows, setRows] = useState<AppointmentQuestionRow[]>(() => cached?.rows ?? []);
-  const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentRow[]>(() => cachedVisits ?? []);
+  const [visitsReady, setVisitsReady] = useState(() => cachedVisits !== undefined);
   const [visitId, setVisitId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(() => cached == null);
+  const [loading, setLoading] = useState(() => cached == null || cachedVisits === undefined);
   const [form, setForm] = useState<AppointmentQuestionFormState>(() => emptyAppointmentQuestionForm());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -227,6 +230,7 @@ export function AppointmentQuestionsPane({
           showFlareAlert("Could not load", message);
         }
       } finally {
+        setVisitsReady(true);
         setLoading(false);
       }
     },
@@ -241,12 +245,13 @@ export function AppointmentQuestionsPane({
   useEffect(() => {
     if (!headerActive) return;
     const seed = getAppointmentQuestionsCache(user.id);
-    if (seed) {
-      setRows(seed.rows);
-      setLoading(false);
-    } else {
-      setLoading(true);
+    const visitSeed = getAppointmentsListCache(user.id);
+    if (seed) setRows(seed.rows);
+    if (visitSeed) {
+      setAppointments(visitSeed);
+      setVisitsReady(true);
     }
+    if (seed == null || visitSeed === undefined) setLoading(true);
     void refreshRef.current({ alertOnError: true });
   }, [headerActive, user.id]);
 
@@ -348,7 +353,7 @@ export function AppointmentQuestionsPane({
     [upcomingAppointments, rows],
   );
   const looseQuestions = rows.filter((row) => row.appointment_id == null);
-  const listEmpty = !loading && questionGroups.length === 0 && looseQuestions.length === 0;
+  const listEmpty = !loading && visitsReady && questionGroups.length === 0 && looseQuestions.length === 0;
 
   return (
     <>

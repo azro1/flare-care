@@ -5,8 +5,10 @@ import { Card } from "./MidnightLagoonCard";
 import { SectionLabel } from "./MidnightLagoonSectionLabel";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { FlareLucideIcon, FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
-import { SUMMARY_BRIEF } from "../lib/layoutConstants";
+import { APPOINTMENT_DETAIL, NAV_ROW_CHEVRON_SIZE, SUMMARY_BRIEF, TRACK_TILES } from "../lib/layoutConstants";
+import { TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
+import { type as textRoles } from "../theme/typography";
 import { Brown_separator } from "../lib/brown_separator";
 
 export type BriefMetricRow = {
@@ -28,6 +30,7 @@ export function BriefMetricCard({
   rows: BriefMetricRow[];
 }) {
   const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
 
   return (
     <View>
@@ -35,8 +38,6 @@ export function BriefMetricCard({
         <SectionLabel
           text={label}
           style={{
-            fontSize: TYPOGRAPHY.fontSize.xs,
-            letterSpacing: TYPOGRAPHY.fontSize.xs * 0.08,
             marginTop: 0,
             marginBottom: note ? SPACING.xs : SUMMARY_BRIEF.labelGap,
             marginLeft: SPACING.xs,
@@ -51,13 +52,15 @@ export function BriefMetricCard({
         {rows.map((row, index) => {
           const body = (
             <>
-              <FlareLucideIcon icon={row.icon} size={SUMMARY_BRIEF.iconSize} color={c.primary} />
+              <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+                <FlareLucideIcon icon={row.icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+              </View>
               <View style={styles.textBlock}>
-                <Text style={[styles.label, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>{row.label}</Text>
-                <Text style={[styles.value, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{row.value}</Text>
+                <Text style={[styles.label, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{row.label}</Text>
+                <Text style={[textRoles.row, { color: c.text }]}>{row.value}</Text>
               </View>
               {row.onPress ? (
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={SUMMARY_BRIEF.chevronSize} color={c.textSecondary} />
+                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
               ) : null}
             </>
           );
@@ -103,19 +106,24 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACING.card,
-    padding: SPACING.lg,
+    gap: SPACING.md,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.card,
+  },
+  disc: {
+    width: TRACK_TILES.disc,
+    height: TRACK_TILES.disc,
+    borderRadius: TRACK_TILES.disc / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   textBlock: {
     flex: 1,
     minWidth: 0,
+    gap: APPOINTMENT_DETAIL.labelValueGap,
   },
   label: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-  },
-  value: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    lineHeight: TYPOGRAPHY.fontSize.sm * 1.35,
-    marginTop: SUMMARY_BRIEF.valueGap,
+    fontSize: TYPOGRAPHY.fontSize.xs,
   },
 });

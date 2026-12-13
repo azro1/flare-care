@@ -365,7 +365,7 @@ export function OutputScreen({ user }: { user: SessionUser }) {
     () => (
       <InfoHintButton
         title="Fluid Output"
-        message="Select a category to track your fluid output. Each tab displays its own total for today."
+        message="Select a category to track your fluid output. Each tab adds up its own total."
         accessibilityLabel="About Fluid Output"
       />
     ),
@@ -496,7 +496,7 @@ export function OutputScreen({ user }: { user: SessionUser }) {
 
           {todayKindMl != null ? (
             <Card>
-              <Text style={[styles.totalLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Today's total</Text>
+              <Text style={[styles.totalLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>Total</Text>
               <Text style={[styles.totalValue, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
                 {formatOutputMl(todayKindMl)}
               </Text>

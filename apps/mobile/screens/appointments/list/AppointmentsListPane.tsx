@@ -1,23 +1,23 @@
-﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon, FLARE_FEATURE_LUCIDE } from "../../../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { showFlareAlert } from "../components/FlareAlertHost";
+import { showFlareAlert } from "../../../components/FlareAlertHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScrollView } from "../lib/scrollViews";
-import { ConfirmModal } from "../components/ConfirmModal";
-import { Card } from "../components/MidnightLagoonCard";
-import { TrayRow } from "../components/MidnightLagoonTray";
-import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/TrackerThumbFab";
-import { WriggleReminderBell } from "../components/WriggleReminderBell";
-import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
-import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
-import { useLogListSelection } from "../lib/useLogListSelection";
-import { type AppointmentsListState } from "../lib/useAppointmentsList";
-import { formatUkDateShort } from "../lib/formatUkDate";
-import { rescheduleAppointmentNotificationsForUser } from "../lib/medicationNotifications";
-import { invalidateAllAppointmentCaches } from "../lib/appointmentCaches";
-import { useDeferredListLoading } from "../lib/useDeferredListLoading";
+import { ScrollView } from "../../../lib/scrollViews";
+import { ConfirmModal } from "../../../components/ConfirmModal";
+import { Card } from "../../../components/MidnightLagoonCard";
+import { TrayRow } from "../../../components/MidnightLagoonTray";
+import { TrackerThumbFab, useTrackerThumbFabLayout } from "../../../components/TrackerThumbFab";
+import { WriggleReminderBell } from "../../../components/WriggleReminderBell";
+import { invalidateDashboardSnapshot } from "../../../lib/dashboardSnapshotCache";
+import { recordRecentActivityEvent } from "../../../lib/recentActivityEvents";
+import { useLogListSelection } from "../../../lib/useLogListSelection";
+import { type AppointmentsListState } from "../../../lib/useAppointmentsList";
+import { formatUkDateShort } from "../../../lib/formatUkDate";
+import { rescheduleAppointmentNotificationsForUser } from "../../../lib/medicationNotifications";
+import { invalidateAllAppointmentCaches } from "../../../lib/appointmentCaches";
+import { useDeferredListLoading } from "../../../lib/useDeferredListLoading";
 import {
   APPOINTMENTS_FEATURE_ICON,
   appointmentHasReminder,
@@ -27,10 +27,10 @@ import {
   setApptsListExpandedCount,
   splitAppointmentsByTab,
   type AppointmentsTab,
-} from "../lib/appointmentShared";
-import { SPACING, TYPOGRAPHY } from "../designTokens";
-import { NAV_ROW_CHEVRON_SIZE, TRACK_TILES, UNDER_CARD_LINK } from "../lib/layoutConstants";
-import { useFlareColors } from "../theme";
+} from "../../../lib/appointmentShared";
+import { SPACING, TYPOGRAPHY } from "../../../designTokens";
+import { NAV_ROW_CHEVRON_SIZE, TRACK_TILES, UNDER_CARD_LINK } from "../../../lib/layoutConstants";
+import { useFlareColors } from "../../../theme";
 
 type SessionUser = { id: string };
 

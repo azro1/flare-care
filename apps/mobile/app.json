@@ -12,7 +12,13 @@
       "image": "./assets/putty logo/flarecare-launch.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFF8F5",
-      "imageWidth": 183
+      "imageWidth": 183,
+      "dark": {
+        "image": "./assets/putty logo/sand-flarecare-launch.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#151311",
+        "imageWidth": 183
+      }
     },
     "ios": {
       "supportsTablet": true,
