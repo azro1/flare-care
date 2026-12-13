@@ -330,9 +330,9 @@ try {
   // Expo Go on Android SDK53+ does not support remote push API.
 }
 
-/** Cocoa Pulse on light pages. Sand Pulse on dark pages. Same 436×237 frame as the old mark. */
-const COCOA_PULSE = require("./assets/putty logo/coco-pulse.png");
-const SAND_PULSE = require("./assets/putty logo/sand-pulse.png");
+/** Rosewood Clay pulse. Light pages and dark pages. Same 436×237 frame. */
+const COCOA_PULSE = require("./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-pulse-light.png");
+const SAND_PULSE = require("./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-sand-pulse-dark.png");
 function pulseLogo(isDark: boolean) {
   return isDark ? SAND_PULSE : COCOA_PULSE;
 }
@@ -2885,20 +2885,6 @@ function HydrationScreen({ user }: { user: SessionUser }) {
       <LogHistoryCard style={styles.hydrationCard}>
         <View style={styles.hydrationCardBody}>
         <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[
-            styles.hydrationMark,
-            { backgroundColor: (c.isDark ? TILE_CHIP.dark : TILE_CHIP.light).circle },
-          ]}
-        >
-          <FlareLucideIcon
-            icon={FLARE_FEATURE_LUCIDE.hydration}
-            size={TRACK_TILES.iconSize}
-            color={(c.isDark ? TILE_CHIP.dark : TILE_CHIP.light).icon}
-          />
-        </View>
-        <View
           pointerEvents="box-none"
           style={[
             styles.hydrationEditTargetSlot,
@@ -2929,11 +2915,11 @@ function HydrationScreen({ user }: { user: SessionUser }) {
                 {pressed ? (
                   <View
                     pointerEvents="none"
-                    style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(111, 90, 74, 0.08)" }]}
+                    style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(113, 88, 87, 0.08)" }]}
                   />
                 ) : null}
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.pencil} size={16} color={c.primary} />
-                <Text style={[styles.hydrationEditTargetText, { color: c.primary }]}>Edit target</Text>
+                <Text style={[styles.hydrationEditTargetText, { color: c.primary }]}>Edit</Text>
               </>
             )}
           </Pressable>
@@ -5938,7 +5924,6 @@ function ThemedStatusBar({ authScreenActive: _authScreenActive }: { authScreenAc
   return <StatusBar style={colors.isDark ? "light" : "dark"} translucent backgroundColor="transparent" />;
 }
 
-const HYDRATION_CORNER_CONTROL = 38;
 const HYDRATION_EDIT_TARGET_HEIGHT = 32;
 const HYDRATION_EDIT_TARGET_FOCUS = 2;
 
@@ -6867,20 +6852,9 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     alignItems: "center",
     gap: 18,
-    paddingTop: SPACING.md + HYDRATION_CORNER_CONTROL + SPACING.md,
+    paddingTop: SPACING.md + HYDRATION_EDIT_TARGET_HEIGHT + SPACING.sm,
     paddingBottom: 24,
     paddingHorizontal: 16,
-  },
-  hydrationMark: {
-    position: "absolute",
-    top: SPACING.md,
-    left: SPACING.md,
-    zIndex: 2,
-    width: HYDRATION_CORNER_CONTROL,
-    height: HYDRATION_CORNER_CONTROL,
-    borderRadius: HYDRATION_CORNER_CONTROL / 2,
-    alignItems: "center",
-    justifyContent: "center",
   },
   hydrationEditTargetSlot: {
     position: "absolute",

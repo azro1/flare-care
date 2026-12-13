@@ -315,8 +315,8 @@ export const UNDER_CARD_LINK = {
   gapFromCard: 24,
   /** Card edge to the top of the words. History “Your activity” and Symptom Logs “load more logs”. */
   gapToWords: 36,
-  colorLight: "#6F5A4A",
-  colorDark: "#DCC2AE",
+  colorLight: "#715857",
+  colorDark: "#DEBFBF",
 } as const;
 
 /** Track hub tiles. */

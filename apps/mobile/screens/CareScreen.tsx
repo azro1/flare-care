@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   nextBandEmpty: {
-    marginTop: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
+    marginTop: SPACING.screen - TODAY_M3_LAYOUT.cardPad + SPACING.xs,
     padding: SPACING.screen,
     minHeight: CARE_NEXT_CARD.bandHeight,
   },
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
   },
   nextButtonEmpty: {
     marginTop: SPACING.screen,
-    marginBottom: SPACING.screen - TODAY_M3_LAYOUT.cardPad,
+    marginBottom: SPACING.screen - TODAY_M3_LAYOUT.cardPad + SPACING.xs,
   },
   nextButtonLabel: {
     fontFamily: TYPOGRAPHY.fontFamily.semibold,

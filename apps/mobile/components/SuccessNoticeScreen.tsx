@@ -18,8 +18,8 @@ import {
 } from "../lib/layoutConstants";
 import { useFlareColors } from "../theme";
 import { type } from "../theme/typography";
-const COCOA_PUTTY_CHECK = require("../assets/putty logo/coco-putty-check-circle-transparent.png");
-const SAND_PUTTY_CHECK = require("../assets/putty logo/sand-putty-check-circle-transparent.png");
+const COCOA_PUTTY_CHECK = require("../assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-putty-check-light.png");
+const SAND_PUTTY_CHECK = require("../assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-sand-putty-check-dark.png");
 /** Square check. coco and sand files are 399×399. */
 const SUCCESS_MARK_SIZE = 80;
 

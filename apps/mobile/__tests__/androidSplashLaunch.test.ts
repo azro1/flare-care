@@ -3,9 +3,9 @@ import path from "path";
 
 const mobileRoot = path.join(__dirname, "..");
 const resRoot = path.join(mobileRoot, "android", "app", "src", "main", "res");
-const PUTTY = "#FFF8F5";
-const SPLASH_IMAGE = "./assets/putty logo/flarecare-launch.png";
-const SAND_SPLASH_IMAGE = "./assets/putty logo/sand-flarecare-launch.png";
+const PUTTY = "#FFF8F7";
+const SPLASH_IMAGE = "./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-flarecare-launch-light.png";
+const SAND_SPLASH_IMAGE = "./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-flarecare-launch-dark.png";
 /** Dark page. Used only as the dark launch splash background. */
 const DARK_PAGE = "#151311";
 /** On-screen width. The picture is 4× this, so the phone does not stretch a small file. */
@@ -117,8 +117,8 @@ test("the launch path has no near-black color and one putty splash", () => {
 test("the splash picture is the 732 by 580 file at the current on-screen size", () => {
   const appJson = JSON.parse(read("app.json"));
   const resolved = require("../app.config.js")();
-  const file = path.join(mobileRoot, "assets", "putty logo", "flarecare-launch.png");
-  const sand = path.join(mobileRoot, "assets", "putty logo", "sand-flarecare-launch.png");
+  const file = path.join(mobileRoot, "assets", "putty logo", "new pallettes & assest", "rosewood clay", "rosewood-clay-flarecare-launch-light.png");
+  const sand = path.join(mobileRoot, "assets", "putty logo", "new pallettes & assest", "rosewood clay", "rosewood-clay-flarecare-launch-dark.png");
 
   expect(fs.existsSync(file)).toBe(true);
   expect(pngSize(file)).toEqual(SPLASH_PNG);
