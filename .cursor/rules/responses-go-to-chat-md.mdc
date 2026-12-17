@@ -1,0 +1,28 @@
+---
+description: Full replies go in chat.md. The right-hand chat sidebar gets one short pointer line at most.
+alwaysApply: true
+---
+
+# HARD RULE — replies go in chat.md
+
+The full reply belongs in `chat.md`. The chat on the right stays almost empty.
+
+## Do this
+
+- When responding to anything, write the full, detailed response in `chat.md` at the flare-care project root.
+- Leave Simon's section as it is. Replace only the reply under `## Cursor`.
+- In the right-hand Cursor chat sidebar, write one short line at most. That line only points to `chat.md`, where the full answer is.
+
+## Do not
+
+- Write more than that one short pointer line in the right-hand chat sidebar.
+- Put the full response, findings, or status in the sidebar, the terminal, or any other chat.
+- Write response text in any other file. Not notes, not docs, not a second reply file.
+
+## HARD RULE — wait for Simon's go-ahead
+
+This covers every task and any action, with no exception.
+
+Before doing anything at all, confirm with Simon and wait for his explicit go-ahead. That includes file edits, file reads, searches, web lookups, terminal commands, sending tasks, starting workers, and anything else.
+
+No task is exempt. Simon has stated this applies to every task, anything.

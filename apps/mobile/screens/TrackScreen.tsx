@@ -14,7 +14,6 @@ import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
 import { dashboardSnapshotByUserId } from "../lib/dashboardSnapshotCache";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import type { LucideIcon } from "../lib/flareLucideIcons";
 
 type SessionUser = { id: string };
@@ -213,13 +212,9 @@ export function TrackScreen({ user }: TrackScreenProps) {
         style={[styles.scroll, { backgroundColor: "transparent" }]}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 6, paddingBottom: bottomTabBarScrollInset(insets.bottom) },
+          { paddingTop: 0, paddingBottom: bottomTabBarScrollInset(insets.bottom) },
         ]}
       >
-        <View style={styles.menuRow}>
-          <HeaderOverflowMenu navigation={navigation} routeName="Track" edgePadding={0} compact />
-        </View>
-
         <Text style={[styles.sectionTitle, type.sectionHeading, { color: colors.text }]}>Check-ins</Text>
         {renderTiles(logTiles.slice(0, 3))}
 

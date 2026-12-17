@@ -174,7 +174,7 @@ function CollapsingHeader({
           {/* Row already insets both sides — don't also apply options container edge padding. */}
           <View style={[headerLeftContainerStyle, styles.headerSideSlot]}>{headerLeft}</View>
           <View style={styles.headerSideSpacer} />
-          <View style={[headerRightContainerStyle, styles.headerSideSlot, styles.headerRightSlot]}>
+          <View style={[headerRightContainerStyle, styles.headerSideSlot]}>
             {headerRight}
           </View>
         </View>
@@ -330,10 +330,6 @@ const styles = StyleSheet.create({
     paddingRight: 0,
     marginLeft: 0,
     marginRight: 0,
-  },
-  /** Light trailing nudge so ⋮ sits closer to native-stack screens (half screen-edge). */
-  headerRightSlot: {
-    paddingRight: SCREEN_EDGE_PADDING / 2,
   },
   headerSideSpacer: {
     flex: 1,

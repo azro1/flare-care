@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-18T11:50:00.000Z",
+  "generatedAt": "2026-12-12T22:32:00.000Z",
   "title": "Design System: FlareCare",
   "extensions": {
     "colorMeta": {
@@ -225,9 +225,9 @@
       "name": "Bottom Bar",
       "kind": "nav",
       "refersTo": "nav-bar",
-      "description": "Floating tab bar. 56px, 16px corners, 1px line.",
+      "description": "Floating tab bar. 56px, 16px corners, no outline, soft shadow. The active tab is a cobalt pill.",
       "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-active\">Today</span><span>Track</span><span>Care</span><span>Profile</span></nav>",
-      "css": ".ds-nav { display: flex; justify-content: space-around; align-items: center; height: 56px; background: #141A1C; color: #9AA8A2; border: 1px solid rgba(160,180,170,0.16); border-radius: 16px; box-shadow: 0 4px 8px rgba(0,0,0,0.25); font-family: 'DM Sans', sans-serif; font-size: 10px; } .ds-nav-active { color: #1E4D8C; }"
+      "css": ".ds-nav { display: flex; justify-content: space-around; align-items: center; height: 56px; background: #141A1C; color: #9AA8A2; border: none; border-radius: 16px; box-shadow: 0 4px 8px rgba(0,0,0,0.25); font-family: 'DM Sans', sans-serif; font-size: 10px; } .ds-nav-active { color: #8AAEE8; background: #1E4D8C; border-radius: 999px; padding: 4px 10px; }"
     }
   ],
   "narrative": {
@@ -249,7 +249,7 @@
     "dos": [
       "Do keep light and dark as one Slate Sage system.",
       "Do take spacing, radius, and type from the shared scales.",
-      "Do leave the bottom bar at 56px with its 1px line.",
+      "Do leave the bottom bar at 56px, with no outline.",
       "Do use row cobalt only for icons on dark rows."
     ],
     "donts": [

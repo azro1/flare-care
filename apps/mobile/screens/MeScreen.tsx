@@ -7,7 +7,7 @@ import { TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { bottomTabBarScrollInset, FLARE_FONT_SIZE } from "../lib/layoutConstants";
-import { confirmLogOut, HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
+import { confirmLogOut } from "../components/HeaderOverflowMenu";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { todayMaterial3 } from "../lib/todayMaterial3";
 import { FLARE_CHROME_LUCIDE } from "../lib/flareLucideIcons";
@@ -45,12 +45,9 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 6, paddingBottom: bottomTabBarScrollInset(insets.bottom) },
+          { paddingTop: 0, paddingBottom: bottomTabBarScrollInset(insets.bottom) },
         ]}
       >
-        <View style={styles.menuRow}>
-          <HeaderOverflowMenu navigation={navigation} routeName="Me" edgePadding={0} compact />
-        </View>
         <View style={[cardSurfaceStyle(colors), styles.profileCard]}>
         <View style={styles.profileRow}>
           <View style={[styles.profileAvatar, { backgroundColor: avatarFill }]}>

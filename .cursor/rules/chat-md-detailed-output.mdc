@@ -1,5 +1,5 @@
 ---
-description: chat.md holds only the single latest short text reply, and nothing during phone calls
+description: All replies and findings go in chat.md, never in the visible chat window
 alwaysApply: true
 ---
 
@@ -9,10 +9,9 @@ alwaysApply: true
 
 ## Where the reply goes
 
-Reply in the same channel Simon used for the request.
+Write every response and every finding in `chat.md`. Never put them in the visible chat window or transcript.
 
-- **Spoken on a phone call:** answer by voice only. Write **nothing** to `chat.md`, and keep the chat window empty as the call instructions say.
-- **Typed in `chat.md`:** answer in `chat.md`, even while a call is live. Do not speak that answer on the call.
+- The terminal is allowed. This rule does not ban terminal use.
 
 ## Writing a chat.md reply
 

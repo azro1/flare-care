@@ -1,0 +1,14 @@
+---
+description: Simon alone decides when to commit. Never commit unless he explicitly says to.
+alwaysApply: true
+---
+
+# HARD RULE — Simon decides when to commit
+
+Simon locked this on 17 Dec 2026.
+
+Simon alone decides when a commit happens. Never run a commit unless he explicitly says to commit.
+
+That includes screens, components, lib modules, `App.tsx`, and hooks. Leaving those files uncommitted between work sessions is fine. Do not treat that as a problem.
+
+Do not push unless he asks.

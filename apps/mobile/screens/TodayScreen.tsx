@@ -49,7 +49,6 @@ import {
 } from "../lib/todayStillCache";
 import { findNearTermAppointment } from "../lib/todayPriorities";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import { Brown_separator, HAIRLINE } from "../lib/brown_separator";
 import { VerticalGradientFill } from "../components/VerticalGradientFill";
 import { formatUkDayMonth } from "../lib/formatUkDate";
@@ -354,20 +353,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
           { paddingBottom: insets.bottom + 100 },
         ]}
       >
-        <View style={styles.headerBand}>
-          <View style={[styles.headerBandContent, { paddingTop: insets.top + 6 }]}>
-        <View style={styles.menuRow}>
-          <HeaderOverflowMenu
-            navigation={navigation}
-            routeName="Today"
-            edgePadding={0}
-            compact
-            iconColor={m3.onSurface}
-          />
-        </View>
-          </View>
-        </View>
-
         <View style={styles.pageBody}>
         <View style={styles.headerBlock}>
         <View style={styles.greetingTopRow}>

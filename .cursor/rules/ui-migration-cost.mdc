@@ -1,0 +1,17 @@
+---
+description: State the migration cost before any new UI pattern or visual change
+alwaysApply: true
+---
+
+# HARD RULE — state the migration cost first
+
+Before recommending or implementing any new UI pattern, component, or visual change, first state the migration cost against the current build in one line.
+
+## Do this
+
+- If the cost is trivial, proceed.
+- If the cost is more than trivial, flag the exact redo work required across existing screens before building, so the decision is made upfront.
+
+## Why
+
+Screens are designed and spaced for the header and chrome that is already shipped. A new fill, pattern, or component that fights that can force a rebuild of every screen that shares it.

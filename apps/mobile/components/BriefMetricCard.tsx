@@ -32,21 +32,27 @@ export function BriefMetricCard({
   const c = useFlareColors();
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
 
+  const noteStyle = [styles.note, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }];
+
   return (
     <View>
-      {label ? (
+      {label && note ? (
+        <View style={styles.headingRow}>
+          <SectionLabel text={label} style={styles.headingLabel} />
+          <Text style={[noteStyle, styles.headingNote]}>{note}</Text>
+        </View>
+      ) : label ? (
         <SectionLabel
           text={label}
           style={{
             marginTop: 0,
-            marginBottom: note ? SPACING.xs : SUMMARY_BRIEF.labelGap,
+            marginBottom: SUMMARY_BRIEF.labelGap,
             marginLeft: SPACING.xs,
             marginRight: 0,
           }}
         />
-      ) : null}
-      {note ? (
-        <Text style={[styles.note, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{note}</Text>
+      ) : note ? (
+        <Text style={noteStyle}>{note}</Text>
       ) : null}
       <Card noPadding style={styles.card}>
         {rows.map((row, index) => {
@@ -93,6 +99,26 @@ export function BriefMetricCard({
 }
 
 const styles = StyleSheet.create({
+  headingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+    marginLeft: SPACING.xs,
+    marginBottom: SUMMARY_BRIEF.labelGap,
+  },
+  headingLabel: {
+    marginTop: 0,
+    marginBottom: 0,
+    marginLeft: 0,
+    marginRight: 0,
+    flexShrink: 0,
+  },
+  headingNote: {
+    flex: 1,
+    minWidth: 0,
+    marginLeft: 0,
+    marginBottom: 0,
+  },
   note: {
     fontSize: TYPOGRAPHY.fontSize.sm,
     marginLeft: SPACING.xs,

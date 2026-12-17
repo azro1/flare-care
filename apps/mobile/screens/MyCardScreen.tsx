@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
   content: {
     paddingHorizontal: SPACING.screen,
-    paddingTop: MY_IBD_CARD.subtitleGapTop,
+    paddingTop: SPACING.lg,
   },
   subtitle: {
     fontSize: TYPOGRAPHY.fontSize.sm,

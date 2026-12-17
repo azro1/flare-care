@@ -752,7 +752,8 @@ export function wizardLandingMinHeight(windowHeight = APP_WINDOW_HEIGHT): number
 }
 
 /** Collapsing page title (`CollapsingTitleScrollScreen`). */
-export const COLLAPSING_TITLE_GAP_BELOW_HEADER = 12;
+/** Same gap as the tab screens: 16 under the header (`SPACING.lg`). */
+export const COLLAPSING_TITLE_GAP_BELOW_HEADER = SPACING.lg;
 /** Gap below the large title before body text (at rest + scroll clearance while title animates up). */
 export const COLLAPSING_TITLE_CONTENT_GAP = 16;
 export const COLLAPSING_TITLE_SCROLL_DISTANCE = 80;

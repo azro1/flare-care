@@ -66,7 +66,8 @@ import {
 import { HydrationProgressRing } from "./components/HydrationProgressRing";
 import { HydrationStepper } from "./components/HydrationStepper";
 import { HydrationTargetSheet } from "./components/HydrationTargetSheet";
-import { FormSheet, SheetFieldLabel, formFieldStyle } from "./components/FormSheet";
+import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "./components/FormSheet";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { InstructionScreenShell } from "./components/InstructionScreenShell";
 import { flareFieldErrorStyle, FlareTextInput, LabeledInput, flareInputStyles } from "./components/FlareInput";
 import { flareCardSectionStyles, FlareScreenSectionTitle } from "./components/FlareScreenSectionTitle";
@@ -2947,14 +2948,68 @@ function HydrationScreen({ user }: { user: SessionUser }) {
   );
 }
 
+function reportRangeBounds(start: Date, end: Date): { from: Date; to: Date } {
+  const from = new Date(start);
+  from.setHours(0, 0, 0, 0);
+  const to = new Date(end);
+  to.setHours(23, 59, 59, 999);
+  return { from, to };
+}
+
+function reportStampInRange(raw: unknown, from: Date, to: Date): boolean {
+  if (raw == null || raw === "") return false;
+  const t = new Date(String(raw));
+  if (Number.isNaN(t.getTime())) return false;
+  return t >= from && t <= to;
+}
+
+function symptomLogInRange(row: { symptom_start_date?: string | null; symptom_end_date?: string | null; created_at?: string | null }, from: Date, to: Date): boolean {
+  const startRaw = row.symptom_start_date;
+  const start = startRaw ? new Date(startRaw) : null;
+  if (!start || Number.isNaN(start.getTime())) return reportStampInRange(row.created_at, from, to);
+  const end = row.symptom_end_date ? new Date(row.symptom_end_date) : new Date();
+  if (Number.isNaN(end.getTime())) return start <= to && start >= from;
+  return start <= to && end >= from;
+}
+
 function ReportsScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const bottomScrollInset = useBottomTabScrollInset();
+  const errTextStyle = flareFieldErrorStyle(c, "input");
+  const fieldStyle = formFieldStyle(c);
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<string>("");
   const [email, setEmail] = useState("");
+  const [rangeStart, setRangeStart] = useState<Date | null>(null);
+  const [rangeEnd, setRangeEnd] = useState<Date | null>(null);
+  const [startPickerOpen, setStartPickerOpen] = useState(false);
+  const [endPickerOpen, setEndPickerOpen] = useState(false);
+  const [pickerDraft, setPickerDraft] = useState<Date | null>(null);
+  const [rangeError, setRangeError] = useState("");
+
+  const onPickDate = (which: "start" | "end", event: { type?: string }, picked?: Date) => {
+    if (which === "start") setStartPickerOpen(false);
+    else setEndPickerOpen(false);
+    setPickerDraft(null);
+    if (event.type === "dismissed") return;
+    if (Platform.OS === "android" && event.type !== "set") return;
+    if (!picked) return;
+    if (which === "start") setRangeStart(picked);
+    else setRangeEnd(picked);
+    setRangeError("");
+  };
 
   const generate = async () => {
+    if (!rangeStart || !rangeEnd) {
+      setRangeError("Choose a start and end date.");
+      return;
+    }
+    const { from, to } = reportRangeBounds(rangeStart, rangeEnd);
+    if (from > to) {
+      setRangeError("The end date needs to be on or after the start date.");
+      return;
+    }
+    setRangeError("");
     setLoading(true);
     const [symptoms, meds, hydration, bowel, weight, appts] = await Promise.all([
       supabase.from(TABLES.LOG_SYMPTOMS).select("*").eq("user_id", user.id),
@@ -2964,22 +3019,20 @@ function ReportsScreen({ user }: { user: SessionUser }) {
       supabase.from(TABLES.TRACK_WEIGHT).select("*").eq("user_id", user.id),
       supabase.from(TABLES.APPOINTMENTS).select("*").eq("user_id", user.id),
     ]);
-    const hydrationTarget = await fetchHydrationTarget(user.id);
-    const hydrationLines = (hydration.data ?? [])
-      .slice()
-      .sort((a, b) => String(a.date).localeCompare(String(b.date)))
-      .map((entry) => {
-        const count = entry.glasses ?? 0;
-        const met = count >= hydrationTarget ? " (goal met)" : "";
-        return `${entry.date}: ${count}/${hydrationTarget} cups${met}`;
-      });
+    const symptomCount = (symptoms.data ?? []).filter((row) => symptomLogInRange(row, from, to)).length;
+    const medCount = (meds.data ?? []).filter((row) => reportStampInRange(row.created_at, from, to)).length;
+    const fluidCount = (hydration.data ?? []).filter((row) => reportStampInRange(row.date, from, to)).length;
+    const bowelCount = (bowel.data ?? []).filter((row) => reportStampInRange(row.occurred_at, from, to)).length;
+    const weightCount = (weight.data ?? []).filter((row) => reportStampInRange(row.date, from, to)).length;
+    const apptCount = (appts.data ?? []).filter((row) => reportStampInRange(row.date, from, to)).length;
     const text = [
-      `Symptoms: ${symptoms.data?.length ?? 0}`,
-      `Medication tracking logs: ${meds.data?.length ?? 0}`,
-      hydrationLines.length ? `Fluid input logs:\n${hydrationLines.join("\n")}` : "Fluid input logs: none",
-      `Bowel logs: ${bowel.data?.length ?? 0}`,
-      `Weight logs: ${weight.data?.length ?? 0}`,
-      `Appointments: ${appts.data?.length ?? 0}`,
+      `Period: ${formatUkDate(rangeStart)} to ${formatUkDate(rangeEnd)}`,
+      `Symptoms: ${symptomCount}`,
+      `Medication tracking logs: ${medCount}`,
+      `Fluid input logs: ${fluidCount}`,
+      `Bowel logs: ${bowelCount}`,
+      `Weight logs: ${weightCount}`,
+      `Appointments: ${apptCount}`,
     ].join("\n");
     setReport(text);
     setLoading(false);
@@ -3001,25 +3054,91 @@ function ReportsScreen({ user }: { user: SessionUser }) {
   };
 
   return (
+    <>
     <InstructionScreenShell
       showInstruction={false}
       contentPaddingBottom={bottomScrollInset}
       instruction={null}
     >
-      <Card>
-        <Text style={[styles.cardSectionTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
-          Reports & Briefs
-        </Text>
-        <PrimaryButton title={loading ? "Generating..." : "Generate report"} onPress={generate} />
+      <Card style={styles.reportCard}>
+        <View style={formSheetStyles.whenRow}>
+          <View style={formSheetStyles.whenCol}>
+            <SheetFieldLabel>Start date</SheetFieldLabel>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Start date"
+              onPress={() => {
+                setPickerDraft(rangeStart ?? new Date());
+                setStartPickerOpen(true);
+              }}
+              style={[formSheetStyles.whenPill, fieldStyle]}
+            >
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+              <Text style={[formSheetStyles.whenPillText, { color: rangeStart ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                {rangeStart ? formatUkDate(rangeStart) : "Select date"}
+              </Text>
+            </Pressable>
+          </View>
+          <View style={formSheetStyles.whenCol}>
+            <SheetFieldLabel>End date</SheetFieldLabel>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="End date"
+              onPress={() => {
+                setPickerDraft(rangeEnd ?? new Date());
+                setEndPickerOpen(true);
+              }}
+              style={[formSheetStyles.whenPill, fieldStyle]}
+            >
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+              <Text style={[formSheetStyles.whenPillText, { color: rangeEnd ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                {rangeEnd ? formatUkDate(rangeEnd) : "Select date"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+        {rangeError ? <Text style={[errTextStyle, styles.reportRangeError]}>{rangeError}</Text> : null}
+        <View style={styles.reportGenerateWrap}>
+          <PrimaryButton title={loading ? "Generating..." : "Generate report"} onPress={generate} noTopMargin />
+        </View>
         <Text
           style={[styles.reportBox, { backgroundColor: c.reportBg, borderColor: c.reportBorder, color: c.text }]}
         >
           {report || "Generate to view summary."}
         </Text>
-        <LabeledInput label="Clinician email" value={email} onChangeText={setEmail} placeholder="Clinician email" autoCapitalize="none" />
-        <PrimaryButton title="Email report" onPress={emailReport} disabled={!report || !email} />
+        <Text style={[flareInputStyles.label, styles.reportEmailLabel, { color: c.textSecondary }]}>Clinician email</Text>
+        <FlareTextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder="Clinician email"
+          autoCapitalize="none"
+          style={styles.reportEmailInput}
+        />
+        <View style={styles.reportEmailButtonWrap}>
+          <PrimaryButton title="Email report" onPress={emailReport} disabled={!report || !email} noTopMargin />
+        </View>
       </Card>
     </InstructionScreenShell>
+    {startPickerOpen && pickerDraft ? (
+      <DateTimePicker
+        value={pickerDraft}
+        mode="date"
+        display="default"
+        maximumDate={rangeEnd ?? new Date()}
+        onChange={(event, picked) => onPickDate("start", event, picked)}
+      />
+    ) : null}
+    {endPickerOpen && pickerDraft ? (
+      <DateTimePicker
+        value={pickerDraft}
+        mode="date"
+        display="default"
+        minimumDate={rangeStart ?? undefined}
+        maximumDate={new Date()}
+        onChange={(event, picked) => onPickDate("end", event, picked)}
+      />
+    ) : null}
+    </>
   );
 }
 
@@ -3228,7 +3347,7 @@ function AccountHelpScreen() {
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <HelpSectionDropdown
           title="Notifications"
@@ -3729,7 +3848,7 @@ function AccountInfoScreen({ user }: { user: SessionUser }) {
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card>
           <View style={styles.personalFields}>
@@ -3928,7 +4047,7 @@ function AccountPersonalDetailsScreen({
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card>
           <View style={[styles.personalFields, styles.personalDetailsStack]}>
@@ -4169,7 +4288,7 @@ function AccountSecurityScreen({
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card>
           {bioReady ? (
@@ -4309,7 +4428,7 @@ function AccountLegalScreen() {
     <View style={{ flex: 1, backgroundColor: c.screen }}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, styles.meSubpageScrollContent, { paddingBottom: bottomScrollInset + 24 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 24 }]}
       >
         <Card style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg }}>
           <View style={styles.legalLinks}>
@@ -4440,7 +4559,7 @@ function SettingsScreen() {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: 6, paddingBottom: bottomScrollInset + 16 },
+          { paddingBottom: bottomScrollInset + 16 },
         ]}
       >
         <Card>
@@ -5237,6 +5356,13 @@ function AppTabs({
           compact
         />
       </View>
+    ) : isTabRoot ? (
+      <HeaderOverflowMenu
+        navigation={navigation}
+        routeName={route.name}
+        edgePadding={SCREEN_EDGE_PADDING}
+        compact
+      />
     ) : headerHidesOverflowMenu ? null : (
       <HeaderOverflowMenu
           navigation={navigation}
@@ -5303,7 +5429,11 @@ function AppTabs({
       },
       headerTintColor: colors.textMuted,
       headerShadowVisible: false,
-      contentStyle: { backgroundColor: route.name === "MyCard" ? todayMaterial3(colors.isDark).surface : colors.screenSolid },
+      contentStyle: {
+        backgroundColor: route.name === "MyCard" ? todayMaterial3(colors.isDark).surface : colors.screenSolid,
+        // Tab roots have no header title. My Meds keeps 16 (SPACING.lg) from the bar to Done / Still to take.
+        ...(isTabRoot ? { paddingTop: SPACING.lg } : null),
+      },
       headerBackVisible: false,
       /** Match `styles.screen` horizontal inset so header controls line up with cards. */
       headerRightContainerStyle: { paddingRight: SCREEN_EDGE_PADDING, paddingLeft: 0 },
@@ -5334,7 +5464,7 @@ function AppTabs({
             )
           : undefined,
       headerRight: headerRightContent ? () => headerRightContent : undefined,
-      headerShown: !isTabRoot,
+      headerShown: true,
       freezeOnBlur: true,
       /** Progress modal open uses a one-shot `none` so the cover can lift onto a settled screen. */
       animation: suppressNextPushAnimation ? ("none" as const) : ("default" as const),
@@ -6642,11 +6772,31 @@ const styles = StyleSheet.create({
   },
   appearanceChipText: { fontSize: 14, fontFamily: TYPOGRAPHY.fontFamily.semibold },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 },
+  reportCard: {
+    paddingTop: 20,
+  },
+  reportGenerateWrap: {
+    marginTop: SPACING.card,
+    marginBottom: SPACING.lg,
+  },
+  reportRangeError: {
+    marginTop: SPACING.sm,
+  },
   reportBox: {
     minHeight: 130,
     borderWidth: 1,
     borderRadius: 10,
     padding: 10,
+    marginBottom: 10,
+  },
+  reportEmailLabel: {
+    marginTop: 0,
+  },
+  reportEmailInput: {
+    marginTop: SPACING.sm,
+  },
+  reportEmailButtonWrap: {
+    marginTop: 10,
   },
   weatherIntroWrap: {
     flexDirection: "row",
@@ -6892,10 +7042,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screen,
     paddingTop: SPACING.lg,
   },
-  /** Pages opened from Me. The title bar already fills the space the Me screen gives its menu row. */
-  meSubpageScrollContent: {
-    paddingTop: 0,
-  },
   personalFields: {
     gap: SPACING.lg,
   },
@@ -7026,9 +7172,5 @@ const styles = StyleSheet.create({
       android: { elevation: 2 },
       default: {},
     }),
-  },
-  cardSectionTitle: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
-    marginBottom: SPACING.md,
   },
 });

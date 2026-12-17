@@ -1,0 +1,19 @@
+---
+description: Keep the desktop Flarecare Teacher Tracker reference current, one folder at a time, after the commit
+alwaysApply: true
+---
+
+# HARD RULE — desktop Flarecare Teacher Tracker reference
+
+Simon’s words. `C:\Users\Simon\OneDrive\Desktop\Flarecare Teacher Tracker` is a living reference of everything the app does, in plain language he can understand. It stays on the desktop so he always sees it and is reminded to keep it current.
+
+## After a change
+
+When a functionality is changed or added, finish the work and the commit first. Then update only the folder, and its `features.txt`, that the change affects.
+
+- One folder at a time. Never rewrite the whole reference in one go.
+- Do not update folders unrelated to the change.
+
+## Tests
+
+Simon has automated tests and will ask at certain times to run them, to check that edits have not broken anything. Run those tests when he asks. Do not run them on your own.

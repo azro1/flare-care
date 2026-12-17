@@ -1,0 +1,34 @@
+---
+description: Mobile Reports stays a short counts screen; full clinician detail only in email, PDF, or CSV
+alwaysApply: true
+---
+
+# HARD RULE — Reports screen stays short
+
+Simon locked this on 17 Dec 2026. The phone **Reports** screen and the file sent to a clinician are different jobs.
+
+## On the phone
+
+Keep Reports as it is now.
+
+- Start date and end date.
+- Counts only: symptoms, medication logs, fluid input, bowel, weight, appointments.
+- Clinician email and Email report.
+
+Do not add the website’s detailed sections to this screen: medicines with dose and frequency, missed medicines, NSAIDs, antibiotics, weight lists, bowel Bristol types, fluid target met, top 5 foods, or symptom notes.
+
+## In the email, PDF, or CSV
+
+When a report is generated and sent, or exported, format that file like the website Reports view. The phone screen stays minimal. The file carries the clinician detail:
+
+- Episode count, average severity, average stress.
+- Current medications with dose and frequency.
+- Missed medicines, NSAIDs, and antibiotics, with dates.
+- Appointments with date and type.
+- Weight in kilograms.
+- Bowel with date, time, and Bristol type.
+- Fluid input with cups and whether the target was met.
+- Top 5 foods.
+- Individual symptom notes in the email, PDF, and CSV.
+
+Nothing else on Reports changes until Simon asks. This rule is the direction for later work, not a task to build now.

@@ -73,7 +73,7 @@ export function AppointmentBriefHealthScreen({ user }: { user: SessionUser }) {
         label="Health Data"
         rows={[
           { id: "symptoms", icon: FLARE_TAB_LUCIDE.track, label: "Symptoms", value: symptomsLine },
-          { id: "bowel", icon: FLARE_FEATURE_LUCIDE.output, label: "Bowel", value: bowelLine },
+          { id: "bowel", icon: FLARE_FEATURE_LUCIDE.bowel, label: "Bowel", value: bowelLine },
           { id: "weight", icon: FLARE_FEATURE_LUCIDE.weight, label: "Weight", value: weightLine },
           { id: "meds", icon: FLARE_FEATURE_LUCIDE.meds, label: "Missed doses", value: medsLine },
         ]}

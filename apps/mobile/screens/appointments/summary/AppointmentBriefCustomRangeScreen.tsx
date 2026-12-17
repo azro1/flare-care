@@ -1,14 +1,15 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useNavigation } from "@react-navigation/native";
 import React, { useState } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { PrimaryButton } from "../../../components/FlareButton";
-import { flareFieldErrorStyle, FlareInputTrigger } from "../../../components/FlareInput";
+import { flareFieldErrorStyle } from "../../../components/FlareInput";
+import { formFieldStyle, formSheetStyles, SheetFieldLabel } from "../../../components/FormSheet";
 import { AppointmentBriefScrollScreen } from "../../../components/AppointmentBriefScrollScreen";
-import { Card } from "../../../components/MidnightLagoonCard";
-import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
 import { formatUkDate } from "../../../lib/formatUkDate";
 import { resolveBriefPeriod } from "../../../lib/appointmentBriefShared";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../../../lib/flareLucideIcons";
+import { FLARE_FONT_SIZE } from "../../../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../../../designTokens";
 import { useFlareColors } from "../../../theme";
 
@@ -76,56 +77,55 @@ export function AppointmentBriefCustomRangeScreen({ user: _user }: { user: Sessi
     }
   };
 
+  const fieldStyle = formFieldStyle(c);
+
   return (
     <>
       <AppointmentBriefScrollScreen>
-        <SectionLabel text="Date Range" />
-        <Card>
-          <View style={styles.whenRow}>
-            <View style={styles.whenCol}>
-              <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>Start date</Text>
-              <FlareInputTrigger
-                pickerIcon="date"
-                accessibilityRole="button"
-                accessibilityLabel="Start date"
-                style={styles.dateTrigger}
-                onPress={() => {
-                  setPickerDraft(customStartDate ?? new Date());
-                  setStartPickerOpen(true);
-                }}
-              >
-                <Text style={[styles.dateTriggerText, { color: customStartDate ? c.text : c.textMuted, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {customStartDate ? formatUkDate(customStartDate) : ""}
-                </Text>
-              </FlareInputTrigger>
-            </View>
-            <View style={styles.whenCol}>
-              <Text style={[styles.fieldLabel, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>End date</Text>
-              <FlareInputTrigger
-                pickerIcon="date"
-                accessibilityRole="button"
-                accessibilityLabel="End date"
-                style={styles.dateTrigger}
-                onPress={() => {
-                  setPickerDraft(customEndDate ?? new Date());
-                  setEndPickerOpen(true);
-                }}
-              >
-                <Text style={[styles.dateTriggerText, { color: customEndDate ? c.text : c.textMuted, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {customEndDate ? formatUkDate(customEndDate) : ""}
-                </Text>
-              </FlareInputTrigger>
-            </View>
+        <View style={formSheetStyles.whenRow}>
+          <View style={formSheetStyles.whenCol}>
+            <SheetFieldLabel>Start date</SheetFieldLabel>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Start date"
+              onPress={() => {
+                setPickerDraft(customStartDate ?? new Date());
+                setStartPickerOpen(true);
+              }}
+              style={[formSheetStyles.whenPill, fieldStyle]}
+            >
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+              <Text style={[formSheetStyles.whenPillText, { color: customStartDate ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                {customStartDate ? formatUkDate(customStartDate) : "Select date"}
+              </Text>
+            </Pressable>
           </View>
-          {rangeError ? (
-            <View style={styles.errorWrap}>
-              <Text style={errTextStyle}>{rangeError}</Text>
-            </View>
-          ) : null}
-          <View style={styles.buttonWrap}>
-            <PrimaryButton title="Generate summary" onPress={handleContinue} />
+          <View style={formSheetStyles.whenCol}>
+            <SheetFieldLabel>End date</SheetFieldLabel>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="End date"
+              onPress={() => {
+                setPickerDraft(customEndDate ?? new Date());
+                setEndPickerOpen(true);
+              }}
+              style={[formSheetStyles.whenPill, fieldStyle]}
+            >
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.calendar} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
+              <Text style={[formSheetStyles.whenPillText, { color: customEndDate ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                {customEndDate ? formatUkDate(customEndDate) : "Select date"}
+              </Text>
+            </Pressable>
           </View>
-        </Card>
+        </View>
+        {rangeError ? (
+          <View style={styles.errorWrap}>
+            <Text style={errTextStyle}>{rangeError}</Text>
+          </View>
+        ) : null}
+        <View style={styles.buttonWrap}>
+          <PrimaryButton title="Generate summary" onPress={handleContinue} />
+        </View>
       </AppointmentBriefScrollScreen>
 
       {startPickerOpen && pickerDraft ? (
@@ -152,29 +152,10 @@ export function AppointmentBriefCustomRangeScreen({ user: _user }: { user: Sessi
 }
 
 const styles = StyleSheet.create({
-  whenRow: {
-    flexDirection: "row",
-    gap: SPACING.md,
-  },
-  whenCol: {
-    flex: 1,
-    gap: SPACING.xs,
-  },
-  fieldLabel: {
-    fontSize: TYPOGRAPHY.fontSize.sm,
-  },
-  dateTrigger: {
-    marginTop: 0,
-    alignSelf: "stretch",
-  },
-  dateTriggerText: {
-    flex: 1,
-    fontSize: TYPOGRAPHY.fontSize.md,
-  },
   errorWrap: {
     marginTop: SPACING.md,
   },
   buttonWrap: {
-    marginTop: SPACING.lg,
+    marginTop: SPACING.card,
   },
 });

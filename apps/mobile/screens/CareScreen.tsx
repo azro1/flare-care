@@ -1,9 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, Pressable, StyleSheet, Linking } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { ScrollView } from "../lib/scrollViews";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { PAGE_EDGE_WASH } from "../lib/slateSage";
 import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
@@ -16,7 +14,6 @@ import { PageFooterWash } from "../components/PageFooterWash";
 import { FLARE_FEATURE_LUCIDE, FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import type { SessionUser } from "../lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderOverflowMenu } from "../components/HeaderOverflowMenu";
 import {
   fetchAppointmentsForUser,
   findNextUpcomingAppointment,
@@ -41,24 +38,6 @@ import { addDaysToYmd } from "../lib/medicalSuppliesShared";
 type CareScreenProps = {
   user: SessionUser;
 };
-
-function HeaderWash({ isDark }: { isDark: boolean }) {
-  const top = isDark ? PAGE_EDGE_WASH.darkTop : PAGE_EDGE_WASH.lightTop;
-  const id = isDark ? "careHeaderWashDark" : "careHeaderWashLight";
-  return (
-    <View pointerEvents="none" style={styles.headerWash}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={top} stopOpacity={1} />
-            <Stop offset="1" stopColor={top} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  );
-}
 
 function visitDayChip(date: string | null | undefined): "Today" | "Tomorrow" | null {
   if (!date) return null;
@@ -237,15 +216,6 @@ export function CareScreen({ user }: CareScreenProps) {
           { paddingBottom: bottomTabBarScrollInset(insets.bottom) },
         ]}
       >
-        <View style={styles.headerBand}>
-          <HeaderWash isDark={colors.isDark} />
-          <View style={[styles.headerBandContent, { paddingTop: insets.top + 6 }]}>
-            <View style={styles.menuRow}>
-              <HeaderOverflowMenu navigation={navigation} routeName="Care" edgePadding={0} compact />
-            </View>
-          </View>
-        </View>
-
         <View style={styles.list}>
         {(() => {
           const visit = careReady ? nextAppointment : null;
