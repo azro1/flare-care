@@ -541,6 +541,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginTop: 6,
+    marginBottom: TYPOGRAPHY.fontSize.md - CARE_NEXT_CARD.whereLine,
     gap: 5,
   },
   nextPlaceText: {

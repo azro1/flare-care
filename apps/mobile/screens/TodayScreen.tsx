@@ -3,7 +3,7 @@ import { View, StyleSheet, Text, Pressable } from "react-native";
 import { ScrollView } from "../lib/scrollViews";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { useFlareColors } from "../theme";
-import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
+import { STILL_TO_DO_CARD, TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { RADIUS, SPACING, TYPOGRAPHY, smallTextTracking } from "../designTokens";
 import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
 import { type } from "../theme/typography";
@@ -49,7 +49,7 @@ import {
 } from "../lib/todayStillCache";
 import { findNearTermAppointment } from "../lib/todayPriorities";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Brown_separator, HAIRLINE } from "../lib/brown_separator";
+import { HAIRLINE } from "../lib/brown_separator";
 import { VerticalGradientFill } from "../components/VerticalGradientFill";
 import { formatUkDayMonth } from "../lib/formatUkDate";
 import { fetchWeatherMeta, getCachedWeather, storeWeatherOnSnapshot, type WeatherMeta } from "../lib/weatherShared";
@@ -59,7 +59,6 @@ import {
   CARE_NEXT_CARD,
   GREETING_SCENE,
   HEADER_OVERFLOW_DOTS_INSET,
-  INSTRUCTION_CARD_ICON_SIZE,
   MIN_TAP_TARGET,
   PLAIN_GREETING_CARD,
   TRACK_TILES,
@@ -343,6 +342,93 @@ export function TodayScreen({ user }: TodayScreenProps) {
   }
   const nextItem = stillItems[0];
   const quietItems = stillItems.slice(1);
+  const bandInk = colors.isDark ? STILL_TO_DO_CARD.bandTextDark : m3.onSlab;
+  const cardInk = m3.onSlab;
+  const pillFill = colors.isDark ? STILL_TO_DO_CARD.pillDark : STILL_TO_DO_CARD.pillLight;
+  const dividerFill = colors.isDark ? STILL_TO_DO_CARD.dividerDark : STILL_TO_DO_CARD.dividerLight;
+  const badgeFill = colors.isDark ? STILL_TO_DO_CARD.badgeDark : STILL_TO_DO_CARD.badgeLight;
+  const hiddenToday = quietItems.filter((item) => item.when !== "Tomorrow");
+  const tomorrowItem = quietItems.find((item) => item.when === "Tomorrow") ?? (nextItem?.when === "Tomorrow" ? null : null);
+  const bandItems = nextItem
+    ? [nextItem, ...(stillOpen ? hiddenToday : [])].filter((item) => item.when !== "Tomorrow" || item === nextItem)
+    : [];
+  const showTomorrowBelow = Boolean(stillOpen && tomorrowItem && nextItem?.when !== "Tomorrow");
+  const showMoreBadge = quietItems.length > 0 && !stillOpen;
+  const moreLabel = quietItems.length === 1 ? "one more" : quietItems.length === 2 ? "two more" : `${quietItems.length} more`;
+
+  const stillKicker = (item: (typeof stillItems)[number]) => {
+    if (item.isMedicine) return "Take";
+    if (item.isVisit) return item.when;
+    return item.value ?? item.when;
+  };
+
+  const renderStillRow = (item: (typeof stillItems)[number], lead: boolean, ink: string) => {
+    const kicker = stillKicker(item);
+    const kickerColor = !item.isMedicine && !item.isVisit ? item.valueColor : ink;
+    const showPill = Boolean(item.isMedicine && item.value);
+    const showPlainTime = Boolean(item.isVisit && item.value);
+    return (
+      <View
+        key={item.key}
+        accessible
+        accessibilityLabel={[kicker, item.label, item.isMedicine || item.isVisit ? item.value : null].filter(Boolean).join(", ")}
+        style={styles.stillStack}
+      >
+        <Text
+          style={{
+            color: kickerColor,
+            opacity: kickerColor === ink ? STILL_TO_DO_CARD.labelOpacity : 1,
+            fontFamily: TYPOGRAPHY.fontFamily.semibold,
+            fontSize: lead ? STILL_TO_DO_CARD.kickerSize : STILL_TO_DO_CARD.quietKickerSize,
+            lineHeight: lead ? STILL_TO_DO_CARD.kickerLine : STILL_TO_DO_CARD.quietKickerLine,
+          }}
+        >
+          {kicker}
+        </Text>
+        <View style={styles.stillTitleRow}>
+          <Text
+            style={[
+              styles.stillTitle,
+              {
+                color: ink,
+                fontSize: lead ? TODAY_M3_LAYOUT.bandTitleSize : STILL_TO_DO_CARD.quietNameSize,
+                lineHeight: lead ? TODAY_M3_LAYOUT.bandTitleLineHeight : STILL_TO_DO_CARD.quietNameLine,
+              },
+            ]}
+          >
+            {item.label}
+          </Text>
+          {showPill ? (
+            <View style={[styles.stillTimePill, { backgroundColor: pillFill }]}>
+              <Text
+                style={{
+                  color: item.valueColor === m3.onPrimaryError ? item.valueColor : ink,
+                  fontFamily: TYPOGRAPHY.fontFamily.buttonBold,
+                  fontSize: STILL_TO_DO_CARD.pillTextSize,
+                  lineHeight: STILL_TO_DO_CARD.pillTextLine,
+                }}
+              >
+                {item.value}
+              </Text>
+            </View>
+          ) : null}
+          {showPlainTime ? (
+            <Text
+              style={{
+                color: ink,
+                opacity: STILL_TO_DO_CARD.belowTimeOpacity,
+                fontFamily: TYPOGRAPHY.fontFamily.semibold,
+                fontSize: STILL_TO_DO_CARD.belowTimeSize,
+                lineHeight: STILL_TO_DO_CARD.belowTimeLine,
+              }}
+            >
+              {item.value}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: m3.surface }]}>
@@ -413,143 +499,63 @@ export function TodayScreen({ user }: TodayScreenProps) {
             {m3.slabGradient ? (
               <VerticalGradientFill colors={m3.slabGradient} radius={TODAY_M3_LAYOUT.nextRadius} idKey="today-still" />
             ) : null}
-            <View style={styles.stillHeaderRow}>
-              <Text
-                style={{
-                  flex: 1,
-                  color: m3.onSlab,
-                  fontFamily: TYPOGRAPHY.fontFamily.semibold,
-                  fontSize: TODAY_M3_LAYOUT.slabHeadingSize,
-                  lineHeight: TODAY_M3_LAYOUT.slabHeadingLineHeight,
-                }}
-              >
-                Still to do today
-              </Text>
-              {quietItems.length > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={stillOpen ? "Hide other items" : `Show ${quietItems.length} more`}
-                  accessibilityState={{ expanded: stillOpen }}
-                  hitSlop={(MIN_TAP_TARGET - INSTRUCTION_CARD_ICON_SIZE) / 2}
-                  onPress={() => setStillOpen((open) => !open)}
-                >
-                  <FlareLucideIcon
-                    icon={stillOpen ? FLARE_CHROME_LUCIDE.up : FLARE_CHROME_LUCIDE.down}
-                    size={INSTRUCTION_CARD_ICON_SIZE}
-                    color={m3.onSlab}
-                    strokeWidth={FLARE_LUCIDE_STROKE}
-                  />
-                </Pressable>
-              ) : null}
-            </View>
+            <Text
+              style={{
+                color: cardInk,
+                fontFamily: TYPOGRAPHY.fontFamily.heroTitle,
+                fontSize: STILL_TO_DO_CARD.titleSize,
+                lineHeight: STILL_TO_DO_CARD.titleLine,
+                marginLeft: STILL_TO_DO_CARD.titleInset,
+                marginBottom: STILL_TO_DO_CARD.titleToBand,
+              }}
+            >
+              Still to do today
+            </Text>
 
-            {nextItem ? (
-              <View>
-                <View style={[styles.heroBand, { backgroundColor: colors.isDark ? m3.heroBand : "rgba(255, 255, 255, 0.14)" }]}>
-                <Text
-                  style={[
-                    styles.timelineWhen,
-                    {
-                      color: m3.onSlab,
-                      fontFamily: TYPOGRAPHY.fontFamily.regular,
-                      fontSize: TYPOGRAPHY.type.caption.fontSize,
-                      lineHeight: TYPOGRAPHY.type.caption.lineHeight,
-                    },
-                  ]}
-                >
-                  {nextItem.isMedicine ? "Take" : nextItem.when}
-                </Text>
-                <View style={styles.timelineTitleRow}>
-                  <Text style={[type.row, styles.timelineLabel, styles.heroTitle, { color: m3.onSlab }]} numberOfLines={1}>
-                    {nextItem.label}
-                  </Text>
-                  {nextItem.value ? (
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.timelineValue,
-                        {
-                          color: nextItem.valueColor,
-                          fontFamily: nextItem.valueFontFamily,
-                          fontSize: TYPOGRAPHY.type.time.fontSize,
-                          lineHeight: TYPOGRAPHY.type.time.lineHeight,
-                          letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.time.fontSize),
-                        },
-                      ]}
-                    >
-                      {nextItem.value}
-                    </Text>
-                  ) : null}
-                </View>
-                </View>
-                {stillOpen && quietItems.length > 0 ? (
-              <View style={styles.quietList}>
-                {quietItems.map((item, index) => (
-                  <React.Fragment key={item.key}>
-                  {index > 0 ? <Brown_separator /> : null}
-                  <View style={styles.quietRow}>
-                    {/* The card title already says today, so only a different day earns a line. */}
-                    {item.when !== "Today" ? (
-                      <Text
-                        style={[
-                          styles.timelineWhen,
-                          {
-                            color: m3.onSlab,
-                            fontFamily: TYPOGRAPHY.fontFamily.regular,
-                            fontSize: TYPOGRAPHY.type.caption.fontSize,
-                            lineHeight: TYPOGRAPHY.type.caption.lineHeight,
-                          },
-                        ]}
-                      >
-                        {item.when}
-                      </Text>
-                    ) : null}
-                    <View style={styles.timelineTitleRow}>
-                      <Text
-                        style={[
-                          type.row,
-                          item.isVisit && item.value ? styles.visitName : styles.timelineLabel,
-                          { color: m3.onSlab, fontFamily: TYPOGRAPHY.fontFamily.heroTitle },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {item.label}
-                      </Text>
-                      {item.isVisit && item.value ? (
-                        <View
-                          pointerEvents="none"
-                          accessibilityElementsHidden
-                          importantForAccessibility="no-hide-descendants"
-                          style={[
-                            styles.visitTimeLink,
-                            { backgroundColor: colors.isDark ? HAIRLINE.colorDark : HAIRLINE.colorLight },
-                          ]}
-                        />
-                      ) : null}
-                      {item.value ? (
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            styles.timelineValue,
-                            {
-                              color: item.valueColor,
-                              fontFamily: item.valueFontFamily,
-                              fontSize: TYPOGRAPHY.type.time.fontSize,
-                              lineHeight: TYPOGRAPHY.type.time.lineHeight,
-                              letterSpacing: smallTextTracking(colors.isDark, TYPOGRAPHY.type.time.fontSize),
-                            },
-                          ]}
-                        >
-                          {item.value}
-                        </Text>
-                      ) : null}
-                    </View>
+            {bandItems.length > 0 ? (
+              <View
+                style={[
+                  styles.stillBand,
+                  { backgroundColor: colors.isDark ? STILL_TO_DO_CARD.bandDark : STILL_TO_DO_CARD.bandLight },
+                ]}
+              >
+                {bandItems.map((item, index) => (
+                  <View key={item.key} style={index > 0 ? { marginTop: STILL_TO_DO_CARD.rowGap } : null}>
+                    {renderStillRow(item, index === 0, bandInk)}
                   </View>
-                  </React.Fragment>
                 ))}
               </View>
-                ) : null}
-              </View>
+            ) : null}
+
+            {showTomorrowBelow || showMoreBadge ? (
+              <View style={[styles.stillDivider, { backgroundColor: dividerFill }]} />
+            ) : null}
+
+            {showTomorrowBelow && tomorrowItem ? (
+              <View style={styles.stillBelow}>{renderStillRow(tomorrowItem, false, cardInk)}</View>
+            ) : null}
+
+            {showMoreBadge ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={moreLabel}
+                accessibilityState={{ expanded: false }}
+                onPress={() => setStillOpen(true)}
+                style={styles.stillMoreHit}
+              >
+                <View style={[styles.stillMoreBadge, { backgroundColor: badgeFill }]}>
+                  <Text
+                    style={{
+                      color: cardInk,
+                      fontFamily: TYPOGRAPHY.fontFamily.buttonBold,
+                      fontSize: STILL_TO_DO_CARD.badgeTextSize,
+                      lineHeight: STILL_TO_DO_CARD.badgeTextLine,
+                    }}
+                  >
+                    {moreLabel}
+                  </Text>
+                </View>
+              </Pressable>
             ) : null}
           </View>
         ) : (
@@ -758,7 +764,55 @@ const styles = StyleSheet.create({
     marginTop: TODAY_M3_LAYOUT.greetingToStillCard,
     borderRadius: TODAY_M3_LAYOUT.nextRadius,
     overflow: "hidden",
-    padding: TODAY_M3_LAYOUT.cardPad,
+    paddingTop: STILL_TO_DO_CARD.cardPadTop,
+    paddingBottom: STILL_TO_DO_CARD.cardPadBottom,
+    paddingHorizontal: STILL_TO_DO_CARD.cardPadH,
+  },
+  stillBand: {
+    borderRadius: STILL_TO_DO_CARD.bandRadius,
+    paddingTop: STILL_TO_DO_CARD.bandPadTop,
+    paddingBottom: STILL_TO_DO_CARD.bandPadBottom,
+    paddingHorizontal: STILL_TO_DO_CARD.bandPadH,
+  },
+  stillStack: {},
+  stillTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  stillTitle: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: TYPOGRAPHY.fontFamily.heroTitle,
+  },
+  stillTimePill: {
+    borderRadius: STILL_TO_DO_CARD.pillRadius,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    justifyContent: "center",
+  },
+  stillDivider: {
+    height: 1,
+    marginTop: STILL_TO_DO_CARD.bandToDivider,
+  },
+  stillBelow: {
+    marginTop: STILL_TO_DO_CARD.dividerToBelow,
+    paddingHorizontal: STILL_TO_DO_CARD.bandPadH,
+  },
+  stillMoreHit: {
+    minHeight: MIN_TAP_TARGET,
+    minWidth: MIN_TAP_TARGET,
+    marginTop: STILL_TO_DO_CARD.dividerToBelow,
+    marginLeft: STILL_TO_DO_CARD.bandPadH,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+  },
+  stillMoreBadge: {
+    alignSelf: "flex-start",
+    borderRadius: STILL_TO_DO_CARD.badgeRadius,
+    paddingHorizontal: STILL_TO_DO_CARD.badgePadH,
+    paddingVertical: STILL_TO_DO_CARD.badgePadV,
   },
   stillHeaderRow: {
     flexDirection: "row",
