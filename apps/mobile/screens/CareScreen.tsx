@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
     padding: TODAY_M3_LAYOUT.cardPad,
   },
   nextCardBooked: {
-    paddingTop: SPACING.md,
+    paddingTop: SPACING.card,
     paddingBottom: SPACING.card,
     paddingHorizontal: SPACING.card,
     borderRadius: TODAY_M3_LAYOUT.nextRadius,

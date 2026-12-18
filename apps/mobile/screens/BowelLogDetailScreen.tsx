@@ -334,7 +334,7 @@ export function BowelLogDetailScreen({ user }: { user: SessionUser }) {
               );
             })}
           </Card>
-          <Text style={[styles.loggedLine, { color: c.textSecondary }]}>{formatLoggedLine(row.created_at)}</Text>
+          <Text style={[styles.loggedLine, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{formatLoggedLine(row.created_at)}</Text>
           {notes ? (
             <Text style={[styles.notesText, { color: c.text }]}>{notes}</Text>
           ) : null}
@@ -429,10 +429,9 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   loggedLine: {
-    marginTop: 20,
-    fontFamily: TYPOGRAPHY.fontFamily.semibold,
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    lineHeight: 18,
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    textAlign: "center",
+    marginTop: SPACING.md,
   },
   notesText: {
     marginTop: 12,

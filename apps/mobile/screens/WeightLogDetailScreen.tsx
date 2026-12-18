@@ -249,7 +249,7 @@ export function WeightLogDetailScreen({ user }: { user: SessionUser }) {
               );
             })}
           </Card>
-          <Text style={[styles.loggedLine, { color: c.textSecondary }]}>{formatLoggedLine(row.created_at)}</Text>
+          <Text style={[styles.loggedLine, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{formatLoggedLine(row.created_at)}</Text>
         </ScrollView>
       </View>
 
@@ -330,10 +330,9 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   loggedLine: {
-    marginTop: 20,
-    fontFamily: TYPOGRAPHY.fontFamily.semibold,
-    fontSize: TYPOGRAPHY.fontSize.sm,
-    lineHeight: 18,
+    fontSize: TYPOGRAPHY.fontSize.xs,
+    textAlign: "center",
+    marginTop: SPACING.md,
   },
   headerEditDeleteRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   headerIconBtn: { width: HEADER_ACTION_BTN_WIDTH, height: 44, alignItems: "center", justifyContent: "center" },
