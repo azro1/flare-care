@@ -4383,11 +4383,12 @@ function AccountSecurityScreen({
         <ConfirmModal
           visible={deleteAccountConfirmOpen}
           title="Delete account"
+          calmDelete
           message={
             <>
               <Text
                 style={{
-                  color: c.textMuted,
+                  color: todayMaterial3(c.isDark).onSurfaceVariant,
                   fontSize: TYPOGRAPHY.fontSize.md,
                   lineHeight: 20,
                   fontFamily: TYPOGRAPHY.fontFamily.regular,
@@ -4397,7 +4398,7 @@ function AccountSecurityScreen({
               </Text>
               <Text
                 style={{
-                  color: c.textMuted,
+                  color: todayMaterial3(c.isDark).onSurfaceVariant,
                   fontSize: TYPOGRAPHY.fontSize.md,
                   lineHeight: 20,
                   fontFamily: TYPOGRAPHY.fontFamily.regular,
@@ -4479,29 +4480,47 @@ function SupportScreen() {
   const navigation = useNavigation<any>();
   const c = useFlareColors();
   const bottomScrollInset = useBottomTabScrollInset();
-  const supportTileStyle = {
-    ...cardSurfaceStyle(c),
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: SPACING.md,
-  };
-  const supportTile = (icon: LucideIcon, label: string, support: string, onPress: () => void) => (
+  const supportTile = (icon: LucideIcon, label: string, support: string, onPress: () => void, spaced = false) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}. ${support}`}
       onPress={onPress}
-      style={({ pressed }) => [supportTileStyle, pressed ? { opacity: 0.7 } : null]}
+      style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }, spaced ? { marginTop: SPACING.lg } : null]}
     >
-      <View style={styles.settingTextCol}>
-        <View style={styles.settingTitleRow}>
-          <FlareLucideIcon icon={icon} size={18} color={c.primary} />
-          <Text style={[styles.settingTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold, flex: 1 }]}>
-            {label}
-          </Text>
+      <Card>
+        <View style={styles.settingRow}>
+          <View style={styles.settingTextCol}>
+            <View style={styles.settingTitleRow}>
+              <FlareLucideIcon icon={icon} size={18} color={c.primary} />
+              <Text
+                style={[
+                  styles.settingTitle,
+                  styles.settingCardTitle,
+                  {
+                    color: c.text,
+                    fontFamily: TYPOGRAPHY.fontFamily.medium,
+                    fontWeight: TYPOGRAPHY.fontWeight.medium,
+                    flex: 1,
+                  },
+                ]}
+              >
+                {label}
+              </Text>
+            </View>
+            <Text
+              style={[
+                styles.settingHint,
+                styles.settingHintWithIcon,
+                styles.settingCardHint,
+                { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
+              ]}
+            >
+              {support}
+            </Text>
+          </View>
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
         </View>
-        <Text style={[styles.settingHint, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{support}</Text>
-      </View>
-      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+      </Card>
     </Pressable>
   );
 
@@ -4511,12 +4530,15 @@ function SupportScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollInset + 16 }]}
       >
-        <View style={{ gap: SPACING.lg }}>
-          {supportTile(FLARE_CHROME_LUCIDE.book, "What is IBD?", "Understand Crohn's and ulcerative colitis", () => navigation.navigate("Ibd"))}
-          {supportTile(FLARE_FEATURE_LUCIDE.intake, "Nutrition Guide", "Food categories and IBD diet tips", () => navigation.navigate("NutritionGuide"))}
-        </View>
-
-        <SectionLabel style={{ marginTop: SPACING.card + SPACING.lg }}>Practical support</SectionLabel>
+        {supportTile(FLARE_CHROME_LUCIDE.book, "What is IBD?", "Understand Crohn's and ulcerative colitis", () => navigation.navigate("Ibd"))}
+        {supportTile(
+          FLARE_FEATURE_LUCIDE.intake,
+          "Nutrition Guide",
+          "Food categories and IBD diet tips",
+          () => navigation.navigate("NutritionGuide"),
+          true,
+        )}
+        <SectionLabel>Practical support</SectionLabel>
         {supportTile(
           FLARE_CHROME_LUCIDE.briefcase,
           "IBD at work",
@@ -4937,7 +4959,6 @@ function MainBottomTabBar({
           routeName === "Appointments" ||
           routeName === "AppointmentsPast" ||
           routeName === "LatestNews" ||
-          routeName === "Reports" ||
           routeName === "Hydration" ||
           routeName === "Weight" ||
           routeName === "Output" ||
@@ -4947,6 +4968,7 @@ function MainBottomTabBar({
           routeName === "MedicalSuppliesSetup" ||
           routeName === "MedicalSupplyRequest" ||
           routeName === "MedicalSupplyOrder")) ||
+      (target === "Care" && routeName === "Reports") ||
       (target === "Track" &&
         (routeName === "Trends" ||
           routeName === "SymptomHistory" ||

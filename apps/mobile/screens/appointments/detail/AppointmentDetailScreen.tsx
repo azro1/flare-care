@@ -36,12 +36,14 @@ import {
   fetchAppointmentQuestionsForUser,
   getAppointmentQuestionsCache,
   insertAppointmentQuestion,
+  deleteAppointmentQuestionsForUser,
   questionsForAppointment,
   updateAppointmentQuestion,
   type AppointmentQuestionFormState,
   type AppointmentQuestionRow,
 } from "../../../lib/appointmentQuestionsShared";
 import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
+import { Brown_separator } from "../../../lib/brown_separator";
 
 type SessionUser = { id: string };
 
@@ -382,7 +384,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
             style={[styles.detailsCard, styles.cardAboveAdded]}
           >
             <DetailFact icon={FLARE_CHROME_LUCIDE.person} label="Clinician" value={row.clinician_name?.trim() || "Not set"} />
-            <DetailFact icon={FLARE_CHROME_LUCIDE.mapPin} label="Location" value={row.location?.trim() || "Not set"} />
+            <DetailFact icon={FLARE_CHROME_LUCIDE.mapPin} label="Location" value={row.location?.trim() || "Not set"} link />
             <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label="Reminder" value={reminderLabelFromMinutes(row.reminder_minutes_before)} />
             <DetailFact icon={FLARE_CHROME_LUCIDE.notes} label="Notes" value={notes || "Not set"} />
           </Card>
@@ -391,26 +393,28 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
           <Card noPadding style={styles.questionsCard}>
             {questions.length > 0 ? (
               <View style={[styles.questionPanel, { backgroundColor: m3.surface }]}>
-                {questions.map((question) => (
-                  <Pressable
-                    key={question.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={question.body}
-                    android_ripple={{ color: questionRipple }}
-                    onPress={() => {
-                      setQuestionForm({ body: question.body });
-                      setEditingQuestionId(question.id);
-                      setQuestionSaveError("");
-                      setQuestionSheetOpen(true);
-                    }}
-                    hitSlop={{ top: SPACING.xs, bottom: SPACING.xs }}
-                    style={({ pressed }) => [
-                      styles.questionRow,
-                      pressed && Platform.OS !== "android" && { backgroundColor: questionRipple },
-                    ]}
-                  >
-                    <Text style={[styles.questionText, { color: m3.onSurface }]}>{question.body}</Text>
-                  </Pressable>
+                {questions.map((question, index) => (
+                  <View key={question.id}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={question.body}
+                      android_ripple={{ color: questionRipple }}
+                      onPress={() => {
+                        setQuestionForm({ body: question.body });
+                        setEditingQuestionId(question.id);
+                        setQuestionSaveError("");
+                        setQuestionSheetOpen(true);
+                      }}
+                      hitSlop={{ top: SPACING.xs, bottom: SPACING.xs }}
+                      style={({ pressed }) => [
+                        styles.questionRow,
+                        pressed && Platform.OS !== "android" && { backgroundColor: questionRipple },
+                      ]}
+                    >
+                      <Text style={[styles.questionText, { color: m3.onSurface }]}>{question.body}</Text>
+                    </Pressable>
+                    {index < questions.length - 1 ? <Brown_separator /> : null}
+                  </View>
                 ))}
               </View>
             ) : null}
@@ -462,6 +466,15 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
           setQuestionSheetOpen(false);
           setQuestionSaveError("");
           setEditingQuestionId(null);
+        }}
+        onDelete={async () => {
+          if (editingQuestionId == null) return;
+          await deleteAppointmentQuestionsForUser(user.id, [String(editingQuestionId)]);
+          const all = await fetchAppointmentQuestionsForUser(user.id);
+          setQuestions(questionsForAppointment(all, row.id));
+          setQuestionSheetOpen(false);
+          setEditingQuestionId(null);
+          setQuestionSaveError("");
         }}
         onSave={async (values) => {
           setQuestionSaveError("");

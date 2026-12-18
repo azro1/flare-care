@@ -6,7 +6,7 @@ import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { VerticalGradientFill } from "../components/VerticalGradientFill";
-import { bottomTabBarHeight, bottomTabBarScrollInset, CARE_NEXT_CARD, TAB_BAR } from "../lib/layoutConstants";
+import { bottomTabBarHeight, bottomTabBarScrollInset, CARE_NEXT_CARD, FLARE_LINE_HEIGHT, TAB_BAR } from "../lib/layoutConstants";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { Brown_separator } from "../lib/brown_separator";
@@ -238,21 +238,30 @@ export function CareScreen({ user }: CareScreenProps) {
               importantForAccessibility={careReady ? "auto" : "no-hide-descendants"}
               style={[
                 styles.nextCard,
+                visit ? styles.nextCardBooked : null,
                 { backgroundColor: m3.slabGradient ? "transparent" : m3.slab },
                 careReady ? null : styles.emptyAppointmentsHeld,
               ]}
             >
               {m3.slabGradient ? (
-                <VerticalGradientFill colors={m3.slabGradient} radius={CARE_NEXT_CARD.radius} idKey="care-next" />
+                <VerticalGradientFill
+                  colors={m3.slabGradient}
+                  radius={visit ? TODAY_M3_LAYOUT.nextRadius : CARE_NEXT_CARD.radius}
+                  idKey="care-next"
+                />
               ) : null}
-              {visit ? <Text style={[styles.nextTitle, { color: m3.onSlab }]}>Next appointment</Text> : null}
               {visit ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={bandLabel}
                   onPress={() => navigation.navigate("AppointmentDetail", { id: String(visit.id) })}
-                  style={[styles.nextBand, { backgroundColor: colors.isDark ? m3.heroBand : "rgba(255, 255, 255, 0.14)" }]}
+                  style={[
+                    styles.nextBand,
+                    styles.nextBandBooked,
+                    { backgroundColor: colors.isDark ? m3.heroBand : "rgba(255, 255, 255, 0.14)" },
+                  ]}
                 >
+                  <Text style={[styles.nextTitle, { color: m3.onSlab }]}>Next appointment</Text>
                   {whenLine ? (
                     <Text style={[styles.nextWhen, { color: m3.onSlab }]} numberOfLines={1}>
                       {whenLine}
@@ -335,7 +344,7 @@ export function CareScreen({ user }: CareScreenProps) {
                 }
                 style={[
                   styles.nextButton,
-                  visit ? null : styles.nextButtonEmpty,
+                  visit ? styles.nextButtonBooked : styles.nextButtonEmpty,
                   { backgroundColor: colors.isDark ? m3.surface : m3.slabButton },
                 ]}
               >
@@ -479,10 +488,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     padding: TODAY_M3_LAYOUT.cardPad,
   },
+  nextCardBooked: {
+    padding: SPACING.card,
+    borderRadius: TODAY_M3_LAYOUT.nextRadius,
+  },
   nextTitle: {
-    fontFamily: TYPOGRAPHY.fontFamily.semibold,
-    fontSize: TODAY_M3_LAYOUT.slabHeadingSize,
-    lineHeight: TODAY_M3_LAYOUT.slabHeadingLineHeight,
+    fontFamily: TYPOGRAPHY.fontFamily.buttonBold,
+    fontSize: 11,
+    lineHeight: FLARE_LINE_HEIGHT.muted,
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+    opacity: 0.74,
+    marginBottom: 0,
   },
   nextBandFlush: {
     marginTop: 0,
@@ -500,11 +517,19 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.lg,
     paddingHorizontal: SPACING.lg,
   },
+  nextBandBooked: {
+    marginTop: 0,
+    marginHorizontal: 0,
+    borderRadius: CARE_NEXT_CARD.bandRadius,
+    paddingVertical: SPACING.card,
+    paddingHorizontal: SPACING.screen,
+  },
   nextWhen: {
     fontFamily: TYPOGRAPHY.fontFamily.bold,
     fontSize: CARE_NEXT_CARD.whenSize,
-    lineHeight: CARE_NEXT_CARD.whenLine,
-    marginBottom: CARE_NEXT_CARD.whenToWhere,
+    lineHeight: 24,
+    marginTop: 5,
+    marginBottom: 0,
   },
   nextEmptyTitle: {
     fontFamily: TYPOGRAPHY.fontFamily.bold,
@@ -515,7 +540,8 @@ const styles = StyleSheet.create({
   nextWhereRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: CARE_NEXT_CARD.pinGap,
+    marginTop: 6,
+    gap: 5,
   },
   nextPlaceText: {
     flexDirection: "row",
@@ -533,6 +559,7 @@ const styles = StyleSheet.create({
   },
   nextPlaceLine: {
     fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontSize: TYPOGRAPHY.fontSize.md,
   },
   nextButton: {
     marginTop: CARE_NEXT_CARD.sectionGap,
@@ -545,6 +572,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: CARE_NEXT_CARD.buttonGap,
   },
+  nextButtonBooked: {
+    marginTop: SPACING.md,
+    marginHorizontal: 0,
+    height: CARE_NEXT_CARD.buttonHeight,
+  },
   nextButtonEmpty: {
     marginTop: SPACING.screen,
     marginBottom: SPACING.screen - TODAY_M3_LAYOUT.cardPad + SPACING.xs,
@@ -556,7 +588,7 @@ const styles = StyleSheet.create({
   },
   nextButtonLabelBooked: {
     fontFamily: TYPOGRAPHY.fontFamily.semibold,
-    fontSize: CARE_NEXT_CARD.buttonLabelSize,
+    fontSize: 14.5,
     lineHeight: 22,
   },
 });

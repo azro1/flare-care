@@ -1,15 +1,26 @@
 import React, { useEffect } from "react";
 import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
 import { PrimaryButton, SecondaryButton } from "./FlareButton";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../designTokens";
 import {
   CONFIRM_MODAL_ACTIONS_GAP,
   CONFIRM_MODAL_MESSAGE,
   CONFIRM_MODAL_SAVED_RADIUS,
   CONFIRM_MODAL_STACK_GAP,
   CONFIRM_MODAL_TITLE,
+  FLARE_FONT_SIZE,
 } from "../lib/layoutConstants";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { Portal } from "../lib/overlayPortal";
 import { useFlareColors } from "../theme";
+
+/** Same calm destructive colours as the delete-question window. No shared token matches them. */
+const CALM_DELETE = {
+  light: "#A63D3D",
+  dark: "#F2B8B5",
+  onDark: "#5C1B1B",
+  onLight: "#FFFFFF",
+} as const;
 
 const styles = StyleSheet.create({
   overlay: {
@@ -35,6 +46,35 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 12, marginTop: CONFIRM_MODAL_ACTIONS_GAP },
   actionSlot: { flex: 1, minWidth: 0 },
   icon: { alignItems: "center", marginBottom: CONFIRM_MODAL_STACK_GAP },
+  calmTitle: {
+    fontSize: TYPOGRAPHY.fontSize.stat,
+  },
+  calmActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: SPACING.sm,
+    marginTop: CONFIRM_MODAL_ACTIONS_GAP,
+  },
+  calmCancel: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.md,
+  },
+  calmCancelLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: FLARE_FONT_SIZE.subhead,
+  },
+  calmConfirm: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.lg,
+    borderRadius: RADIUS.pill,
+  },
+  calmConfirmLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: FLARE_FONT_SIZE.subhead,
+  },
 });
 
 /**
@@ -57,6 +97,8 @@ export function ConfirmModal({
   matchPagePrimary,
   /** True red fill (`MOBILE_DESTRUCTIVE_FILL`) — account delete only; other confirms stay cadet. */
   confirmDanger,
+  /** Security delete-account only. Matches the delete-question window. */
+  calmDelete = false,
   /** Single primary button (OK / dismiss) — same card as confirm flows. */
   notice = false,
   icon,
@@ -72,6 +114,7 @@ export function ConfirmModal({
   confirmDestructive?: boolean;
   matchPagePrimary?: boolean;
   confirmDanger?: boolean;
+  calmDelete?: boolean;
   notice?: boolean;
   /** Optional mark above the title. */
   icon?: React.ReactNode;
@@ -81,6 +124,9 @@ export function ConfirmModal({
   onCancel: () => void;
 }) {
   const c = useFlareColors();
+  const m3 = todayMaterial3(c.isDark);
+  const calmFill = c.isDark ? CALM_DELETE.dark : CALM_DELETE.light;
+  const calmLabel = c.isDark ? CALM_DELETE.onDark : CALM_DELETE.onLight;
 
   useEffect(() => {
     if (!visible) return;
@@ -110,19 +156,27 @@ export function ConfirmModal({
             style={[
               styles.card,
               title === "Saved" && { borderRadius: CONFIRM_MODAL_SAVED_RADIUS },
-              {
-                backgroundColor: c.card,
-                borderColor: c.cardBorder,
-                shadowColor: c.cardShadow.shadowColor,
-                shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
-                shadowRadius: c.cardShadow.shadowRadius,
-                shadowOffset: c.cardShadow.shadowOffset,
-                elevation: c.cardShadow.elevation,
-              },
+              calmDelete
+                ? {
+                    borderRadius: 28,
+                    padding: 20,
+                    backgroundColor: m3.surface,
+                    shadowOpacity: 0,
+                    elevation: 0,
+                  }
+                : {
+                    backgroundColor: c.card,
+                    borderColor: c.cardBorder,
+                    shadowColor: c.cardShadow.shadowColor,
+                    shadowOpacity: c.isDark ? 0.2 : c.cardShadow.shadowOpacity,
+                    shadowRadius: c.cardShadow.shadowRadius,
+                    shadowOffset: c.cardShadow.shadowOffset,
+                    elevation: c.cardShadow.elevation,
+                  },
             ]}
           >
             {icon ? <View style={styles.icon}>{icon}</View> : null}
-            <Text style={[styles.title, { color: c.text }]}>{title}</Text>
+            <Text style={[styles.title, calmDelete && styles.calmTitle, { color: calmDelete ? m3.onSurface : c.text }]}>{title}</Text>
             {message ? (
               typeof message === "string" ? (
                 <Text style={[styles.message, { color: c.textMuted }]}>{message}</Text>
@@ -130,6 +184,21 @@ export function ConfirmModal({
                 <View style={styles.message}>{message}</View>
               )
             ) : null}
+            {calmDelete ? (
+              <View style={styles.calmActions}>
+                <Pressable accessibilityRole="button" accessibilityLabel={cancelLabel} onPress={onCancel} style={styles.calmCancel}>
+                  <Text style={[styles.calmCancelLabel, { color: m3.onSurface }]}>{cancelLabel}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={confirmLabel}
+                  onPress={onConfirm}
+                  style={[styles.calmConfirm, { backgroundColor: calmFill }]}
+                >
+                  <Text style={[styles.calmConfirmLabel, { color: calmLabel }]}>{confirmLabel}</Text>
+                </Pressable>
+              </View>
+            ) : (
             <View style={styles.actions}>
               {!notice ? (
                 <View style={styles.actionSlot}>
@@ -148,6 +217,7 @@ export function ConfirmModal({
                 />
               </View>
             </View>
+            )}
           </View>
         </View>
       ) : null}

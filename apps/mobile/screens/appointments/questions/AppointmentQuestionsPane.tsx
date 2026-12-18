@@ -1,7 +1,7 @@
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../../../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../../../components/FlareAlertHost";
 import { ScrollView } from "../../../lib/scrollViews";
 import { FormSheet, SheetFieldLabel, formFieldStyle, formSheetStyles } from "../../../components/FormSheet";
@@ -21,8 +21,9 @@ import {
   type AppointmentRow,
 } from "../../../lib/appointmentShared";
 import { formatUkDate } from "../../../lib/formatUkDate";
-import { SPACING, TYPOGRAPHY } from "../../../designTokens";
-import { TRACK_TILES } from "../../../lib/layoutConstants";
+import { RADIUS, SPACING, TYPOGRAPHY } from "../../../designTokens";
+import { FLARE_FONT_SIZE, FLARE_LINE_HEIGHT, TRACK_TILES } from "../../../lib/layoutConstants";
+import { todayMaterial3 } from "../../../lib/todayMaterial3";
 import {
   APPOINTMENT_QUESTIONS_HINT,
   appointmentQuestionFormFromRow,
@@ -37,6 +38,14 @@ import {
   type AppointmentQuestionRow,
 } from "../../../lib/appointmentQuestionsShared";
 import { useFlareColors } from "../../../theme";
+
+/** Calm destructive colours named for this button and dialog. No shared token matches them. */
+const QUESTION_DELETE = {
+  light: "#A63D3D",
+  dark: "#F2B8B5",
+  onDark: "#5C1B1B",
+  onLight: "#FFFFFF",
+} as const;
 
 type SessionUser = { id: string };
 
@@ -59,6 +68,7 @@ export function QuestionSheet({
   saveError,
   onClose,
   onSave,
+  onDelete,
 }: {
   visible: boolean;
   editingId: number | null;
@@ -70,17 +80,25 @@ export function QuestionSheet({
   saveError: string;
   onClose: () => void;
   onSave: (values: AppointmentQuestionFormState) => void;
+  onDelete?: () => Promise<void>;
 }) {
   const c = useFlareColors();
+  const m3 = todayMaterial3(c.isDark);
   const errTextStyle = flareFieldErrorStyle(c, "input");
   const fieldStyle = formFieldStyle(c);
   const [form, setForm] = useState(initialValues);
   const [fieldError, setFieldError] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     if (visible) {
       setForm(initialValues);
       setFieldError("");
+      setDeleteOpen(false);
+      setDeleting(false);
+      setDeleteError("");
     }
   }, [visible, initialValues]);
 
@@ -98,7 +116,24 @@ export function QuestionSheet({
     onSave(form);
   };
 
+  const handleDelete = async () => {
+    if (!onDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDelete();
+      setDeleteOpen(false);
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : "Could not delete this question.");
+      setDeleting(false);
+    }
+  };
+
+  const deleteColor = c.isDark ? QUESTION_DELETE.dark : QUESTION_DELETE.light;
+  const deleteLabelColor = c.isDark ? QUESTION_DELETE.onDark : QUESTION_DELETE.onLight;
+
   return (
+    <>
     <FormSheet
       visible={visible}
       title={editingId ? "Edit question" : "New question"}
@@ -106,6 +141,21 @@ export function QuestionSheet({
       saving={saving}
       onClose={onClose}
       onSave={handleSavePress}
+      dock={
+        editingId != null && onDelete ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Delete question"
+            onPress={() => {
+              setDeleteError("");
+              setDeleteOpen(true);
+            }}
+            style={styles.deleteQuestionButton}
+          >
+            <Text style={[styles.deleteQuestionLabel, { color: deleteColor }]}>Delete question</Text>
+          </Pressable>
+        ) : null
+      }
     >
       {visits.length > 1 && (editingId == null || visitId == null) ? (
         <View>
@@ -144,6 +194,41 @@ export function QuestionSheet({
       {fieldError ? <Text style={errTextStyle}>{fieldError}</Text> : null}
       {saveError ? <Text style={errTextStyle}>{saveError}</Text> : null}
     </FormSheet>
+    <Modal visible={deleteOpen} transparent animationType="fade" onRequestClose={() => setDeleteOpen(false)}>
+      <View style={styles.deleteScrim}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          onPress={() => setDeleteOpen(false)}
+          style={[StyleSheet.absoluteFill, { backgroundColor: c.modalBackdrop }]}
+        />
+        <View style={[styles.deleteDialog, { backgroundColor: m3.surface }]}>
+          <Text style={[styles.deleteTitle, { color: m3.onSurface }]}>Delete this question?</Text>
+          <Text style={[styles.deleteBody, { color: m3.onSurfaceVariant }]}>This removes it from your appointment.</Text>
+          {deleteError ? <Text style={errTextStyle}>{deleteError}</Text> : null}
+          <View style={styles.deleteActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+              onPress={() => setDeleteOpen(false)}
+              style={styles.deleteCancel}
+            >
+              <Text style={[styles.deleteCancelLabel, { color: m3.onSurface }]}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Delete"
+              disabled={deleting}
+              onPress={() => void handleDelete()}
+              style={[styles.deleteConfirm, { backgroundColor: deleteColor, opacity: deleting ? 0.7 : 1 }]}
+            >
+              <Text style={[styles.deleteConfirmLabel, { color: deleteLabelColor }]}>{deleting ? "Deleting…" : "Delete"}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+    </>
   );
 }
 
@@ -452,6 +537,63 @@ export function AppointmentQuestionsPane({
 }
 
 const styles = StyleSheet.create({
+  deleteQuestionButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingBottom: SPACING.lg,
+  },
+  deleteQuestionLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: FLARE_FONT_SIZE.subhead,
+  },
+  deleteScrim: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: SPACING.xl,
+  },
+  deleteDialog: {
+    alignSelf: "stretch",
+    borderRadius: 28,
+    padding: 20,
+  },
+  deleteTitle: {
+    fontFamily: TYPOGRAPHY.fontFamily.bold,
+    fontSize: TYPOGRAPHY.fontSize.stat,
+  },
+  deleteBody: {
+    marginTop: SPACING.sm,
+    fontFamily: TYPOGRAPHY.fontFamily.regular,
+    fontSize: TYPOGRAPHY.fontSize.md,
+    lineHeight: FLARE_LINE_HEIGHT.body,
+  },
+  deleteActions: {
+    marginTop: SPACING.lg,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  deleteCancel: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.md,
+  },
+  deleteCancelLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: FLARE_FONT_SIZE.subhead,
+  },
+  deleteConfirm: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.lg,
+    borderRadius: RADIUS.pill,
+  },
+  deleteConfirmLabel: {
+    fontFamily: TYPOGRAPHY.fontFamily.semibold,
+    fontSize: FLARE_FONT_SIZE.subhead,
+  },
   firstOverline: {
     marginTop: SPACING.xxs,
   },
