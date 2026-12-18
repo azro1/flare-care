@@ -238,7 +238,7 @@ export function CareScreen({ user }: CareScreenProps) {
               importantForAccessibility={careReady ? "auto" : "no-hide-descendants"}
               style={[
                 styles.nextCard,
-                visit ? styles.nextCardBooked : null,
+                visit ? styles.nextCardBooked : styles.nextCardEmpty,
                 { backgroundColor: m3.slabGradient ? "transparent" : m3.slab },
                 careReady ? null : styles.emptyAppointmentsHeld,
               ]}
@@ -494,6 +494,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.card,
     borderRadius: TODAY_M3_LAYOUT.nextRadius,
   },
+  nextCardEmpty: {
+    paddingTop: SPACING.card,
+    paddingBottom: SPACING.card,
+    paddingHorizontal: SPACING.card,
+  },
   nextTitle: {
     fontFamily: TYPOGRAPHY.fontFamily.buttonBold,
     fontSize: 11,
@@ -507,7 +512,8 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   nextBandEmpty: {
-    marginTop: SPACING.screen - TODAY_M3_LAYOUT.cardPad + SPACING.xs,
+    marginTop: 0,
+    marginHorizontal: 0,
     padding: SPACING.screen,
     minHeight: CARE_NEXT_CARD.bandHeight,
   },
@@ -576,13 +582,14 @@ const styles = StyleSheet.create({
     gap: CARE_NEXT_CARD.buttonGap,
   },
   nextButtonBooked: {
-    marginTop: 8,
+    marginTop: 10,
     marginHorizontal: 0,
     height: CARE_NEXT_CARD.buttonHeight,
   },
   nextButtonEmpty: {
-    marginTop: SPACING.screen,
-    marginBottom: SPACING.screen - TODAY_M3_LAYOUT.cardPad + SPACING.xs,
+    marginTop: 10,
+    marginHorizontal: 0,
+    marginBottom: 0,
   },
   nextButtonLabel: {
     fontFamily: TYPOGRAPHY.fontFamily.semibold,
