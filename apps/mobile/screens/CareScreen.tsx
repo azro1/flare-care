@@ -489,7 +489,9 @@ const styles = StyleSheet.create({
     padding: TODAY_M3_LAYOUT.cardPad,
   },
   nextCardBooked: {
-    padding: SPACING.card,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.card,
+    paddingHorizontal: SPACING.card,
     borderRadius: TODAY_M3_LAYOUT.nextRadius,
   },
   nextTitle: {
@@ -528,7 +530,7 @@ const styles = StyleSheet.create({
     fontFamily: TYPOGRAPHY.fontFamily.bold,
     fontSize: CARE_NEXT_CARD.whenSize,
     lineHeight: 24,
-    marginTop: 5,
+    marginTop: 6,
     marginBottom: 0,
   },
   nextEmptyTitle: {
@@ -540,8 +542,8 @@ const styles = StyleSheet.create({
   nextWhereRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 6,
-    marginBottom: TYPOGRAPHY.fontSize.md - CARE_NEXT_CARD.whereLine,
+    marginTop: SPACING.sm,
+    marginBottom: -3,
     gap: 5,
   },
   nextPlaceText: {
@@ -574,7 +576,7 @@ const styles = StyleSheet.create({
     gap: CARE_NEXT_CARD.buttonGap,
   },
   nextButtonBooked: {
-    marginTop: SPACING.md,
+    marginTop: 8,
     marginHorizontal: 0,
     height: CARE_NEXT_CARD.buttonHeight,
   },

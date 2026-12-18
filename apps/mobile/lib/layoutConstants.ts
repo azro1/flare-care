@@ -86,8 +86,8 @@ export const TIME_PICKER_MINUTE_INTERVAL = 5;
 export const TAB_BAR = {
   /** Outer bar height (icon + label column). */
   height: 80,
-  /** Outer corner radius. */
-  borderRadius: RADIUS.nav,
+  /** Outer corner radius. Half the 80 bar height, so both ends are fully round. */
+  borderRadius: 40,
   /** Inset from left/right screen edges. */
   insetHorizontal: 16,
   /** Gap between the bar and the safe-area bottom inset. */
