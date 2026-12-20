@@ -10,6 +10,21 @@ Long-lived conventions, “don’t forget / don’t duplicate,” SQL checklists
 
 ---
 
+## HARD RULE — wait until Simon finishes, then wait for go-ahead (20 Dec 2026)
+
+Simon wants to keep working feature by feature and fix by fix, stopping and starting between each, on `mobile-native-redesign`.
+
+- Wait until he has fully finished giving instructions. Do not begin before he is done talking.
+- Never run any code, commands, or workers until he explicitly gives the go-ahead.
+- Always ask him first before launching any workers or running anything.
+- Do not take off on unrequested work.
+
+These rules override any default of starting tasks immediately. Starting too soon can break the app or cause damage that is hard to undo.
+
+Also recorded in `.cursor/rules/wait-until-simon-finishes.mdc`.
+
+---
+
 ## HARD RULE — chat.md is a one-reply side channel
 
 `chat.md` is for short text-only exchanges, so they don't spend Simon’s main chat allowance. It is never a log.

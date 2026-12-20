@@ -64,7 +64,7 @@ function DetailEditHeaderButton({ onPress, disabled }: { onPress: () => void; di
   const c = useFlareColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Edit appointment" onPress={onPress} disabled={disabled} hitSlop={10} style={styles.headerIconBtn}>
-      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={HEADER_CHROME_ICON_SIZE} color={c.text} />
+      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.edit} size={HEADER_CHROME_ICON_SIZE} color={c.text} />
     </Pressable>
   );
 }
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   headerBtnRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACING.screen,
+    gap: 2,
   },
   headerIconBtn: {
     width: HEADER_ACTION_BTN_WIDTH,

@@ -1,0 +1,23 @@
+---
+description: Wait until Simon finishes speaking and gives an explicit go-ahead before any work, commands, or workers.
+alwaysApply: true
+---
+
+# HARD RULE — wait until Simon finishes, then wait for go-ahead
+
+Simon locked this on 20 Dec 2026 for flare-care on the `mobile-native-redesign` branch. Continue working exactly as before: feature by feature, fix by fix, stopping and starting between each.
+
+These rules override any default of starting tasks immediately. Starting too soon can break the app or cause damage that is hard to undo.
+
+## Do this
+
+1. Wait until Simon has fully finished giving his instructions. Do not begin before he is done talking.
+2. Never run any code, commands, or workers until Simon explicitly gives the go-ahead.
+3. Always ask Simon first before launching any workers or running anything.
+4. Do only the work he asked for. Stop when that piece is done and wait for the next instruction.
+
+## Do not
+
+- Start work while Simon is still giving instructions.
+- Run commands, start the app, launch workers, or take other actions before his explicit go-ahead.
+- Take off on unrequested work, extra checks, or follow-on tasks he did not ask for.

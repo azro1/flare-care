@@ -5,12 +5,12 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { showFlareAlert } from "../components/FlareAlertHost";
 import { ScrollView } from "../lib/scrollViews";
 import { Card } from "../components/MidnightLagoonCard";
+import { LogDetailHeroHeader } from "../components/LogDetailHeroHeader";
 import { SectionLabel } from "../components/MidnightLagoonSectionLabel";
 import { DetailNotesBody } from "../components/MidnightLagoonDetailSection";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatAddedAtHeader } from "../lib/logDisplay";
-import { formatUkDate } from "../lib/formatUkDate";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
 import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
@@ -286,8 +286,6 @@ export function WellbeingLogDetailScreen({ user }: { user: SessionUser }) {
   ];
   const notesText = row.notes?.trim() ?? "";
   const addedLine = formatAddedAtHeader(row.created_at);
-  const logDate = formatUkDate(row.date);
-
   return (
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
@@ -296,26 +294,7 @@ export function WellbeingLogDetailScreen({ user }: { user: SessionUser }) {
           contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
           showsVerticalScrollIndicator={false}
         >
-          <Card
-            noPadding
-            style={[
-              styles.titleCard,
-              !c.isDark && {
-                overflow: "visible",
-                shadowColor: c.cardShadow.shadowColor,
-                shadowOpacity: c.cardShadow.shadowOpacity,
-                shadowRadius: c.cardShadow.shadowRadius,
-                shadowOffset: c.cardShadow.shadowOffset,
-                elevation: 0,
-              },
-            ]}
-          >
-            <View style={styles.titleRow}>
-              <Text style={[styles.title, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]} numberOfLines={1}>
-                {logDate || "Wellbeing"}
-              </Text>
-            </View>
-          </Card>
+          <LogDetailHeroHeader title="Wellbeing" />
 
           <Card noPadding style={styles.detailsCard}>
             {detailGroups.map((group, index) => (

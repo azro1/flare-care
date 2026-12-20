@@ -102,6 +102,11 @@ jspm_packages/
 
 # Session / working notes (do not commit)
 TODAY_NOTES.md
+todays_notes.md
+apps/mobile/todays_notes.md
+NOTES_COMMIT.md
+chat.md
+docs/simon-chat-notes.md
 
 # Local Supabase SQL / migrations (not pushed)
 supabase/

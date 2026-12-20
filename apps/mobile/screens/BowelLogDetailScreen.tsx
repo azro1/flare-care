@@ -7,6 +7,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { Card } from "../components/MidnightLagoonCard";
+import { LogDetailHeroHeader } from "../components/LogDetailHeroHeader";
 import { Brown_separator } from "../lib/brown_separator";
 import { getBristolTypeMeta } from "../lib/bristolStoolChart";
 import {
@@ -65,7 +66,7 @@ function formatLoggedLine(iso: string): string {
 function formatBristolValue(type: number): string {
   const meta = getBristolTypeMeta(type);
   if (!meta) return `Type ${type}`;
-  return `Type ${meta.type}, ${meta.shortLabel}`;
+  return `Type ${meta.type}`;
 }
 
 const ROW_CENTER_PAD = 13;
@@ -289,10 +290,11 @@ export function BowelLogDetailScreen({ user }: { user: SessionUser }) {
 
   useLayoutEffect(() => {
     if (loading || !row) {
-      navigation.setOptions({ headerRight: undefined });
+      navigation.setOptions({ headerTitle: "Log Details", headerRight: undefined });
       return;
     }
     navigation.setOptions({
+      headerTitle: "Log Details",
       headerRight: () => (
         <DetailEditDeleteHeaderButtons
           onEdit={handleEdit}
@@ -331,6 +333,7 @@ export function BowelLogDetailScreen({ user }: { user: SessionUser }) {
   }
 
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const typeTitle = getBristolTypeMeta(row.bristol_type)?.shortLabel || "Not set";
   const detailRows: { label: string; value: string; icon: LucideIcon }[] = [
     { label: "Date", value: formatBowelLogDate(row.occurred_at), icon: FLARE_CHROME_LUCIDE.calendar },
     { label: "Time", value: formatUkTimeFromOccurred(row.occurred_at) || "Not set", icon: FLARE_CHROME_LUCIDE.time },
@@ -344,6 +347,7 @@ export function BowelLogDetailScreen({ user }: { user: SessionUser }) {
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}>
+          <LogDetailHeroHeader title={typeTitle} />
           <Card noPadding style={styles.logCard}>
             {detailRows.map((item, index) => {
               const rowStyle =
@@ -394,7 +398,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: SPACING.screen,
-    paddingTop: 0,
+    paddingTop: SPACING.screen,
   },
   centered: {
     flex: 1,

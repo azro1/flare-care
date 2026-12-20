@@ -206,6 +206,7 @@ import {
 } from "./components/LogHistoryList";
 import { DetailNotesBody } from "./components/MidnightLagoonDetailSection";
 import { formatAddedAtHeader } from "./lib/logDisplay";
+import { LogDetailHeroHeader } from "./components/LogDetailHeroHeader";
 import { useWizardLogHistory } from "./lib/wizardLogHistory";
 import { openAppNotificationSettings } from "./lib/openAppNotificationSettings";
 import { hydrateCareCardCache } from "./lib/careCardCache";
@@ -1996,6 +1997,7 @@ function symptomDetailIcon(label: string): LucideIcon {
       return RefreshCw;
     case "Change Description":
       return FLARE_CHROME_LUCIDE.notes;
+    case "Start Date":
     case "End Date":
       return FLARE_CHROME_LUCIDE.calendar;
     case "Smoked":
@@ -2308,6 +2310,7 @@ function SymptomDetailScreen({ user }: { user: SessionUser }) {
     value: entry.items.map((item) => `${item.food}${item.quantity ? ` (${item.quantity})` : ""}`).join("\n"),
   }));
 
+  const startDateValue = startStr ? formatUkDate(startStr) : "";
   const endDateValue = durationFields.find((field) => field.label === "End Date")?.value ?? "";
   const statusWord = isOngoing ? "Ongoing" : "Ended";
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
@@ -2325,46 +2328,25 @@ function SymptomDetailScreen({ user }: { user: SessionUser }) {
         style={{ flex: 1, backgroundColor: c.screen }}
         contentContainerStyle={{ paddingHorizontal: SPACING.screen, paddingTop: SPACING.screen, paddingBottom: bottomScrollInset + 24 }}
       >
-        <Card
-          noPadding
-          style={[
-            symptomDetailStyles.titleCard,
-            !c.isDark && {
-              overflow: "visible",
-              shadowColor: c.cardShadow.shadowColor,
-              shadowOpacity: c.cardShadow.shadowOpacity,
-              shadowRadius: c.cardShadow.shadowRadius,
-              shadowOffset: c.cardShadow.shadowOffset,
-              elevation: 0,
-            },
-          ]}
-        >
-          <View style={symptomDetailStyles.titleRow}>
-            <Text style={[symptomDetailStyles.title, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]} numberOfLines={1}>
-              {timelineStart}
-            </Text>
-            <View style={[symptomDetailStyles.pill, { backgroundColor: chip.circle }]}>
-              <Text style={[symptomDetailStyles.pillText, { color: chip.icon, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                {statusWord}
-              </Text>
-            </View>
-          </View>
-        </Card>
+        <LogDetailHeroHeader title="Symptom" statusLabel={statusWord} />
 
         <Card noPadding style={symptomDetailStyles.detailsCard}>
+          {startDateValue ? (
+            <SymptomDetailFact icon={symptomDetailIcon("Start Date")} label="Start Date" value={startDateValue} />
+          ) : null}
           {endDateValue ? (
             <SymptomDetailFact icon={symptomDetailIcon("End Date")} label="End Date" value={endDateValue} />
           ) : null}
           {detailGroups
             .filter((group) => group.fields.some((field) => field.value !== ""))
             .map((group, index) => (
-              <SymptomDetailGroup key={group.title} title={group.title} fields={group.fields} first={index === 0 && !endDateValue} />
+              <SymptomDetailGroup key={group.title} title={group.title} fields={group.fields} first={index === 0 && !startDateValue && !endDateValue} />
             ))}
           {notesText ? (
             <View>
               <SectionLabel
                 style={
-                  endDateValue || detailGroups.some((group) => group.fields.some((field) => field.value !== ""))
+                  startDateValue || endDateValue || detailGroups.some((group) => group.fields.some((field) => field.value !== ""))
                     ? symptomDetailStyles.groupLabel
                     : symptomDetailStyles.groupLabelFirst
                 }
@@ -2647,7 +2629,6 @@ function MedicationLogDetailScreen({ user }: { user: SessionUser }) {
     );
   }
 
-  const logDate = formatUkDate(createdIso);
   const medGroups = [
     { title: "Missed medications", fields: medicationDetailFields(missedItems, FLARE_FEATURE_LUCIDE.meds, false) },
     { title: "NSAIDs", fields: medicationDetailFields(nsaidItems, Tablets, true) },
@@ -2661,26 +2642,7 @@ function MedicationLogDetailScreen({ user }: { user: SessionUser }) {
         style={{ flex: 1, backgroundColor: c.screen }}
         contentContainerStyle={{ paddingHorizontal: SPACING.screen, paddingTop: SPACING.screen, paddingBottom: bottomScrollInset + 24 }}
       >
-        <Card
-          noPadding
-          style={[
-            symptomDetailStyles.titleCard,
-            !c.isDark && {
-              overflow: "visible",
-              shadowColor: c.cardShadow.shadowColor,
-              shadowOpacity: c.cardShadow.shadowOpacity,
-              shadowRadius: c.cardShadow.shadowRadius,
-              shadowOffset: c.cardShadow.shadowOffset,
-              elevation: 0,
-            },
-          ]}
-        >
-          <View style={symptomDetailStyles.titleRow}>
-            <Text style={[symptomDetailStyles.title, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]} numberOfLines={1}>
-              {logDate || "Medication"}
-            </Text>
-          </View>
-        </Card>
+        <LogDetailHeroHeader title="Medications" />
 
         {medGroups.length ? (
           <Card noPadding style={symptomDetailStyles.detailsCard}>
@@ -5301,9 +5263,9 @@ function AppTabs({
       History: "History",
       Activity: "Your activity",
       SymptomHistory: "Symptom Logs",
-      SymptomDetail: "Log",
+      SymptomDetail: "Log Details",
       MedicationTrackingHistory: "Medication Logs",
-      MedicationLogDetail: "Log",
+      MedicationLogDetail: "Log Details",
       SymptomLogWizard: "Log Symptoms",
       MedicationTrackingWizard: "Medications",
       WellbeingWizard: "My Wellbeing",
@@ -5326,7 +5288,7 @@ function AppTabs({
       MedicationDetail: "Medication",
       Bowel: "",
       Wellbeing: "Wellbeing Logs",
-      WellbeingLogDetail: "Log",
+      WellbeingLogDetail: "Log Details",
       BowelLogDetail: "Bowel Log",
       BristolGuide: "Bristol Stool Chart",
       Weight: "",

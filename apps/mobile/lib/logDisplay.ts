@@ -8,6 +8,16 @@ export function formatLogWhenLine(iso: string | null | undefined): string {
   return [dateLabel, timeLabel].filter(Boolean).join(" · ");
 }
 
+/** Detail header when-line, same shape as Appointment: `Tue 1 Dec · 09:15`. */
+export function formatLogDetailWhenLine(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = `${date.toLocaleDateString("en-GB", { weekday: "short" })} ${date.getDate()} ${date.toLocaleDateString("en-GB", { month: "short" })}`;
+  const time = formatUkTimeFromOccurred(iso);
+  return [day, time].filter(Boolean).join(" · ");
+}
+
 /** Detail screen header — when the entry was saved. */
 export function formatAddedAtHeader(iso: string | null | undefined): string {
   if (!iso) return "";

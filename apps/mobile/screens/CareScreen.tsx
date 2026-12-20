@@ -6,7 +6,7 @@ import { TODAY_M3_LAYOUT, todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { VerticalGradientFill } from "../components/VerticalGradientFill";
-import { bottomTabBarHeight, bottomTabBarScrollInset, CARE_NEXT_CARD, FLARE_LINE_HEIGHT, TAB_BAR } from "../lib/layoutConstants";
+import { bottomTabBarHeight, bottomTabBarScrollInset, CARE_NEXT_CARD, FLARE_FONT_SIZE, FLARE_LINE_HEIGHT, TAB_BAR } from "../lib/layoutConstants";
 import { cardSurfaceStyle } from "../components/MidnightLagoonCard";
 import { TrayRow } from "../components/MidnightLagoonTray";
 import { Brown_separator } from "../lib/brown_separator";
@@ -303,7 +303,7 @@ export function CareScreen({ user }: CareScreenProps) {
                         {
                           color: colors.isDark ? m3.onSlab : CARE_NEXT_CARD.lightName,
                           fontWeight: TYPOGRAPHY.fontWeight.regular,
-                          fontSize: TYPOGRAPHY.fontSize.cardTitle,
+                          fontSize: FLARE_FONT_SIZE.subhead,
                         },
                       ]}
                       numberOfLines={1}
@@ -341,7 +341,7 @@ export function CareScreen({ user }: CareScreenProps) {
                               color: colors.isDark ? m3.onSlab : CARE_NEXT_CARD.lightPlace,
                               fontFamily: TYPOGRAPHY.fontFamily.medium,
                               fontWeight: TYPOGRAPHY.fontWeight.medium,
-                              fontSize: TYPOGRAPHY.fontSize.xs,
+                              fontSize: TYPOGRAPHY.fontSize.sm,
                             },
                           ]}
                           numberOfLines={1}
@@ -563,8 +563,8 @@ const styles = StyleSheet.create({
     marginTop: 0,
     marginHorizontal: 0,
     borderRadius: CARE_NEXT_CARD.bandRadius,
-    paddingVertical: SPACING.card,
-    paddingHorizontal: SPACING.screen,
+    paddingVertical: CARE_NEXT_CARD.bandPadV,
+    paddingHorizontal: CARE_NEXT_CARD.bandPadH,
   },
   nextWhen: {
     fontFamily: TYPOGRAPHY.fontFamily.bold,

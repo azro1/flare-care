@@ -7,6 +7,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { Card } from "../components/MidnightLagoonCard";
+import { LogDetailHeroHeader } from "../components/LogDetailHeroHeader";
 import { Brown_separator } from "../lib/brown_separator";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatUkTimeFromOccurred } from "../lib/bowelMovementShared";
@@ -16,7 +17,6 @@ import { TILE_CHIP } from "../lib/slateSage";
 import {
   formatIntakeMl,
   intakeFormFromRow,
-  intakeKindIcon,
   intakeKindLabel,
   intakeSizeLabel,
   intakePayloadFromForm,
@@ -113,7 +113,6 @@ export function IntakeLogDetailScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const insets = useSafeAreaInsets();
   const id = String((route.params as IntakeLogDetailParams | undefined)?.id ?? "");
-  const paramKind = String((route.params as IntakeLogDetailParams | undefined)?.kind ?? "");
   const intakeId = parseInt(id, 10);
 
   const [loading, setLoading] = useState(true);
@@ -209,13 +208,12 @@ export function IntakeLogDetailScreen({ user }: { user: SessionUser }) {
   }, [navigation, row, user.id]);
 
   useLayoutEffect(() => {
-    const headerTitle = intakeKindLabel(row?.kind ?? paramKind) || "Food & Drink";
     if (loading || !row) {
-      navigation.setOptions({ headerTitle, headerRight: undefined });
+      navigation.setOptions({ headerTitle: "Log Details", headerRight: undefined });
       return;
     }
     navigation.setOptions({
-      headerTitle,
+      headerTitle: "Log Details",
       headerRight: () => (
         <View style={styles.headerEditDeleteRow}>
           <DetailEditHeaderButton onPress={handleEdit} disabled={deleting} />
@@ -226,7 +224,7 @@ export function IntakeLogDetailScreen({ user }: { user: SessionUser }) {
     return () => {
       navigation.setOptions({ headerRight: undefined });
     };
-  }, [deleting, handleEdit, loading, navigation, paramKind, row]);
+  }, [deleting, handleEdit, loading, navigation, row]);
 
   const bottomPad = Math.max(insets.bottom, 16) + 24;
   const notes = row?.notes?.trim() ?? "";
@@ -253,10 +251,7 @@ export function IntakeLogDetailScreen({ user }: { user: SessionUser }) {
   }
 
   const amountLabel = formatIntakeMl(row.amount_ml);
-  const kindIcon = intakeKindIcon(row.kind);
-  const detailRows: { label: string; value: string; icon: LucideIcon }[] = [
-    { label: "Item", value: row.body?.trim() || "Not set", icon: kindIcon },
-  ];
+  const detailRows: { label: string; value: string; icon: LucideIcon }[] = [];
   const portionLabel = intakeSizeLabel(row.size);
   if (portionLabel) detailRows.push({ label: "Portion", value: portionLabel, icon: FLARE_CHROME_LUCIDE.expandOpen });
   if (row.quantity != null && Number.isFinite(Number(row.quantity))) {
@@ -276,6 +271,7 @@ export function IntakeLogDetailScreen({ user }: { user: SessionUser }) {
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}>
+          <LogDetailHeroHeader title={row.body?.trim() || "Not set"} />
           <Card noPadding style={styles.logCard}>
             {detailRows.map((item, index) => {
               const rowStyle =
@@ -312,7 +308,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: SPACING.screen,
-    paddingTop: 0,
+    paddingTop: SPACING.screen,
   },
   centered: {
     flex: 1,

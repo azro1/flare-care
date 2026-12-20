@@ -1,4 +1,4 @@
-import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FlareLucideIcon, type LucideIcon } from "../lib/flareLucideIcons";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon, type LucideIcon } from "../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,6 +7,7 @@ import { ScrollView } from "../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { Card } from "../components/MidnightLagoonCard";
+import { LogDetailHeroHeader } from "../components/LogDetailHeroHeader";
 import { Brown_separator } from "../lib/brown_separator";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatUkTimeFromOccurred } from "../lib/bowelMovementShared";
@@ -210,10 +211,11 @@ export function WeightLogDetailScreen({ user }: { user: SessionUser }) {
 
   useLayoutEffect(() => {
     if (loading || !row) {
-      navigation.setOptions({ headerRight: undefined });
+      navigation.setOptions({ headerTitle: "Log Details", headerRight: undefined });
       return;
     }
     navigation.setOptions({
+      headerTitle: "Log Details",
       headerRight: () => (
         <View style={styles.headerEditDeleteRow}>
           <DetailEditHeaderButton onPress={handleEdit} disabled={deleting} />
@@ -251,9 +253,10 @@ export function WeightLogDetailScreen({ user }: { user: SessionUser }) {
   }
 
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const formattedWeight = formatWeightKg(row.value_kg);
+  const weightTitle = formattedWeight === "—" ? "Not set" : formattedWeight;
   const detailRows: { label: string; value: string; icon: LucideIcon }[] = [
     { label: "Date", value: formatWeightLogDate(row.date), icon: FLARE_CHROME_LUCIDE.calendar },
-    { label: "Weight", value: formatWeightKg(row.value_kg), icon: FLARE_FEATURE_LUCIDE.weight },
   ];
   if (notes) detailRows.push({ label: "Notes", value: notes, icon: FLARE_CHROME_LUCIDE.notes });
 
@@ -261,6 +264,7 @@ export function WeightLogDetailScreen({ user }: { user: SessionUser }) {
     <>
       <View style={[styles.screen, { backgroundColor: c.screen }]}>
         <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}>
+          <LogDetailHeroHeader title={weightTitle} />
           <Card noPadding style={styles.logCard}>
             {detailRows.map((item, index) => {
               const rowStyle =
@@ -297,7 +301,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: SPACING.screen,
-    paddingTop: 0,
+    paddingTop: SPACING.screen,
   },
   centered: {
     flex: 1,

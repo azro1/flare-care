@@ -352,6 +352,8 @@ export const CARE_NEXT_CARD = {
   titleLine: 22,
   sectionGap: 10,
   bandRadius: 13,
+  bandPadV: 18,
+  bandPadH: 20,
   bandHeight: 100,
   whatSize: 13,
   whatLine: 14,
@@ -416,6 +418,13 @@ export const APPOINTMENT_DETAIL = {
   labelValueGap: 1,
   notesLabelGap: 6,
   notesLineHeight: 22.4,
+} as const;
+
+/** Wizard log detail header. Light fill and ink from the Symptom Log spec. */
+export const LOG_DETAIL_HEADER = {
+  lightFill: "#E9E0E1",
+  lightTitle: "#1E1819",
+  lightWhen: "#1F1819",
 } as const;
 
 /** My IBD Card mock. Use a shared token instead when one matches. */

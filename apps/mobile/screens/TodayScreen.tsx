@@ -354,7 +354,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
     : [];
   const showTomorrowBelow = Boolean(stillOpen && tomorrowItem && nextItem?.when !== "Tomorrow");
   const showMoreBadge = quietItems.length > 0 && !stillOpen;
-  const moreLabel = quietItems.length === 1 ? "one more" : quietItems.length === 2 ? "two more" : `${quietItems.length} more`;
+  const moreLabel = quietItems.length === 1 ? "One more" : quietItems.length === 2 ? "Two more" : `${quietItems.length} more`;
 
   const stillKicker = (item: (typeof stillItems)[number]) => {
     if (item.isMedicine) return "Take";
@@ -513,7 +513,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
                 marginBottom: STILL_TO_DO_CARD.titleToBand,
               }}
             >
-              Still to do today
+              Still to do
             </Text>
 
             {bandItems.length > 0 ? (
@@ -802,8 +802,8 @@ const styles = StyleSheet.create({
   },
   stillTimePill: {
     borderRadius: STILL_TO_DO_CARD.pillRadius,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
+    paddingHorizontal: STILL_TO_DO_CARD.pillPadH,
+    paddingVertical: STILL_TO_DO_CARD.pillPadV,
     justifyContent: "center",
   },
   stillDivider: {
