@@ -101,14 +101,23 @@ function wellbeingDetailIcon(label: string): LucideIcon {
 function WellbeingDetailFact({ label, value }: { label: string; value: string }) {
   const c = useFlareColors();
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const [wraps, setWraps] = useState(false);
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, wraps ? styles.factAlignStart : null]}>
       <View style={[styles.disc, { backgroundColor: chip.circle }]}>
         <FlareLucideIcon icon={wellbeingDetailIcon(label)} size={TRACK_TILES.iconSize} color={chip.icon} />
       </View>
       <View style={styles.factText}>
         <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
-        <Text style={[textRoles.row, { color: c.text }]}>{value}</Text>
+        <Text
+          style={[textRoles.row, { color: c.text }]}
+          onTextLayout={(event) => {
+            const next = event.nativeEvent.lines.length > 1;
+            setWraps((prev) => (prev === next ? prev : next));
+          }}
+        >
+          {value}
+        </Text>
       </View>
     </View>
   );
@@ -393,6 +402,9 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingVertical: 11,
     paddingHorizontal: SPACING.card,
+  },
+  factAlignStart: {
+    alignItems: "flex-start",
   },
   disc: {
     width: TRACK_TILES.disc,

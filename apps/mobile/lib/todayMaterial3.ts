@@ -176,12 +176,16 @@ export const TODAY_M3_LAYOUT = {
 
 /** Still to do card, single band. Light fills are the spec overlays. Dark fills are the readable equivalents. */
 export const STILL_TO_DO_CARD = {
+  /** Light-mode Still to do today. Outer card is the lighter wash. Inner band is the deeper wash. */
+  lightCardGradient: ["#937C7D", "#826B6C"] as const,
+  lightBandGradient: ["#5F494A", "#523E3F"] as const,
+  lightKicker: "rgba(255, 255, 255, 0.80)",
   bandLight: "rgba(255,255,255,0.14)",
   bandDark: "#E8E1DD",
   bandTextDark: "#3E2D1F",
-  pillLight: "rgba(255,255,255,0.26)",
-  dividerLight: "rgba(255,255,255,0.24)",
-  badgeLight: "rgba(255,255,255,0.18)",
+  pillLight: "rgba(255,255,255,0.18)",
+  dividerLight: "rgba(255,255,255,0.25)",
+  badgeLight: "#523E3F",
   /** Dark card and band are already light, so the overlay is the dark ink, not white. */
   pillDark: "rgba(64,43,43,0.14)",
   dividerDark: "rgba(64,43,43,0.28)",

@@ -43,7 +43,7 @@ import {
   type AppointmentQuestionRow,
 } from "../../../lib/appointmentQuestionsShared";
 import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
-import { Brown_separator } from "../../../lib/brown_separator";
+import { HAIRLINE } from "../../../lib/brown_separator";
 
 type SessionUser = { id: string };
 
@@ -108,8 +108,13 @@ function DetailFact({
   const c = useFlareColors();
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const mapsLink = Boolean(link && value && value !== "Not set");
+  const [wraps, setWraps] = useState(false);
+  const onValueLayout = (event: { nativeEvent: { lines: unknown[] } }) => {
+    const next = event.nativeEvent.lines.length > 1;
+    setWraps((prev) => (prev === next ? prev : next));
+  };
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, wraps ? styles.factAlignStart : null]}>
       <View style={[styles.disc, { backgroundColor: chip.circle }]}>
         <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={chip.icon} />
       </View>
@@ -128,12 +133,15 @@ function DetailFact({
                 type.row,
                 { color: c.text, textDecorationLine: "underline", textDecorationColor: c.text },
               ]}
+              onTextLayout={onValueLayout}
             >
               {value}
             </Text>
           </Pressable>
         ) : (
-          <Text style={[type.row, { color: c.text }]}>{value}</Text>
+          <Text style={[type.row, { color: c.text }]} onTextLayout={onValueLayout}>
+            {value}
+          </Text>
         )}
       </View>
     </View>
@@ -413,7 +421,21 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
                     >
                       <Text style={[styles.questionText, { color: m3.onSurface }]}>{question.body}</Text>
                     </Pressable>
-                    {index < questions.length - 1 ? <Brown_separator /> : null}
+                    {index < questions.length - 1 ? (
+                      <View
+                        pointerEvents="none"
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                        style={styles.questionDivider}
+                      >
+                        <View
+                          style={[
+                            styles.questionDividerLine,
+                            { backgroundColor: c.isDark ? HAIRLINE.colorDark : HAIRLINE.colorLight },
+                          ]}
+                        />
+                      </View>
+                    ) : null}
                   </View>
                 ))}
               </View>
@@ -513,7 +535,7 @@ const styles = StyleSheet.create({
   },
   heroTitleRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: SPACING.sm,
     marginBottom: SPACING.xxs,
   },
@@ -548,6 +570,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.card,
     marginVertical: 0,
   },
+  factAlignStart: {
+    alignItems: "flex-start",
+  },
   disc: {
     width: TRACK_TILES.disc,
     height: TRACK_TILES.disc,
@@ -568,13 +593,23 @@ const styles = StyleSheet.create({
   questionPanel: {
     borderRadius: RADIUS.tray,
     overflow: "hidden",
-    paddingVertical: SPACING.sm,
-    gap: SPACING.xs,
+    justifyContent: "flex-start",
   },
   questionRow: {
-    justifyContent: "center",
-    paddingVertical: SPACING.xs,
+    justifyContent: "flex-start",
+    paddingVertical: SPACING.card,
     paddingHorizontal: SPACING.md,
+  },
+  questionDivider: {
+    alignSelf: "stretch",
+    width: "100%",
+    height: HAIRLINE.weight,
+    marginTop: -(HAIRLINE.weight / 2),
+    marginBottom: -(HAIRLINE.weight / 2),
+  },
+  questionDividerLine: {
+    height: HAIRLINE.weight,
+    marginHorizontal: SPACING.md,
   },
   questionText: {
     fontFamily: TYPOGRAPHY.fontFamily.regular,

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, Pressable, StyleSheet, ViewStyle, TextStyle, type StyleProp } from "react-native";
 import { SLATE_SAGE, TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
@@ -82,6 +82,8 @@ type TrayRowProps = {
   valueFontSize?: number;
   /** Support line under the title. Defaults to the shared 12. */
   sublabelFontSize?: number;
+  /** Keep a one-line title in a two-line block, title at the top. Medication Today uses this. */
+  reserveTwoLineLabel?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -118,10 +120,13 @@ export function TrayRow({
   valueFontFamily,
   valueFontSize,
   sublabelFontSize,
+  reserveTwoLineLabel = false,
   style,
 }: TrayRowProps) {
   const colors = useFlareColors();
   const disc = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const [sublabelWraps, setSublabelWraps] = useState(false);
+  const alignDiscStart = Boolean(iconDisc && sublabelWraps);
 
   const content = (
     <View
@@ -137,7 +142,7 @@ export function TrayRow({
       {railColor ? (
         <View style={[styles.taskRail, { backgroundColor: railColor }]} />
       ) : null}
-      <View style={[styles.trayRowLeft, hugIcon && styles.trayRowLeftHug]}>
+      <View style={[styles.trayRowLeft, hugIcon && styles.trayRowLeftHug, alignDiscStart ? styles.trayRowAlignStart : null]}>
         {icon &&
           (iconDisc ? (
             <View
@@ -169,7 +174,7 @@ export function TrayRow({
               <FlareLucideIcon icon={icon} size={18} color={iconColor ?? colors.listIconGlyph} />
             </View>
           ))}
-        <View style={styles.trayRowLabels}>
+        <View style={[styles.trayRowLabels, reserveTwoLineLabel ? styles.trayRowLabelsTwoLine : null]}>
           <View style={styles.trayRowTitleRow}>
             <Text
               style={[
@@ -192,6 +197,14 @@ export function TrayRow({
               {sublabel ? (
                 <Text
                   numberOfLines={sublabelMiddle ? 1 : undefined}
+                  onTextLayout={
+                    iconDisc
+                      ? (event) => {
+                          const next = event.nativeEvent.lines.length > 1;
+                          setSublabelWraps((prev) => (prev === next ? prev : next));
+                        }
+                      : undefined
+                  }
                   style={[
                     styles.trayRowSublabel,
                     { color: colors.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular },
@@ -303,6 +316,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: SPACING.md,
   },
+  trayRowAlignStart: {
+    alignItems: "flex-start",
+  },
   trayRowLeftHug: {
     gap: SPACING.sm,
   },
@@ -327,6 +343,10 @@ const styles = StyleSheet.create({
   trayRowLabels: {
     flex: 1,
     minWidth: 0,
+  },
+  trayRowLabelsTwoLine: {
+    minHeight: 22 + 2 + TYPOGRAPHY.fontSize.xs,
+    justifyContent: "flex-start",
   },
   trayRowTitleRow: {
     flexDirection: "row",

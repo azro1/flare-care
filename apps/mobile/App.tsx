@@ -2014,14 +2014,23 @@ function symptomDetailIcon(label: string): LucideIcon {
 function SymptomDetailFact({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   const c = useFlareColors();
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const [wraps, setWraps] = useState(false);
   return (
-    <View style={symptomDetailStyles.fact}>
+    <View style={[symptomDetailStyles.fact, wraps ? symptomDetailStyles.factAlignStart : null]}>
       <View style={[symptomDetailStyles.disc, { backgroundColor: chip.circle }]}>
         <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={chip.icon} />
       </View>
       <View style={symptomDetailStyles.factText}>
         <Text style={[symptomDetailStyles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
-        <Text style={[textRoles.row, { color: c.text }]}>{value}</Text>
+        <Text
+          style={[textRoles.row, { color: c.text }]}
+          onTextLayout={(event) => {
+            const next = event.nativeEvent.lines.length > 1;
+            setWraps((prev) => (prev === next ? prev : next));
+          }}
+        >
+          {value}
+        </Text>
       </View>
     </View>
   );
@@ -2434,6 +2443,9 @@ const symptomDetailStyles = StyleSheet.create({
     gap: SPACING.md,
     paddingVertical: 11,
     paddingHorizontal: SPACING.card,
+  },
+  factAlignStart: {
+    alignItems: "flex-start",
   },
   disc: {
     width: TRACK_TILES.disc,
@@ -4420,10 +4432,55 @@ function AccountSecurityScreen({
   );
 }
 
+function LegalDiscRow({
+  label,
+  icon,
+  onPress,
+  showDivider,
+}: {
+  label: string;
+  icon: LucideIcon;
+  onPress: () => void;
+  showDivider?: boolean;
+}) {
+  const c = useFlareColors();
+  const m3 = todayMaterial3(c.isDark);
+  const [wraps, setWraps] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.personalFieldRow, wraps ? styles.personalFieldRowAlignStart : null]}
+    >
+      <View style={[styles.legalIconDisc, { backgroundColor: m3.primary }]}>
+        <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={m3.onPrimary} />
+      </View>
+      <Text
+        style={[
+          styles.settingCardTitle,
+          { flex: 1, color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
+        ]}
+        onTextLayout={(event) => {
+          const next = event.nativeEvent.lines.length > 1;
+          setWraps((prev) => (prev === next ? prev : next));
+        }}
+      >
+        {label}
+      </Text>
+      <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+      {showDivider ? (
+        <View pointerEvents="none" style={styles.personalNameDivider}>
+          <Brown_separator />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 function AccountLegalScreen() {
   const navigation = useNavigation<any>();
   const c = useFlareColors();
-  const m3 = todayMaterial3(c.isDark);
   const bottomScrollInset = useBottomTabScrollInset();
 
   return (
@@ -4434,47 +4491,17 @@ function AccountLegalScreen() {
       >
         <Card style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg }}>
           <View style={styles.legalLinks}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Privacy Policy"
+            <LegalDiscRow
+              label="Privacy Policy"
+              icon={FLARE_CHROME_LUCIDE.shield}
+              showDivider
               onPress={() => navigation.navigate("LegalDocument", { document: "privacy" })}
-              style={styles.personalFieldRow}
-            >
-              <View style={[styles.legalIconDisc, { backgroundColor: m3.primary }]}>
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.shield} size={TRACK_TILES.iconSize} color={m3.onPrimary} />
-              </View>
-              <Text
-                style={[
-                  styles.settingCardTitle,
-                  { flex: 1, color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
-                ]}
-              >
-                Privacy Policy
-              </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
-              <View pointerEvents="none" style={styles.personalNameDivider}>
-                <Brown_separator />
-              </View>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Terms of Use"
+            />
+            <LegalDiscRow
+              label="Terms of Use"
+              icon={FLARE_CHROME_LUCIDE.card}
               onPress={() => navigation.navigate("LegalDocument", { document: "terms" })}
-              style={styles.personalFieldRow}
-            >
-              <View style={[styles.legalIconDisc, { backgroundColor: m3.primary }]}>
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.card} size={TRACK_TILES.iconSize} color={m3.onPrimary} />
-              </View>
-              <Text
-                style={[
-                  styles.settingCardTitle,
-                  { flex: 1, color: c.text, fontFamily: TYPOGRAPHY.fontFamily.medium },
-                ]}
-              >
-                Terms of Use
-              </Text>
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
-            </Pressable>
+            />
           </View>
         </Card>
       </ScrollView>
@@ -4714,6 +4741,9 @@ function AccountScreen({
   const c = useFlareColors();
   const bottomScrollInset = useBottomTabScrollInset();
   const [deleteAccountConfirmOpen, setDeleteAccountConfirmOpen] = useState(false);
+  const [nameWraps, setNameWraps] = useState(false);
+  const [emailWraps, setEmailWraps] = useState(false);
+  const identityWraps = nameWraps || emailWraps;
   const deleteAccountInFlight = useRef(false);
 
   const accountFirstName = useMemo(() => accountIdentityFirstLine(user), [user]);
@@ -4773,15 +4803,27 @@ function AccountScreen({
             hitSlop={4}
             style={[styles.accountIdentityNavRow, c.isDark ? null : { backgroundColor: c.surfaceSubtle }]}
           >
-            <View style={styles.accountIdentityRow}>
+            <View style={[styles.accountIdentityRow, identityWraps ? styles.accountIdentityRowAlignStart : null]}>
               <View style={[styles.accountAvatarWell, { backgroundColor: c.isDark ? c.iconDisc : c.tray }]}>
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.person} size={26} color={c.primary} />
               </View>
               <View style={styles.accountIdentityTextCol}>
-                <Text style={[styles.accountFirstName, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
+                <Text
+                  style={[styles.accountFirstName, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}
+                  onTextLayout={(event) => {
+                    const next = event.nativeEvent.lines.length > 1;
+                    setNameWraps((prev) => (prev === next ? prev : next));
+                  }}
+                >
                   {accountFirstName}
                 </Text>
-                <Text style={[styles.accountEmailLine, { color: c.textMuted, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                <Text
+                  style={[styles.accountEmailLine, { color: c.textMuted, fontFamily: TYPOGRAPHY.fontFamily.regular }]}
+                  onTextLayout={(event) => {
+                    const next = event.nativeEvent.lines.length > 1;
+                    setEmailWraps((prev) => (prev === next ? prev : next));
+                  }}
+                >
                   {user.email || "Unknown user"}
                 </Text>
               </View>
@@ -6699,6 +6741,7 @@ const styles = StyleSheet.create({
     fontFamily: TYPOGRAPHY.fontFamily.medium,
   },
   accountIdentityRow: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 },
+  accountIdentityRowAlignStart: { alignItems: "flex-start" },
   accountIdentityNavRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -7100,6 +7143,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: SPACING.md,
     minHeight: 48,
+  },
+  personalFieldRowAlignStart: {
+    alignItems: "flex-start",
   },
   personalFieldText: {
     flex: 1,

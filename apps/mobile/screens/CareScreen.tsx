@@ -220,7 +220,6 @@ export function CareScreen({ user }: CareScreenProps) {
         {(() => {
           const visit = careReady ? nextAppointment : null;
           const typeRaw = visit?.type?.trim() ?? "";
-          const typeLabel = typeRaw.toUpperCase();
           const typeName = typeRaw || "Appointment";
           const when = visit ? visitDayChip(visit.date) : null;
           const parts = visit ? visitDateParts(visit.date) : null;
@@ -239,11 +238,17 @@ export function CareScreen({ user }: CareScreenProps) {
               style={[
                 styles.nextCard,
                 visit ? styles.nextCardBooked : styles.nextCardEmpty,
-                { backgroundColor: m3.slabGradient ? "transparent" : m3.slab },
+                { backgroundColor: visit && !colors.isDark ? "transparent" : m3.slabGradient ? "transparent" : m3.slab },
                 careReady ? null : styles.emptyAppointmentsHeld,
               ]}
             >
-              {m3.slabGradient ? (
+              {visit && !colors.isDark ? (
+                <VerticalGradientFill
+                  colors={CARE_NEXT_CARD.lightCardGradient}
+                  radius={TODAY_M3_LAYOUT.nextRadius}
+                  idKey="care-next"
+                />
+              ) : m3.slabGradient ? (
                 <VerticalGradientFill
                   colors={m3.slabGradient}
                   radius={visit ? TODAY_M3_LAYOUT.nextRadius : CARE_NEXT_CARD.radius}
@@ -258,68 +263,93 @@ export function CareScreen({ user }: CareScreenProps) {
                   style={[
                     styles.nextBand,
                     styles.nextBandBooked,
-                    { backgroundColor: colors.isDark ? m3.heroBand : "rgba(255, 255, 255, 0.14)" },
+                    {
+                      backgroundColor: colors.isDark ? m3.heroBand : "transparent",
+                      overflow: colors.isDark ? undefined : "hidden",
+                    },
                   ]}
                 >
-                  <Text style={[styles.nextTitle, { color: m3.onSlab }]}>Next appointment</Text>
+                  {colors.isDark ? null : (
+                    <VerticalGradientFill
+                      colors={CARE_NEXT_CARD.lightBandGradient}
+                      radius={CARE_NEXT_CARD.bandRadius}
+                      idKey="care-next-band"
+                    />
+                  )}
+                  <Text
+                    style={[
+                      styles.nextTitle,
+                      { color: colors.isDark ? m3.onSlab : CARE_NEXT_CARD.lightEyebrow },
+                      colors.isDark ? null : styles.nextTitleLight,
+                    ]}
+                  >
+                    Next appointment
+                  </Text>
                   {whenLine ? (
-                    <Text style={[styles.nextWhen, { color: m3.onSlab }]} numberOfLines={1}>
+                    <Text
+                      style={[styles.nextWhen, { color: colors.isDark ? m3.onSlab : CARE_NEXT_CARD.lightWhen }]}
+                      numberOfLines={1}
+                    >
                       {whenLine}
                     </Text>
                   ) : null}
-                  {typeLabel || place ? (
-                    <View style={styles.nextWhereRow}>
-                      {place ? (
-                        <View accessible={false} importantForAccessibility="no-hide-descendants">
-                          <FlareLucideIcon
-                            icon={FLARE_CHROME_LUCIDE.mapPin}
-                            size={CARE_NEXT_CARD.pinSize}
-                            color={m3.onSlab}
-                            strokeWidth={CARE_NEXT_CARD.buttonIconStroke}
-                          />
-                        </View>
-                      ) : null}
-                      <View style={styles.nextPlaceText}>
-                        {typeLabel ? (
-                          <Text
-                            style={[
-                              styles.nextWhere,
-                              styles.nextPlaceLine,
-                              { color: colors.isDark ? m3.onSlab : "rgba(255, 255, 255, 0.8)" },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {place ? `${typeLabel} · ` : typeLabel}
-                          </Text>
-                        ) : null}
-                        {place ? (
-                          <Pressable
-                            accessibilityRole="link"
-                            accessibilityLabel={`Open ${place} in Google Maps`}
-                            onPress={() => {
-                              Linking.openURL(
-                                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`,
-                              ).catch(() => {});
-                            }}
-                            style={styles.nextPlaceLink}
-                          >
-                            <Text
-                              style={[
-                                styles.nextWhere,
-                                styles.nextPlaceLine,
-                                {
-                                  color: colors.isDark ? m3.onSlab : "rgba(255, 255, 255, 0.8)",
-                                  textDecorationLine: "underline",
-                                  textDecorationColor: colors.isDark ? m3.onSlab : "rgba(255, 255, 255, 0.8)",
-                                },
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {place}
-                            </Text>
-                          </Pressable>
-                        ) : null}
+                  {typeRaw ? (
+                    <Text
+                      style={[
+                        styles.nextWhere,
+                        styles.nextPlaceLine,
+                        styles.nextNameLine,
+                        !place ? styles.nextNameLineLast : null,
+                        {
+                          color: colors.isDark ? m3.onSlab : CARE_NEXT_CARD.lightName,
+                          fontWeight: TYPOGRAPHY.fontWeight.regular,
+                          fontSize: TYPOGRAPHY.fontSize.cardTitle,
+                        },
+                      ]}
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                    >
+                      {typeRaw}
+                    </Text>
+                  ) : null}
+                  {place ? (
+                    <View style={[styles.nextWhereRow, typeRaw ? styles.nextWhereRowAfterName : null]}>
+                      <View accessible={false} importantForAccessibility="no-hide-descendants">
+                        <FlareLucideIcon
+                          icon={FLARE_CHROME_LUCIDE.mapPin}
+                          size={CARE_NEXT_CARD.pinSize}
+                          color={m3.onSlab}
+                          strokeWidth={CARE_NEXT_CARD.buttonIconStroke}
+                        />
                       </View>
+                      <Pressable
+                        accessibilityRole="link"
+                        accessibilityLabel={`Open ${place} in Google Maps`}
+                        hitSlop={colors.isDark ? undefined : { top: CARE_NEXT_CARD.placeHitSlop, bottom: CARE_NEXT_CARD.placeHitSlop }}
+                        onPress={() => {
+                          Linking.openURL(
+                            `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`,
+                          ).catch(() => {});
+                        }}
+                        style={styles.nextPlaceLink}
+                      >
+                        <Text
+                          style={[
+                            styles.nextWhere,
+                            styles.nextPlaceLine,
+                            {
+                              color: colors.isDark ? m3.onSlab : CARE_NEXT_CARD.lightPlace,
+                              fontFamily: TYPOGRAPHY.fontFamily.medium,
+                              fontWeight: TYPOGRAPHY.fontWeight.medium,
+                              fontSize: TYPOGRAPHY.fontSize.xs,
+                            },
+                          ]}
+                          numberOfLines={1}
+                          ellipsizeMode="tail"
+                        >
+                          {place}
+                        </Text>
+                      </Pressable>
                     </View>
                   ) : null}
                 </Pressable>
@@ -501,12 +531,16 @@ const styles = StyleSheet.create({
   },
   nextTitle: {
     fontFamily: TYPOGRAPHY.fontFamily.buttonBold,
-    fontSize: 11,
+    fontSize: 10,
     lineHeight: FLARE_LINE_HEIGHT.muted,
     letterSpacing: 0.9,
     textTransform: "uppercase",
+    textDecorationLine: "underline",
     opacity: 0.74,
     marginBottom: 0,
+  },
+  nextTitleLight: {
+    opacity: 1,
   },
   nextBandFlush: {
     marginTop: 0,
@@ -545,20 +579,27 @@ const styles = StyleSheet.create({
     lineHeight: CARE_NEXT_CARD.whenLine,
     marginBottom: CARE_NEXT_CARD.whenToWhere,
   },
+  nextNameLine: {
+    alignSelf: "stretch",
+    marginTop: CARE_NEXT_CARD.whenToName,
+  },
+  nextNameLineLast: {
+    marginBottom: -3,
+  },
   nextWhereRow: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "stretch",
     marginTop: SPACING.sm,
     marginBottom: -3,
     gap: 5,
   },
-  nextPlaceText: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexShrink: 1,
+  nextWhereRowAfterName: {
+    marginTop: CARE_NEXT_CARD.nameToPlace,
   },
   nextPlaceLink: {
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
   },
   nextWhere: {
     flexShrink: 1,

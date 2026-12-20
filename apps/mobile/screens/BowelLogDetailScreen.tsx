@@ -119,6 +119,38 @@ function DetailEditDeleteHeaderButtons({
   );
 }
 
+function BowelLogDetailRow({
+  item,
+  chip,
+  rowStyle,
+}: {
+  item: { label: string; value: string; icon: LucideIcon };
+  chip: { circle: string; icon: string };
+  rowStyle: object;
+}) {
+  const c = useFlareColors();
+  const [wraps, setWraps] = useState(false);
+  return (
+    <View style={[rowStyle, styles.rowBody, wraps ? styles.rowBodyAlignStart : null]}>
+      <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+        <FlareLucideIcon icon={item.icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+      </View>
+      <View style={styles.rowText}>
+        <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>{item.label}</Text>
+        <Text
+          style={[styles.fieldValue, { color: c.text }]}
+          onTextLayout={(event) => {
+            const next = event.nativeEvent.lines.length > 1;
+            setWraps((prev) => (prev === next ? prev : next));
+          }}
+        >
+          {item.value}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 export function BowelLogDetailScreen({ user }: { user: SessionUser }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
@@ -319,17 +351,7 @@ export function BowelLogDetailScreen({ user }: { user: SessionUser }) {
               return (
                 <View key={item.label}>
                   {index > 0 ? <Brown_separator /> : null}
-                  <View style={[rowStyle, styles.rowBody]}>
-                    <View style={[styles.disc, { backgroundColor: chip.circle }]}>
-                      <FlareLucideIcon icon={item.icon} size={TRACK_TILES.iconSize} color={chip.icon} />
-                    </View>
-                    <View style={styles.rowText}>
-                      <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>{item.label}</Text>
-                      <Text style={[styles.fieldValue, { color: c.text }]}>
-                        {item.value}
-                      </Text>
-                    </View>
-                  </View>
+                  <BowelLogDetailRow item={item} chip={chip} rowStyle={rowStyle} />
                 </View>
               );
             })}
@@ -404,6 +426,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.md,
+  },
+  rowBodyAlignStart: {
+    alignItems: "flex-start",
   },
   disc: {
     width: TRACK_TILES.disc,

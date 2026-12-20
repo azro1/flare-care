@@ -59,6 +59,7 @@ import { useReduceMotion } from "../lib/useReduceMotion";
 import { useTodayDoses } from "../lib/useTodayDoses";
 import { snapTimeHmFromDate } from "../lib/bowelMovementShared";
 import {
+  APPOINTMENT_SHEET,
   FLARE_FONT_SIZE,
   MED_DOSE,
   TIME_PICKER_MINUTE_INTERVAL,
@@ -257,45 +258,61 @@ export function MedicationSheet({
 
         {doseCount > 0 ? (
           <View>
-            <SheetFieldLabel>{doseCount === 1 ? "Time" : "Times"}</SheetFieldLabel>
+            <View style={styles.editTimesHeader}>
+              <Text style={[formSheetStyles.fieldLabel, styles.editTimesLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                {doseCount === 1 ? "Time" : "Times"}
+              </Text>
+              {form.doseTimes.slice(0, doseCount).some((time) => /^\d{2}:\d{2}$/.test(time)) ? (
+                <Text style={[formSheetStyles.fieldLabel, styles.editTimesLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.medium }]}>
+                  Reminders
+                </Text>
+              ) : null}
+            </View>
             <View style={styles.doseTimes}>
               {Array.from({ length: doseCount }, (_, index) => {
                 const time = form.doseTimes[index] ?? "";
                 const doseName = doseCount > 1 ? `Dose ${index + 1}` : "";
+                const hasTime = /^\d{2}:\d{2}$/.test(time);
+                const doseLabel = [doseName, hasTime ? formatMedicationReminderTime(time) : "Add a time (optional)"].filter(Boolean).join(" · ");
                 return (
-                  <View key={index} style={styles.doseTimeRow}>
+                  <View key={index} style={styles.editDoseRow}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${doseName || "Dose"} time, ${time ? formatMedicationReminderTime(time) : "not set"}`}
+                      accessibilityLabel={`${doseName || "Dose"} time, ${hasTime ? formatMedicationReminderTime(time) : "not set"}`}
                       onPress={() => setTimePickerIndex(index)}
-                      style={[formSheetStyles.whenPill, fieldStyle, styles.doseTimePill]}
+                      style={[formSheetStyles.whenPill, fieldStyle, styles.editDosePill]}
                     >
                       <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
                       <Text
                         style={[
                           formSheetStyles.whenPillText,
-                          { color: time ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular },
+                          styles.editDoseText,
+                          { color: hasTime ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular },
                         ]}
                       >
-                        {[doseName, time ? formatMedicationReminderTime(time) : "Add a time (optional)"].filter(Boolean).join(" · ")}
+                        {doseLabel}
                       </Text>
-                    </Pressable>
-                    {time ? (
-                      <>
+                      {hasTime ? (
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={`Clear ${doseName || "the"} time`}
                           onPress={() => setDoseTime(index, "")}
-                          style={styles.doseTimeClear}
+                          hitSlop={15}
+                          style={styles.editDoseClear}
                         >
                           <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.close} size={FLARE_FONT_SIZE.sectionTitle} color={c.textSecondary} />
                         </Pressable>
+                      ) : null}
+                    </Pressable>
+                    {hasTime ? (
+                      <View style={styles.editReminder}>
+                        <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.bell} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
                         <ReminderSwitch
                           on={form.doseReminders[index] !== false}
                           label={`Reminder for ${doseName || "this dose"} at ${formatMedicationReminderTime(time)}`}
                           onToggle={() => setDoseReminder(index, form.doseReminders[index] === false)}
                         />
-                      </>
+                      </View>
                     ) : null}
                   </View>
                 );
@@ -735,6 +752,43 @@ const styles = StyleSheet.create({
   },
   doseTimePill: {
     flex: 1,
+  },
+  editTimesHeader: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    marginBottom: APPOINTMENT_SHEET.labelGap,
+  },
+  editTimesLabel: {
+    marginBottom: 0,
+    textTransform: "uppercase",
+  },
+  editDoseRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: SPACING.sm,
+  },
+  editDosePill: {
+    width: 228,
+    flexGrow: 0,
+    flexShrink: 0,
+    alignSelf: "flex-start",
+    justifyContent: "space-between",
+  },
+  editDoseText: {
+    flex: 1,
+  },
+  editDoseClear: {
+    width: FLARE_FONT_SIZE.sectionTitle,
+    height: FLARE_FONT_SIZE.sectionTitle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editReminder: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
   },
   doseTimeClear: {
     width: MED_DOSE.tickHit,

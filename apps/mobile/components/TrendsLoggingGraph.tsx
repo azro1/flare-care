@@ -154,19 +154,21 @@ export function ActivityLogLegend({ summary }: { summary: ActivityLogSummary }) 
   const m3 = todayMaterial3(c.isDark);
   return (
     <View style={[styles.legend, { backgroundColor: m3.surfaceContainerHighest }]}>
+      <View style={styles.legendItems}>
+        {summary.types.map((id) => {
+          const count = summary.counts[id] ?? 0;
+          return (
+            <View key={id} style={styles.legendItem}>
+              <Text style={[styles.legendCount, styles.tabular, { color: m3.onSurface }]}>{count}</Text>
+              <Text style={[type.caption, { color: m3.onSurfaceVariant }]}>{trendsFilterLabel(id)}</Text>
+            </View>
+          );
+        })}
+      </View>
       <View style={styles.todayKey}>
         <View style={[styles.todaySwatch, { backgroundColor: m3.primary }]} />
         <Text style={[type.caption, { color: m3.onSurface }]}>Today</Text>
       </View>
-      {summary.types.map((id) => {
-        const count = summary.counts[id] ?? 0;
-        return (
-          <View key={id} style={styles.legendItem}>
-            <Text style={[styles.legendCount, styles.tabular, { color: m3.onSurface }]}>{count}</Text>
-            <Text style={[type.caption, { color: m3.onSurfaceVariant }]}>{trendsFilterLabel(id)}</Text>
-          </View>
-        );
-      })}
     </View>
   );
 }
@@ -592,6 +594,13 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   legend: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: SPACING.lg,
+  },
+  legendItems: {
+    flex: 1,
     gap: SPACING.lg,
   },
   todayKey: {

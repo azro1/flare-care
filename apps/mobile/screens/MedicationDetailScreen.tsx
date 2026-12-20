@@ -70,14 +70,23 @@ function DetailFact({
 }) {
   const c = useFlareColors();
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const [wraps, setWraps] = useState(false);
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, wraps ? styles.factAlignStart : null]}>
       <View style={[styles.disc, { backgroundColor: chip.circle }]}>
         <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={chip.icon} />
       </View>
       <View style={styles.factText}>
         <Text style={[styles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{label}</Text>
-        <Text style={[type.row, { color: c.text }]}>{value}</Text>
+        <Text
+          style={[type.row, { color: c.text }]}
+          onTextLayout={(event) => {
+            const next = event.nativeEvent.lines.length > 1;
+            setWraps((prev) => (prev === next ? prev : next));
+          }}
+        >
+          {value}
+        </Text>
       </View>
     </View>
   );
@@ -308,17 +317,18 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
             <DetailFact icon={FLARE_FEATURE_LUCIDE.meds} label="Amount" value={amount || "Not set"} />
             <DetailFact icon={Repeat} label="How often" value={frequency || "Not set"} />
             {!asNeeded ? (
-              <DetailFact icon={FLARE_CHROME_LUCIDE.bell} label={todaysDoses.length > 1 ? "Times" : "Time"} value={doseTimesLine(row)} />
+              <DetailFact icon={FLARE_CHROME_LUCIDE.time} label={todaysDoses.length > 1 ? "Times" : "Time"} value={doseTimesLine(row)} />
             ) : null}
           </Card>
 
           {today.ready && (todaysDoses.length > 0 || asNeeded) ? (
             <>
               <SectionLabel style={{ marginTop: TRACK_TILES.sectionGap }}>Today</SectionLabel>
-              <Card noPadding style={styles.detailsCard}>
+              <Card noPadding style={styles.todayCard}>
                 {asNeeded ? (
                   <TrayRow
                     plain
+                    reserveTwoLineLabel
                     label={neededTimes.length ? `${neededTimes.length} today` : "None today"}
                     sublabel={neededTimes.length ? formatTakenAt(neededTimes[neededTimes.length - 1]) : undefined}
                     trailing={
@@ -338,6 +348,7 @@ export function MedicationDetailScreen({ user }: { user: SessionUser }) {
                       <TrayRow
                         key={dose.key}
                         plain
+                        reserveTwoLineLabel
                         label={label}
                         labelColor={taken ? c.textSecondary : undefined}
                         sublabel={taken ? formatTakenAt(takenAt) : undefined}
@@ -415,6 +426,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxs,
     marginBottom: 0,
   },
+  todayCard: {
+    padding: SPACING.xs,
+    marginBottom: 0,
+  },
   fact: {
     flexDirection: "row",
     alignItems: "center",
@@ -422,6 +437,9 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: SPACING.card,
     marginVertical: 0,
+  },
+  factAlignStart: {
+    alignItems: "flex-start",
   },
   disc: {
     width: TRACK_TILES.disc,

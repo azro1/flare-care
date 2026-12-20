@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { LucideIcon } from "../lib/flareLucideIcons";
 import { Card } from "./MidnightLagoonCard";
@@ -19,6 +19,47 @@ export type BriefMetricRow = {
   onPress?: () => void;
   accessibilityLabel?: string;
 };
+
+function BriefMetricFact({ row, chip }: { row: BriefMetricRow; chip: { circle: string; icon: string } }) {
+  const c = useFlareColors();
+  const [wraps, setWraps] = useState(false);
+  const body = (
+    <>
+      <View style={[styles.disc, { backgroundColor: chip.circle }]}>
+        <FlareLucideIcon icon={row.icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+      </View>
+      <View style={styles.textBlock}>
+        <Text style={[styles.label, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{row.label}</Text>
+        <Text
+          style={[textRoles.row, { color: c.text }]}
+          onTextLayout={(event) => {
+            const next = event.nativeEvent.lines.length > 1;
+            setWraps((prev) => (prev === next ? prev : next));
+          }}
+        >
+          {row.value}
+        </Text>
+      </View>
+      {row.onPress ? (
+        <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
+      ) : null}
+    </>
+  );
+  const rowStyle = [styles.row, wraps ? styles.rowAlignStart : null];
+  if (!row.onPress) {
+    return <View style={rowStyle}>{body}</View>;
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={row.accessibilityLabel ?? row.label}
+      onPress={row.onPress}
+      style={rowStyle}
+    >
+      {body}
+    </Pressable>
+  );
+}
 
 export function BriefMetricCard({
   label,
@@ -55,44 +96,12 @@ export function BriefMetricCard({
         <Text style={noteStyle}>{note}</Text>
       ) : null}
       <Card noPadding style={styles.card}>
-        {rows.map((row, index) => {
-          const body = (
-            <>
-              <View style={[styles.disc, { backgroundColor: chip.circle }]}>
-                <FlareLucideIcon icon={row.icon} size={TRACK_TILES.iconSize} color={chip.icon} />
-              </View>
-              <View style={styles.textBlock}>
-                <Text style={[styles.label, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{row.label}</Text>
-                <Text style={[textRoles.row, { color: c.text }]}>{row.value}</Text>
-              </View>
-              {row.onPress ? (
-                <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.forward} size={NAV_ROW_CHEVRON_SIZE} color={c.text} />
-              ) : null}
-            </>
-          );
-          const rowStyle = [styles.row];
-          if (!row.onPress) {
-            return (
-              <View key={row.id}>
-                {index > 0 ? <Brown_separator /> : null}
-                <View style={rowStyle}>{body}</View>
-              </View>
-            );
-          }
-          return (
-            <View key={row.id}>
-              {index > 0 ? <Brown_separator /> : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={row.accessibilityLabel ?? row.label}
-                onPress={row.onPress}
-                style={rowStyle}
-              >
-                {body}
-              </Pressable>
-            </View>
-          );
-        })}
+        {rows.map((row, index) => (
+          <View key={row.id}>
+            {index > 0 ? <Brown_separator /> : null}
+            <BriefMetricFact row={row} chip={chip} />
+          </View>
+        ))}
       </Card>
     </View>
   );
@@ -135,6 +144,9 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingVertical: 11,
     paddingHorizontal: SPACING.card,
+  },
+  rowAlignStart: {
+    alignItems: "flex-start",
   },
   disc: {
     width: TRACK_TILES.disc,

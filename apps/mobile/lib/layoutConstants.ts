@@ -351,7 +351,7 @@ export const CARE_NEXT_CARD = {
   titleSize: 19,
   titleLine: 22,
   sectionGap: 10,
-  bandRadius: 18,
+  bandRadius: 13,
   bandHeight: 100,
   whatSize: 13,
   whatLine: 14,
@@ -359,6 +359,8 @@ export const CARE_NEXT_CARD = {
   whenSize: 22,
   whenLine: 36,
   whenToWhere: 4,
+  whenToName: 4,
+  nameToPlace: 6,
   whereSize: 15,
   whereLine: 20,
   pinSize: 14,
@@ -372,6 +374,14 @@ export const CARE_NEXT_CARD = {
   buttonGap: 8,
   buttonLabelSize: 15,
   buttonLabelLine: 20,
+  /** Light-mode Next appointment card. Outer card is the lighter wash. Inner band is the deeper wash. */
+  lightCardGradient: ["#937C7D", "#826B6C"] as const,
+  lightBandGradient: ["#5F494A", "#523E3F"] as const,
+  lightEyebrow: "rgba(255, 255, 255, 0.80)",
+  lightWhen: "#FFFFFF",
+  lightName: "rgba(255, 255, 255, 0.80)",
+  lightPlace: "#FAEAE2",
+  placeHitSlop: 10,
 } as const;
 
 /** Next visit card on Care. Values with no shared token. */

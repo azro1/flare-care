@@ -376,8 +376,8 @@ export function TodayScreen({ user }: TodayScreenProps) {
       >
         <Text
           style={{
-            color: kickerColor,
-            opacity: kickerColor === ink ? STILL_TO_DO_CARD.labelOpacity : 1,
+            color: item.isMedicine && !colors.isDark ? STILL_TO_DO_CARD.lightKicker : kickerColor,
+            opacity: item.isMedicine && !colors.isDark ? 1 : kickerColor === ink ? STILL_TO_DO_CARD.labelOpacity : 1,
             fontFamily: TYPOGRAPHY.fontFamily.semibold,
             fontSize: lead ? STILL_TO_DO_CARD.kickerSize : STILL_TO_DO_CARD.quietKickerSize,
             lineHeight: lead ? STILL_TO_DO_CARD.kickerLine : STILL_TO_DO_CARD.quietKickerLine,
@@ -495,10 +495,14 @@ export function TodayScreen({ user }: TodayScreenProps) {
           </Text>
         </View>
         {stillMed || stillSupply || stillVisit ? (
-          <View style={[styles.stillCard, { backgroundColor: m3.slabGradient ? "transparent" : m3.slab }]}>
-            {m3.slabGradient ? (
-              <VerticalGradientFill colors={m3.slabGradient} radius={TODAY_M3_LAYOUT.nextRadius} idKey="today-still" />
-            ) : null}
+          <View style={[styles.stillCard, { backgroundColor: colors.isDark ? (m3.slabGradient ? "transparent" : m3.slab) : "transparent" }]}>
+            {colors.isDark ? (
+              m3.slabGradient ? (
+                <VerticalGradientFill colors={m3.slabGradient} radius={TODAY_M3_LAYOUT.nextRadius} idKey="today-still" />
+              ) : null
+            ) : (
+              <VerticalGradientFill colors={STILL_TO_DO_CARD.lightCardGradient} radius={TODAY_M3_LAYOUT.nextRadius} idKey="today-still" />
+            )}
             <Text
               style={{
                 color: cardInk,
@@ -516,9 +520,19 @@ export function TodayScreen({ user }: TodayScreenProps) {
               <View
                 style={[
                   styles.stillBand,
-                  { backgroundColor: colors.isDark ? STILL_TO_DO_CARD.bandDark : STILL_TO_DO_CARD.bandLight },
+                  {
+                    backgroundColor: colors.isDark ? STILL_TO_DO_CARD.bandDark : "transparent",
+                    overflow: colors.isDark ? undefined : "hidden",
+                  },
                 ]}
               >
+                {colors.isDark ? null : (
+                  <VerticalGradientFill
+                    colors={STILL_TO_DO_CARD.lightBandGradient}
+                    radius={STILL_TO_DO_CARD.bandRadius}
+                    idKey="today-still-band"
+                  />
+                )}
                 {bandItems.map((item, index) => (
                   <View key={item.key} style={index > 0 ? { marginTop: STILL_TO_DO_CARD.rowGap } : null}>
                     {renderStillRow(item, index === 0, bandInk)}

@@ -32,6 +32,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
   const m3 = todayMaterial3(colors.isDark);
   const insets = useSafeAreaInsets();
   const [accountCardSize, setAccountCardSize] = useState({ width: 0, height: 0 });
+  const [profileNameWraps, setProfileNameWraps] = useState(false);
 
   const userName = (user.displayName ?? "").trim().split(/\s+/)[0] || "User";
   const carePill = colors.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
@@ -49,7 +50,7 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
         ]}
       >
         <View style={[cardSurfaceStyle(colors), styles.profileCard]}>
-        <View style={styles.profileRow}>
+        <View style={[styles.profileRow, profileNameWraps ? styles.profileRowAlignStart : null]}>
           <View style={[styles.profileAvatar, { backgroundColor: avatarFill }]}>
             <Text
               style={[
@@ -65,7 +66,13 @@ export function MeScreen({ user, onLogout }: MeScreenProps) {
             </Text>
           </View>
           <View style={styles.profileText}>
-            <Text style={[styles.profileName, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>
+            <Text
+              style={[styles.profileName, { color: colors.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}
+              onTextLayout={(event) => {
+                const next = event.nativeEvent.lines.length > 1;
+                setProfileNameWraps((prev) => (prev === next ? prev : next));
+              }}
+            >
               {userName}
             </Text>
           </View>
@@ -164,6 +171,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.card,
+  },
+  profileRowAlignStart: {
+    alignItems: "flex-start",
   },
   profileAvatar: {
     width: 56,
