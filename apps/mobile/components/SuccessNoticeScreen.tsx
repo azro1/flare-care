@@ -79,9 +79,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   entryMessage: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontFamily: FLARE_FONT_FAMILY.regular,
+    ...type.body,
     textAlign: "center",
     alignSelf: "stretch",
     width: "100%",
@@ -162,7 +160,7 @@ export function SuccessNoticeScreen({
         <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.check} size={SUCCESS_MARK_ICON} color={m3.onPrimary} />
       </View>
       <Text style={[fullScreen ? styles.entryTitle : styles.title, { color: c.text }]}>{title}</Text>
-      <Text style={[fullScreen ? styles.entryMessage : styles.message, { color: c.textMuted }]}>{message}</Text>
+      <Text style={[fullScreen ? styles.entryMessage : styles.message, { color: fullScreen ? c.textSecondary : c.textMuted }]}>{message}</Text>
       <View style={styles.actions}>
         {fullScreen ? (
           <PrimaryButton
