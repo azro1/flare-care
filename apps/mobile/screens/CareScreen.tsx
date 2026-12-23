@@ -374,10 +374,16 @@ export function CareScreen({ user }: CareScreenProps) {
                 }
                 style={[
                   styles.nextButton,
-                  visit ? styles.nextButtonBooked : styles.nextButtonEmpty,
+                  visit ? styles.nextButtonBooked : [styles.nextButtonEmpty, styles.nextButtonBooked],
                   {
                     backgroundColor:
-                      visit && colors.isDark ? "#C8C8B0" : colors.isDark ? m3.surface : m3.slabButton,
+                      visit && colors.isDark
+                        ? "#C8C8B0"
+                        : !visit && colors.isDark
+                          ? "#C8C8B0"
+                          : colors.isDark
+                            ? m3.surface
+                            : m3.slabButton,
                   },
                 ]}
               >
@@ -399,14 +405,16 @@ export function CareScreen({ user }: CareScreenProps) {
                     </View>
                     <Text
                       style={[
-                        visit ? styles.nextButtonLabelBooked : styles.nextButtonLabel,
+                        visit ? styles.nextButtonLabelBooked : styles.nextButtonLabelBooked,
                         {
                           color:
                             visit && colors.isDark
                               ? m3.onSlabButton
-                              : colors.isDark
-                                ? m3.onSurface
-                                : m3.onSlabButton,
+                              : !visit
+                                ? m3.onSlabButton
+                                : colors.isDark
+                                  ? m3.onSurface
+                                  : m3.onSlabButton,
                         },
                       ]}
                     >
@@ -580,7 +588,7 @@ const styles = StyleSheet.create({
     fontFamily: TYPOGRAPHY.fontFamily.bold,
     fontSize: CARE_NEXT_CARD.whenSize,
     lineHeight: 24,
-    marginTop: 6,
+    marginTop: SPACING.sm,
     marginBottom: 0,
   },
   nextEmptyTitle: {
@@ -633,12 +641,12 @@ const styles = StyleSheet.create({
     gap: CARE_NEXT_CARD.buttonGap,
   },
   nextButtonBooked: {
-    marginTop: 10,
+    marginTop: 11,
     marginHorizontal: 0,
     height: CARE_NEXT_CARD.buttonHeight,
   },
   nextButtonEmpty: {
-    marginTop: 10,
+    marginTop: 11,
     marginHorizontal: 0,
     marginBottom: 0,
   },

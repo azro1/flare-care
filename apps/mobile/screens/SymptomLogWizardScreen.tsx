@@ -250,7 +250,7 @@ function ReviewIconSection({
           hitSlop={13}
           style={styles.reviewPencil}
         >
-          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.penLine} size={HEADER_CHROME_ICON_SIZE} color={c.textSecondary} />
+          <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.edit} size={HEADER_CHROME_ICON_SIZE} color={c.textSecondary} />
         </Pressable>
       </View>
       {groups.map((group, groupIndex) => (

@@ -23,7 +23,7 @@ export type TodayMaterial3 = {
   primaryContainer: string;
   /** Lifted band behind the first Still to do task, on the primary card. Not an M3 token. */
   heroBand: string;
-  /** Overdue word on the primary card. The other mode's error, so it reads on that fill. Not an M3 token. */
+  /** Overdue and missed-dose text on the Still to do band. Not an M3 token. */
   onPrimaryError: string;
   outline: string;
   outlineVariant: string;
@@ -100,7 +100,7 @@ const DARK: TodayMaterial3 = {
   onPrimary: "#30311F",
   primaryContainer: "#48473B",
   heroBand: "#48473B",
-  onPrimaryError: "#BA1A1A",
+  onPrimaryError: "#FFB4AB",
   outline: "#9A988C",
   outlineVariant: "#4C4C44",
   error: "#FFB4AB",

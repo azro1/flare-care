@@ -387,12 +387,12 @@ const styles = StyleSheet.create({
   groupLabelFirst: {
     marginTop: 0,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
-    marginHorizontal: SPACING.card,
+    marginHorizontal: 0,
   },
   groupLabel: {
     marginTop: SPACING.lg,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
-    marginHorizontal: SPACING.card,
+    marginHorizontal: 0,
   },
   sectionCard: {
     marginHorizontal: LOG_ENTRY_CARD.cardMarginH,

@@ -2502,12 +2502,12 @@ const symptomDetailStyles = StyleSheet.create({
   groupLabelFirst: {
     marginTop: 0,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
-    marginHorizontal: SPACING.card,
+    marginHorizontal: 0,
   },
   groupLabel: {
     marginTop: SPACING.lg,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
-    marginHorizontal: SPACING.card,
+    marginHorizontal: 0,
   },
   sectionCard: {
     marginHorizontal: LOG_ENTRY_CARD.cardMarginH,
@@ -2565,12 +2565,12 @@ const medicationEntryStyles = StyleSheet.create({
   headingFirst: {
     marginTop: 0,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
-    marginHorizontal: SPACING.card,
+    marginHorizontal: 0,
   },
   heading: {
     marginTop: LOG_ENTRY_CARD.cardToHeading,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
-    marginHorizontal: SPACING.card,
+    marginHorizontal: 0,
   },
   card: {
     marginHorizontal: LOG_ENTRY_CARD.cardMarginH,
@@ -3577,7 +3577,7 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
       ? "Turn on notifications in your phone settings"
       : scheduled === 0
         ? "No reminders scheduled."
-        : `You have ${scheduled} reminder${scheduled === 1 ? "" : "s"} scheduled.`;
+        : `You have ${scheduled} reminder${scheduled === 1 ? "" : "s"} scheduled`;
 
   const reminderStatusTitle = permissionGranted ? "Notifications on" : "Notifications off";
 
@@ -3585,6 +3585,9 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
     ? FLARE_CHROME_LUCIDE.notifications
     : FLARE_CHROME_LUCIDE.notificationsOff;
   const reminderChip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  const reminderIconWell = 56;
+  const reminderTitleLineHeight = FLARE_FONT_SIZE.pageTitle;
+  const reminderTitleToSupportGap = SPACING.xs - (reminderIconWell - reminderTitleLineHeight) / 2;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.screen }}>
@@ -3602,11 +3605,29 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
               />
             </View>
             <View style={styles.accountIdentityTextCol}>
-              <Text style={[styles.accountFirstName, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.semibold }]}>
-                {reminderStatusTitle}
-              </Text>
+              <View style={styles.remindersStatusTitleWrap}>
+                <Text
+                  style={{
+                    color: c.text,
+                    fontFamily: TYPOGRAPHY.fontFamily.bold,
+                    fontSize: FLARE_FONT_SIZE.pageTitle,
+                    lineHeight: reminderTitleLineHeight,
+                  }}
+                >
+                  {reminderStatusTitle}
+                </Text>
+              </View>
               {reminderStatusSubtitle ? (
-                <Text style={[styles.remindersStatusSubtitle, { color: c.textMuted, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+                <Text
+                  style={[
+                    styles.remindersStatusSubtitle,
+                    {
+                      color: c.textSecondary,
+                      fontFamily: TYPOGRAPHY.fontFamily.regular,
+                      marginTop: reminderTitleToSupportGap,
+                    },
+                  ]}
+                >
                   {reminderStatusSubtitle}
                 </Text>
               ) : null}
@@ -3625,7 +3646,7 @@ function NotificationsScreen({ user }: { user: SessionUser }) {
               <PrimaryButton title="Open phone settings" onPress={() => void openAppNotificationSettings()} />
             </View>
           ) : (
-            <Text style={[styles.remindersBody, { color: c.textMuted, marginTop: SPACING.lg, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
+            <Text style={[styles.remindersBody, { color: c.textSecondary, marginTop: SPACING.lg, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
               {scheduled > 0 ? REMINDERS_READY_BODY : REMINDERS_READY_NONE}
             </Text>
           )}
@@ -6713,8 +6734,12 @@ const styles = StyleSheet.create({
     lineHeight: FLARE_LINE_HEIGHT.body,
   },
   remindersStatusRow: { flexDirection: "row", alignItems: "flex-start" },
+  remindersStatusTitleWrap: {
+    minHeight: 56,
+    justifyContent: "center",
+  },
   remindersStatusSubtitle: {
-    fontSize: TYPOGRAPHY.fontSize.cardTitle,
+    fontSize: TYPOGRAPHY.fontSize.md,
     lineHeight: FLARE_LINE_HEIGHT.body,
     marginTop: SPACING.xs,
   },

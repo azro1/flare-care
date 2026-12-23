@@ -59,6 +59,7 @@ import {
   TRENDS_HERO_MIN_HEIGHT,
   TRENDS_HERO_VALUE,
   TRENDS_INSET_TRAY_RADIUS,
+  LOG_ENTRY_CARD,
 } from "../lib/layoutConstants";
 import {
   DEFAULT_TRENDS_FILTER,
@@ -403,11 +404,21 @@ export function TrendsLoggingGraph({
           </Text>
           {history ? (
             loading && points.length === 0 ? (
-              <View style={styles.historyPlot}>
+              <View
+                style={[
+                  styles.historyPlot,
+                  c.isDark ? { backgroundColor: LOG_ENTRY_CARD.fillDark, borderRadius: LOG_ENTRY_CARD.radius } : null,
+                ]}
+              >
                 <ActivityIndicator color={m3.primary} />
               </View>
             ) : points.length === 0 ? (
-              <View style={styles.historyPlot}>
+              <View
+                style={[
+                  styles.historyPlot,
+                  c.isDark ? { backgroundColor: LOG_ENTRY_CARD.fillDark, borderRadius: LOG_ENTRY_CARD.radius } : null,
+                ]}
+              >
                 {error ? null : (
                   <Text style={[styles.emptyChartCopy, { color: m3.onSurfaceVariant }]}>
                     Log something and your days will show up here.
@@ -416,7 +427,13 @@ export function TrendsLoggingGraph({
               </View>
             ) : (
               <View accessibilityLabel={historyChartSummary(points, periodLabel)}>
-                <View style={styles.historyColumns} onLayout={onChartLayout}>
+                <View
+                  style={[
+                    styles.historyColumns,
+                    c.isDark ? { backgroundColor: LOG_ENTRY_CARD.fillDark, borderRadius: LOG_ENTRY_CARD.radius } : null,
+                  ]}
+                  onLayout={onChartLayout}
+                >
                   <View
                     pointerEvents="none"
                     style={[styles.historyBaseline, { backgroundColor: m3.outlineVariant }]}
@@ -431,7 +448,7 @@ export function TrendsLoggingGraph({
                           width={bar.width}
                           height={bar.height}
                           rx={bar.rx}
-                          fill={bar.empty ? m3.outline : m3.primary}
+                          fill={c.isDark || !bar.empty ? m3.primary : m3.outline}
                         />
                       ))}
                     </Svg>

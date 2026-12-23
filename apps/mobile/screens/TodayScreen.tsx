@@ -565,7 +565,7 @@ export function TodayScreen({ user }: TodayScreenProps) {
               <VerticalGradientFill colors={m3.slabGradient} radius={CARE_NEXT_CARD.radius} idKey="today-empty" />
             ) : null}
             <View style={[styles.stillEmptyBand, { backgroundColor: m3.heroBand }]}>
-              <Text style={[styles.stillEmptyTitle, { color: m3.onSlab }]}>All good</Text>
+              <Text style={[styles.stillEmptyTitle, { color: m3.onSlab }]}>You're up-to-date</Text>
               <Text style={[styles.stillEmptyBody, { color: m3.onSlab }]}>
                 There are no due medications, supplies, or upcoming appointments right now.
               </Text>
