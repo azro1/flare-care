@@ -54,7 +54,7 @@ import {
   upsertUserPreferencesMobile,
 } from "../lib/symptomWizardShared";
 import { SPACING, RADIUS, TYPOGRAPHY } from "../designTokens";
-import { HEADER_CHROME_ICON_SIZE, REVIEW_GROUP_LINE_BELOW_ICON, TRACK_TILES } from "../lib/layoutConstants";
+import { HEADER_CHROME_ICON_SIZE, REVIEW_GROUP_LINE_BELOW_ICON, REVIEW_LOG_CARD, TRACK_TILES } from "../lib/layoutConstants";
 import { TILE_CHIP } from "../lib/slateSage";
 import { useFlareColors } from "../theme";
 
@@ -742,7 +742,6 @@ export function SymptomLogWizardScreen({ user }: { user: SessionUser }) {
             styles.skipToggle,
             {
               backgroundColor: form[skipKey] ? c.primary : c.inputBg,
-              borderColor: form[skipKey] ? c.primary : c.inputBorder,
             },
           ]}
         >
@@ -1443,7 +1442,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: SPACING.lg,
     borderRadius: RADIUS.card,
-    borderWidth: 2,
     gap: SPACING.md,
   },
   skipToggleIcon: {
@@ -1548,19 +1546,19 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md + 3,
   },
   reviewOneCard: {
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.lg,
+    paddingTop: REVIEW_LOG_CARD.padTop,
+    paddingBottom: REVIEW_LOG_CARD.padBottom,
     marginBottom: 0,
   },
   reviewSectionFollow: {
-    marginTop: SPACING.section + SPACING.xl,
+    marginTop: REVIEW_LOG_CARD.sectionGap,
   },
   reviewSectionHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: SPACING.screen,
-    marginBottom: SPACING.md,
+    paddingHorizontal: REVIEW_LOG_CARD.padH,
+    marginBottom: REVIEW_LOG_CARD.headingToIcon,
   },
   reviewPencil: {
     alignItems: "center",
@@ -1569,11 +1567,11 @@ const styles = StyleSheet.create({
   reviewIconRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: SPACING.md,
-    paddingHorizontal: SPACING.screen,
+    gap: REVIEW_LOG_CARD.iconToText,
+    paddingHorizontal: REVIEW_LOG_CARD.padH,
   },
   reviewIconRowFollow: {
-    marginTop: SPACING.section,
+    marginTop: REVIEW_LOG_CARD.iconGap,
   },
   reviewIconDisc: {
     width: TRACK_TILES.disc,
@@ -1594,7 +1592,7 @@ const styles = StyleSheet.create({
   },
   reviewConnector: {
     position: "absolute",
-    left: SPACING.screen + TRACK_TILES.disc / 2 - SPACING.xxs / 2,
+    left: REVIEW_LOG_CARD.padH + TRACK_TILES.disc / 2 - SPACING.xxs / 2,
     top: TRACK_TILES.disc + REVIEW_GROUP_LINE_BELOW_ICON,
     bottom: 0,
     width: SPACING.xxs,
@@ -1603,7 +1601,7 @@ const styles = StyleSheet.create({
   },
   reviewIconText: {
     flex: 1,
-    gap: 1,
+    gap: REVIEW_LOG_CARD.labelToValue,
   },
   reviewIconLabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,

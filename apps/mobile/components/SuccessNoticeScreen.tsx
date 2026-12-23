@@ -1,8 +1,8 @@
-import { Image as ExpoImage } from "expo-image";
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { initialWindowMetrics, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { PrimaryButton } from "./FlareButton";
+import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
 import {
   bottomTabBarHeight,
   FLARE_FONT_FAMILY,
@@ -16,12 +16,12 @@ import {
   WIZARD_LANDING_BLOCK_PADDING_BOTTOM,
   WIZARD_LANDING_BLOCK_PADDING_TOP,
 } from "../lib/layoutConstants";
+import { todayMaterial3 } from "../lib/todayMaterial3";
 import { useFlareColors } from "../theme";
 import { type } from "../theme/typography";
-const COCOA_PUTTY_CHECK = require("../assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-putty-check-light.png");
-const SAND_PUTTY_CHECK = require("../assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-sand-putty-check-dark.png");
-/** Square check. coco and sand files are 399×399. */
-const SUCCESS_MARK_SIZE = 80;
+/** Same disc as the lock screen padlock and fingerprint. Check fills about half the circle. */
+const SUCCESS_MARK_SIZE = 72;
+const SUCCESS_MARK_ICON = 48;
 
 /** Stable on first frame — avoids SafeAreaView inset updates that shift centered content. */
 const FULL_SCREEN_SAFE_INSETS = {
@@ -59,7 +59,14 @@ const styles = StyleSheet.create({
   card: { width: "100%", maxWidth: 360, alignItems: "center", gap: 16 },
   /** Full-screen logout / delete — message sits with title; more air before CTA. */
   entryCard: { width: "100%", alignItems: "center" },
-  mark: { width: SUCCESS_MARK_SIZE, height: SUCCESS_MARK_SIZE },
+  mark: {
+    width: SUCCESS_MARK_SIZE,
+    height: SUCCESS_MARK_SIZE,
+    borderRadius: SUCCESS_MARK_SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "visible",
+  },
   entryTitle: {
     ...type.screenTitle,
     letterSpacing: -0.4,
@@ -116,6 +123,7 @@ export function SuccessNoticeScreen({
   offsetForBottomTabBar?: boolean;
 }) {
   const c = useFlareColors();
+  const m3 = todayMaterial3(c.isDark);
   const insets = useSafeAreaInsets();
   // Overlay tab bar: stack is full height, but keep the extra inset that flex layout used to
   // provide implicitly so centered success content matches the pre-overlay position.
@@ -135,13 +143,13 @@ export function SuccessNoticeScreen({
 
   const card = (
     <View style={fullScreen ? styles.entryCard : styles.card}>
-      <ExpoImage
-        source={c.isDark ? SAND_PUTTY_CHECK : COCOA_PUTTY_CHECK}
-        contentFit="contain"
+      <View
         accessibilityElementsHidden
-        importantForAccessibility="no"
-        style={styles.mark}
-      />
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.mark, { backgroundColor: m3.primary }]}
+      >
+        <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.check} size={SUCCESS_MARK_ICON} color={m3.onPrimary} />
+      </View>
       <Text style={[fullScreen ? styles.entryTitle : styles.title, { color: c.text }]}>{title}</Text>
       <Text style={[fullScreen ? styles.entryMessage : styles.message, { color: c.textMuted }]}>{message}</Text>
       <View style={styles.actions}>

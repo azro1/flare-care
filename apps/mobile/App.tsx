@@ -2331,6 +2331,9 @@ function SymptomDetailScreen({ user }: { user: SessionUser }) {
         <LogDetailHeroHeader title="Symptom" statusLabel={statusWord} />
 
         <Card noPadding style={symptomDetailStyles.detailsCard}>
+          {startDateValue || endDateValue ? (
+            <SectionLabel style={symptomDetailStyles.groupLabel}>Duration</SectionLabel>
+          ) : null}
           {startDateValue ? (
             <SymptomDetailFact icon={symptomDetailIcon("Start Date")} label="Start Date" value={startDateValue} />
           ) : null}

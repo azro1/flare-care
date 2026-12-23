@@ -339,6 +339,18 @@ export const TRACK_TILES = {
 /** Space under a review circle before the connector line starts. */
 export const REVIEW_GROUP_LINE_BELOW_ICON = 6;
 
+/** Review Your Log card spacing, matched to the Symptom Log card measurements. */
+export const REVIEW_LOG_CARD = {
+  padTop: 17,
+  padBottom: 16,
+  padH: 15,
+  headingToIcon: 15,
+  iconGap: 24,
+  sectionGap: 29,
+  iconToText: 12,
+  labelToValue: 9,
+} as const;
+
 /** Day chip on the Care appointment card. Padding on every side. Fully rounded. */
 export const CARE_DAY_CHIP = {
   padH: SPACING.md,
