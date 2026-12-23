@@ -22,6 +22,8 @@ import { type } from "../theme/typography";
 /** Same disc as the lock screen padlock and fingerprint. Check fills about half the circle. */
 const SUCCESS_MARK_SIZE = 72;
 const SUCCESS_MARK_ICON = 48;
+/** Logout confirmation circle. Same size as the lock screen padlock and fingerprint. */
+const LOGOUT_MARK_SIZE = 72;
 
 /** Stable on first frame — avoids SafeAreaView inset updates that shift centered content. */
 const FULL_SCREEN_SAFE_INSETS = {
@@ -112,6 +114,7 @@ export function SuccessNoticeScreen({
   onPress,
   fullScreen = false,
   offsetForBottomTabBar = false,
+  matchProfileMark = false,
 }: {
   title: string;
   message: string;
@@ -121,6 +124,8 @@ export function SuccessNoticeScreen({
   fullScreen?: boolean;
   /** Subtract bottom tab bar height from the centering area so content looks centered above the nav. */
   offsetForBottomTabBar?: boolean;
+  /** Logout confirmation circle matches the lock screen padlock and fingerprint. */
+  matchProfileMark?: boolean;
 }) {
   const c = useFlareColors();
   const m3 = todayMaterial3(c.isDark);
@@ -146,7 +151,13 @@ export function SuccessNoticeScreen({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.mark, { backgroundColor: m3.primary }]}
+        style={[
+          styles.mark,
+          matchProfileMark
+            ? { width: LOGOUT_MARK_SIZE, height: LOGOUT_MARK_SIZE, borderRadius: LOGOUT_MARK_SIZE / 2 }
+            : null,
+          { backgroundColor: m3.primary },
+        ]}
       >
         <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.check} size={SUCCESS_MARK_ICON} color={m3.onPrimary} />
       </View>

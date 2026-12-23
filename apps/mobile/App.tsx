@@ -515,7 +515,8 @@ function LaunchSplash() {
   // The phone's night setting is only a guess. Showing the sand picture before the
   // saved light or dark setting is read flashes the wrong splash on reload.
   if (!appearanceHydrated) {
-    return <View style={[styles.splashScreen, { backgroundColor: LAUNCH_SPLASH.light.background }]} />;
+    const waiting = appearancePreference === "dark" ? LAUNCH_SPLASH.dark : LAUNCH_SPLASH.light;
+    return <View style={[styles.splashScreen, { backgroundColor: waiting.background }]} />;
   }
   const splash = appearancePreference === "dark" ? LAUNCH_SPLASH.dark : LAUNCH_SPLASH.light;
   return (
@@ -6125,6 +6126,7 @@ function AppRoot() {
           message={copy.message}
           buttonTitle="Sign in"
           fullScreen
+          matchProfileMark={signOutNotice === "logout"}
           onPress={() => setSignOutNotice(null)}
         />
       );
