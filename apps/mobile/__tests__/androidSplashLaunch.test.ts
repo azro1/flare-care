@@ -3,16 +3,16 @@ import path from "path";
 
 const mobileRoot = path.join(__dirname, "..");
 const resRoot = path.join(mobileRoot, "android", "app", "src", "main", "res");
-const PUTTY = "#FFF8F7";
-const SPLASH_IMAGE = "./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-flarecare-launch-light.png";
-const SAND_SPLASH_IMAGE = "./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-flarecare-launch-dark.png";
+const PUTTY = "#FDF9F3";
+const SPLASH_IMAGE = "./assets/putty logo/new olive pallette & assets/putty icons/launch-logo-light.png";
+const SAND_SPLASH_IMAGE = "./assets/putty logo/new olive pallette & assets/putty icons/launch-logo-dark.png";
 /** Dark page. Used only as the dark launch splash background. */
-const DARK_PAGE = "#151311";
+const DARK_PAGE = "#13140D";
 /** On-screen width. The picture is 4× this, so the phone does not stretch a small file. */
 const SPLASH_WIDTH = 183;
 const SPLASH_PNG = { width: 732, height: 580 } as const;
 
-/** Near-black: every channel at or under 40. #151311 matches. #023c69 does not. */
+/** Near-black: every channel at or under 40. #13140D matches. #023c69 does not. */
 function isNearBlack(hex: string): boolean {
   let h = hex.slice(1);
   if (h.length === 3) h = h.split("").map((c) => c + c).join("");
@@ -117,8 +117,8 @@ test("the launch path has no near-black color and one putty splash", () => {
 test("the splash picture is the 732 by 580 file at the current on-screen size", () => {
   const appJson = JSON.parse(read("app.json"));
   const resolved = require("../app.config.js")();
-  const file = path.join(mobileRoot, "assets", "putty logo", "new pallettes & assest", "rosewood clay", "rosewood-clay-flarecare-launch-light.png");
-  const sand = path.join(mobileRoot, "assets", "putty logo", "new pallettes & assest", "rosewood clay", "rosewood-clay-flarecare-launch-dark.png");
+  const file = path.join(mobileRoot, "assets", "putty logo", "new olive pallette & assets", "putty icons", "launch-logo-light.png");
+  const sand = path.join(mobileRoot, "assets", "putty logo", "new olive pallette & assets", "putty icons", "launch-logo-dark.png");
 
   expect(fs.existsSync(file)).toBe(true);
   expect(pngSize(file)).toEqual(SPLASH_PNG);

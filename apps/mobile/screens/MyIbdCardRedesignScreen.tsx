@@ -48,8 +48,8 @@ const EMPTY_MEDS: MyIbdMedsPreview = { names: [], total: 0 };
 
 /** My meds pill fill. Simon, 6 Dec 2026. */
 const MED_CHIP_BG = {
-  light: "#F4ECE9",
-  dark: "#221F1D",
+  light: "#FDF9F3",
+  dark: "#13140D",
 } as const;
 
 const ADD_LABEL: Record<EditableKey, string> = {

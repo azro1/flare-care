@@ -1,7 +1,7 @@
 /**
- * Rosewood Clay, hue 18, from the 9 Dec palette list.
+ * Olive, from the 23 Dec olive colour spec.
  * Shared with the rest of the app. Icon discs, the nav pill and buttons use primary. Other cards use surfaceContainerHighest.
- * The white band overlay is unchanged.
+ * Dark hero is a dark olive slab with light text.
  */
 export type TodayMaterial3 = {
   surface: string;
@@ -49,35 +49,35 @@ export type TodayMaterial3 = {
 };
 
 const LIGHT: TodayMaterial3 = {
-  surface: "#FFF8F7",
-  onSurface: "#201919",
-  onSurfaceVariant: "#4A4544",
-  surfaceContainerHighest: "#E9E1E1",
-  primary: "#715857",
-  slab: "#715857",
-  slabGradient: ["#7C6263", "#594342"],
+  surface: "#FDF9F3",
+  onSurface: "#1B1B16",
+  onSurfaceVariant: "#464541",
+  surfaceContainerHighest: "#E5E2DC",
+  primary: "#5E5F48",
+  slab: "#5E5F48",
+  slabGradient: ["#747362", "#666553"],
   onSlab: "#FFFFFF",
-  slabButton: "#FFF8F7",
-  onSlabButton: "#715857",
-  slabButtonPressed: "rgba(113,88,87,0.12)",
+  slabButton: "#FDF9F3",
+  onSlabButton: "#5E5F48",
+  slabButtonPressed: "rgba(94,95,72,0.12)",
   onPrimary: "#FFFFFF",
-  primaryContainer: "#FBDBDA",
-  heroBand: "rgba(255,255,255,0.12)",
+  primaryContainer: "#E5E2DC",
+  heroBand: "#4D4E3A",
   onPrimaryError: "#FFB4AB",
-  outline: "#7B7675",
-  outlineVariant: "#CDC5C5",
+  outline: "#7C7A72",
+  outlineVariant: "#C9C6C0",
   error: "#BA1A1A",
-  goal: "#585453",
+  goal: "#565450",
   metricsTopHighlight: null,
   navShadow: {
-    shadowColor: "#201919",
+    shadowColor: "#1B1B16",
     shadowOpacity: 0.12,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
   metricsShadow: {
-    shadowColor: "#201919",
+    shadowColor: "#1B1B16",
     shadowOpacity: 0.12,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
@@ -86,26 +86,26 @@ const LIGHT: TodayMaterial3 = {
 };
 
 const DARK: TodayMaterial3 = {
-  surface: "#151311",
-  onSurface: "#ECE2DF",
-  onSurfaceVariant: "#CEC6C6",
-  surfaceContainerHighest: "#393433",
-  primary: "#DEBFBF",
-  slab: "#DEBFBF",
-  slabGradient: ["#E6C9C7", "#CEADAC"],
-  onSlab: "#402B2B",
-  slabButton: "#402B2B",
-  onSlabButton: "#F0D7D6",
-  slabButtonPressed: "rgba(240,215,214,0.16)",
-  onPrimary: "#402B2B",
-  primaryContainer: "#584141",
-  heroBand: "rgba(255,255,255,0.40)",
+  surface: "#13140D",
+  onSurface: "#E7E5D6",
+  onSurfaceVariant: "#CAC8B9",
+  surfaceContainerHighest: "#35352D",
+  primary: "#C8C7AF",
+  slab: "#353528",
+  slabGradient: ["#353528", "#2D2D20"],
+  onSlab: "#E7E5D5",
+  slabButton: "#C8C7AF",
+  onSlabButton: "#30311F",
+  slabButtonPressed: "rgba(48,49,31,0.16)",
+  onPrimary: "#30311F",
+  primaryContainer: "#48473B",
+  heroBand: "#48473B",
   onPrimaryError: "#BA1A1A",
-  outline: "#96908F",
-  outlineVariant: "#564848",
+  outline: "#9A988C",
+  outlineVariant: "#4C4C44",
   error: "#FFB4AB",
-  goal: "#B4AEAD",
-  metricsTopHighlight: "#403C3C",
+  goal: "#B2AFAC",
+  metricsTopHighlight: "#3C3C34",
   navShadow: {
     shadowColor: "#000000",
     shadowOpacity: 0,
@@ -177,19 +177,19 @@ export const TODAY_M3_LAYOUT = {
 /** Still to do card, single band. Light fills are the spec overlays. Dark fills are the readable equivalents. */
 export const STILL_TO_DO_CARD = {
   /** Light-mode Still to do today. Outer card is the lighter wash. Inner band is the deeper wash. */
-  lightCardGradient: ["#937C7D", "#826B6C"] as const,
-  lightBandGradient: ["#5F494A", "#523E3F"] as const,
-  lightKicker: "rgba(255, 255, 255, 0.80)",
+  lightCardGradient: ["#747362", "#666553"] as const,
+  lightBandGradient: ["#4D4E3A", "#454533"] as const,
+  lightKicker: "#DEDAD5",
   bandLight: "rgba(255,255,255,0.14)",
-  bandDark: "#E8E1DD",
-  bandTextDark: "#3E2D1F",
-  pillLight: "rgba(255,255,255,0.18)",
+  bandDark: "#48473B",
+  bandTextDark: "#E8E6D6",
+  pillLight: "#6B6A5D",
   dividerLight: "rgba(255,255,255,0.25)",
-  badgeLight: "#523E3F",
-  /** Dark card and band are already light, so the overlay is the dark ink, not white. */
-  pillDark: "rgba(64,43,43,0.14)",
-  dividerDark: "rgba(64,43,43,0.28)",
-  badgeDark: "rgba(64,43,43,0.12)",
+  badgeLight: "#454533",
+  /** Dark card and band are dark olive, so the pill, divider and badge use the spec fills. */
+  pillDark: "#646453",
+  dividerDark: "#4C4C3D",
+  badgeDark: "#5B5B49",
   pillRadius: 17,
   pillPadH: 12,
   pillPadV: 8,

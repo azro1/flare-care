@@ -334,9 +334,9 @@ try {
   // Expo Go on Android SDK53+ does not support remote push API.
 }
 
-/** Rosewood Clay pulse. Light pages and dark pages. Same 436×237 frame. */
-const COCOA_PULSE = require("./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-pulse-light.png");
-const SAND_PULSE = require("./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-sand-pulse-dark.png");
+/** Olive pulse. Light pages and dark pages. Same 436×237 frame. */
+const COCOA_PULSE = require("./assets/putty logo/new olive pallette & assets/putty icons/icon-light.png");
+const SAND_PULSE = require("./assets/putty logo/new olive pallette & assets/putty icons/icon-dark.png");
 function pulseLogo(isDark: boolean) {
   return isDark ? SAND_PULSE : COCOA_PULSE;
 }
@@ -815,10 +815,10 @@ function ReturnVisitorLanding({
 }) {
   const colors = useFlareColors();
   const dark = colors.isDark;
-  const page = dark ? "#141518" : "#F5F4EE";
-  const titleColor = dark ? "#F2F3F5" : "#1A2226";
-  const captionColor = dark ? "#8D9A9E" : "#56636A";
-  const fingerprintColor = dark ? "#D7E6DB" : "#3F6650";
+  const page = dark ? "#13140D" : "#FDF9F3";
+  const titleColor = dark ? "#E7E5D6" : "#1B1B16";
+  const captionColor = dark ? "#CAC8B9" : "#464541";
+  const fingerprintColor = dark ? "#C8C7AF" : "#5E5F48";
 
   return (
     <View style={[styles.offScreen, { backgroundColor: page, paddingTop: topInset }]}>
@@ -2059,7 +2059,18 @@ function SymptomDetailFact({
 
 function SymptomDetailSectionCard({ children }: { children: React.ReactNode }) {
   const c = useFlareColors();
-  return <View style={[symptomDetailStyles.sectionCard, { backgroundColor: c.screen }]}>{children}</View>;
+  return (
+    <View
+      style={[
+        symptomDetailStyles.sectionCard,
+        { backgroundColor: c.isDark ? LOG_ENTRY_CARD.fillDark : LOG_ENTRY_CARD.fillLight },
+        { marginHorizontal: 0 },
+        c.isDark ? { paddingHorizontal: SPACING.card } : null,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 function SymptomDetailGroup({
@@ -2111,7 +2122,14 @@ function MedicationEntryCard({ fields }: { fields: { label: string; value: strin
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   if (!fields.length) return null;
   return (
-    <View style={[medicationEntryStyles.card, { backgroundColor: c.screen }]}>
+    <View
+      style={[
+        medicationEntryStyles.card,
+        { backgroundColor: c.isDark ? LOG_ENTRY_CARD.fillDark : LOG_ENTRY_CARD.fillLight },
+        { marginHorizontal: 0 },
+        c.isDark ? { paddingHorizontal: SPACING.card } : null,
+      ]}
+    >
       {fields.map((field, index) => (
         <View key={`${field.label}-${index}`} style={[medicationEntryStyles.row, index > 0 && medicationEntryStyles.rowFollow]}>
           <View style={[symptomDetailStyles.disc, { backgroundColor: chip.circle }]}>
@@ -2391,7 +2409,7 @@ function SymptomDetailScreen({ user }: { user: SessionUser }) {
         <Card noPadding style={symptomDetailStyles.detailsCard}>
           {startDateValue || endDateValue ? (
             <>
-              <SectionLabel style={symptomDetailStyles.groupLabel}>Duration</SectionLabel>
+              <SectionLabel style={symptomDetailStyles.groupLabelFirst}>Duration</SectionLabel>
               <SymptomDetailSectionCard>
                 {startDateValue ? (
                   <SymptomDetailFact icon={symptomDetailIcon("Start Date")} label="Start Date" value={startDateValue} />
@@ -2475,13 +2493,14 @@ const symptomDetailStyles = StyleSheet.create({
     textTransform: "uppercase",
   },
   detailsCard: {
-    paddingVertical: SPACING.xs,
-    paddingHorizontal: SPACING.xxs,
-    paddingBottom: LOG_ENTRY_CARD.outerPadBottom,
+    paddingTop: SPACING.md,
+    paddingLeft: SPACING.md,
+    paddingRight: SPACING.md,
+    paddingBottom: SPACING.md,
     marginBottom: 0,
   },
   groupLabelFirst: {
-    marginTop: SPACING.md,
+    marginTop: 0,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
     marginHorizontal: SPACING.card,
   },
@@ -2541,10 +2560,10 @@ const symptomDetailStyles = StyleSheet.create({
 
 const medicationEntryStyles = StyleSheet.create({
   outerCard: {
-    paddingBottom: LOG_ENTRY_CARD.outerPadBottom,
+    paddingTop: SPACING.md,
   },
   headingFirst: {
-    marginTop: SPACING.md,
+    marginTop: 0,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
     marginHorizontal: SPACING.card,
   },
@@ -2763,7 +2782,10 @@ function MedicationLogDetailScreen({ user }: { user: SessionUser }) {
         <LogDetailHeroHeader title="Medications" />
 
         {medGroups.length ? (
-          <Card noPadding style={[symptomDetailStyles.detailsCard, medicationEntryStyles.outerCard]}>
+          <Card
+            noPadding
+            style={[symptomDetailStyles.detailsCard, medicationEntryStyles.outerCard]}
+          >
             {medGroups.map((group, index) => (
               <MedicationDetailSection
                 key={group.title}
@@ -3015,7 +3037,7 @@ function HydrationScreen({ user }: { user: SessionUser }) {
                 {pressed ? (
                   <View
                     pointerEvents="none"
-                    style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(113, 88, 87, 0.08)" }]}
+                    style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(94, 95, 72, 0.08)" }]}
                   />
                 ) : null}
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.pencil} size={16} color={c.primary} />

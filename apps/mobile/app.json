@@ -9,14 +9,14 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-flarecare-launch-light.png",
+      "image": "./assets/putty logo/new olive pallette & assets/putty icons/launch-logo-light.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFF8F7",
+      "backgroundColor": "#FDF9F3",
       "imageWidth": 183,
       "dark": {
-        "image": "./assets/putty logo/new pallettes & assest/rosewood clay/rosewood-clay-flarecare-launch-dark.png",
+        "image": "./assets/putty logo/new olive pallette & assets/putty icons/launch-logo-dark.png",
         "resizeMode": "contain",
-        "backgroundColor": "#151311",
+        "backgroundColor": "#13140D",
         "imageWidth": 183
       }
     },
@@ -47,7 +47,7 @@
         "expo-notifications",
         {
           "defaultChannel": "reminders",
-          "color": "#5F9EA0"
+          "color": "#5E5F48"
         }
       ],
       "@react-native-community/datetimepicker",

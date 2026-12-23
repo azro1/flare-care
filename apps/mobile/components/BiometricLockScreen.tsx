@@ -11,8 +11,8 @@ const LOCK_DISC = 72;
 /** Fingerprint circle and its label sit 16 higher than the live stack. Sign out stays. */
 const FINGERPRINT_LIFT = 16;
 
-const LIGHT_TOP = [255, 247, 244] as const;
-const LIGHT_MID = [233, 225, 222] as const;
+const LIGHT_TOP = [253, 249, 243] as const;
+const LIGHT_MID = [229, 226, 220] as const;
 
 function mix(a: readonly number[], b: readonly number[], t: number): string {
   const rgb = a.map((channel, i) => Math.round(channel + (b[i] - channel) * t));
@@ -110,7 +110,7 @@ export function BiometricLockScreen({
         {
           width: SCREEN.width,
           height: SCREEN.height,
-          backgroundColor: c.isDark ? m3.surface : "#FFF7F4",
+          backgroundColor: c.isDark ? m3.surface : "#FDF9F3",
         },
       ]}
     >

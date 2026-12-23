@@ -67,7 +67,7 @@ export async function ensureLocalReminderNotificationsReady(): Promise<void> {
         name: "Reminders",
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: "#5F9EA0",
+        lightColor: "#5E5F48",
         sound: "default",
         enableVibrate: true,
         showBadge: true,

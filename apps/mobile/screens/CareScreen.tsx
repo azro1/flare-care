@@ -375,7 +375,10 @@ export function CareScreen({ user }: CareScreenProps) {
                 style={[
                   styles.nextButton,
                   visit ? styles.nextButtonBooked : styles.nextButtonEmpty,
-                  { backgroundColor: colors.isDark ? m3.surface : m3.slabButton },
+                  {
+                    backgroundColor:
+                      visit && colors.isDark ? "#C8C8B0" : colors.isDark ? m3.surface : m3.slabButton,
+                  },
                 ]}
               >
                 {({ pressed }) => (
@@ -397,7 +400,14 @@ export function CareScreen({ user }: CareScreenProps) {
                     <Text
                       style={[
                         visit ? styles.nextButtonLabelBooked : styles.nextButtonLabel,
-                        { color: m3.onSlabButton },
+                        {
+                          color:
+                            visit && colors.isDark
+                              ? m3.onSlabButton
+                              : colors.isDark
+                                ? m3.onSurface
+                                : m3.onSlabButton,
+                        },
                       ]}
                     >
                       {buttonLabel}
@@ -535,7 +545,6 @@ const styles = StyleSheet.create({
     lineHeight: FLARE_LINE_HEIGHT.muted,
     letterSpacing: 0.9,
     textTransform: "uppercase",
-    textDecorationLine: "underline",
     opacity: 0.74,
     marginBottom: 0,
   },

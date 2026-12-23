@@ -503,19 +503,6 @@ export function TodayScreen({ user }: TodayScreenProps) {
             ) : (
               <VerticalGradientFill colors={STILL_TO_DO_CARD.lightCardGradient} radius={TODAY_M3_LAYOUT.nextRadius} idKey="today-still" />
             )}
-            <Text
-              style={{
-                color: cardInk,
-                fontFamily: TYPOGRAPHY.fontFamily.heroTitle,
-                fontSize: STILL_TO_DO_CARD.titleSize,
-                lineHeight: STILL_TO_DO_CARD.titleLine,
-                marginLeft: STILL_TO_DO_CARD.titleInset,
-                marginBottom: STILL_TO_DO_CARD.titleToBand,
-              }}
-            >
-              Still to do
-            </Text>
-
             {bandItems.length > 0 ? (
               <View
                 style={[

@@ -160,7 +160,7 @@ export const GUMLEMON_THEME = {
 } as const;
 
 /**
- * Slate Sage — FlareCare’s locked palette (light + dark).
+ * Olive — FlareCare’s palette (light + dark).
  * Colours live in `lib/slateSage.ts`. Do not set USE_INK_LEMON to false.
  */
 export const USE_INK_LEMON = true;
@@ -933,9 +933,9 @@ const GREETING_SCENE_PALETTES_DARK: {
 function inkLemonGreetingPeriod(isDark: boolean): GreetingScenePeriodPalette {
   if (isDark) {
     return {
-      base: "#141518",
-      skyWashStart: "#141518",
-      skyWashMid: "#1F2125",
+      base: "#13140D",
+      skyWashStart: "#13140D",
+      skyWashMid: "#35352D",
       skyWashEnd: "#000000",
       skyWashMidOffset: 0.45,
       skyAccent0: "rgba(255,230,0,1)",
@@ -968,9 +968,9 @@ function inkLemonGreetingPeriod(isDark: boolean): GreetingScenePeriodPalette {
       sparkOpacity: 0.4,
       cloudTop0: "#3A3A3A",
       cloudTop1: "#2A2D33",
-      cloudTop2: "#1F2125",
+      cloudTop2: "#35352D",
       cloudBot0: "#2A2D33",
-      cloudBot1: "#141518",
+      cloudBot1: "#13140D",
       cloudPeak: "#3A3A3A",
       cloudSoftA: "#4A4A4A",
       cloudSoftB: "#2A2D33",
@@ -1047,10 +1047,10 @@ function inkLemonGreetingPeriod(isDark: boolean): GreetingScenePeriodPalette {
     sheen: "#FFFFFF",
     sheenOpacity: 0.04,
     edgeStroke: "rgba(20,20,20,0.06)",
-    dateText: "#3D3D3D",
-    tempText: "#141414",
-    greetingText: "#141414",
-    taglineText: "#3D3D3D",
+    dateText: "#464541",
+    tempText: "#1B1B16",
+    greetingText: "#1B1B16",
+    taglineText: "#464541",
     textShadow: "rgba(255,255,255,0.35)",
   };
 }
@@ -1411,7 +1411,7 @@ function mapTokens(_t: StyleguideTheme, isDark: boolean): FlareColors {
           },
         },
     appearanceChipInactiveBg: bg.tray,
-    appearanceChipInactiveText: isDark ? "#141518" : text.main,
+    appearanceChipInactiveText: isDark ? "#13140D" : text.main,
     modalBackdrop: isDark ? "rgba(0,0,0,0.78)" : "rgba(15,23,42,0.48)",
     instructionScrim: isDark ? "rgba(0,0,0,1)" : "rgba(15,23,42,0.30)",
     listIconTile: inkLemonOn ? (isDark ? SLATE_SAGE.surfaceRaised : SLATE_SAGE_LIGHT.screenMid) : bg.tray,

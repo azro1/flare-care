@@ -1,13 +1,15 @@
 import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../../../lib/flareLucideIcons";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { LucideIcon } from "../../../lib/flareLucideIcons";
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, InteractionManager, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { showFlareAlert } from "../../../components/FlareAlertHost";
 import { ScrollView } from "../../../lib/scrollViews";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConfirmModal } from "../../../components/ConfirmModal";
 import { Card } from "../../../components/MidnightLagoonCard";
+import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
+import { SlideUpSheet } from "../../../components/SlideUpSheet";
 import { HeroCard } from "../../../components/MidnightLagoonHeroCard";
 import { invalidateDashboardSnapshot } from "../../../lib/dashboardSnapshotCache";
 import { recordRecentActivityEvent } from "../../../lib/recentActivityEvents";
@@ -26,7 +28,7 @@ import { SLATE_SAGE, TILE_CHIP } from "../../../lib/slateSage";
 import { todayMaterial3 } from "../../../lib/todayMaterial3";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../../../designTokens";
 import { type } from "../../../theme/typography";
-import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../../../lib/layoutConstants";
+import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, LOG_ENTRY_CARD, TRACK_TILES, UNDER_CARD_LINK } from "../../../lib/layoutConstants";
 import { supabase, TABLES } from "../../../lib/supabase";
 import { useFlareColors } from "../../../theme";
 import { AppointmentSheet } from "../AppointmentsScreen";
@@ -42,10 +44,14 @@ import {
   type AppointmentQuestionFormState,
   type AppointmentQuestionRow,
 } from "../../../lib/appointmentQuestionsShared";
-import { SectionLabel } from "../../../components/MidnightLagoonSectionLabel";
 import { HAIRLINE } from "../../../lib/brown_separator";
 
 type SessionUser = { id: string };
+
+/** Cap so a long Questions list still fits on Appointment. */
+const QUESTIONS_SHEET_HEIGHT_FRACTION = 0.62;
+/** Floor so a short Questions list does not collapse the sheet. */
+const QUESTIONS_SHEET_MIN_HEIGHT_FRACTION = 0.36;
 
 function withAlpha(hex: string, alpha: number): string {
   const h = hex.replace("#", "");
@@ -180,6 +186,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
     cachedQuestions && cachedRow ? questionsForAppointment(cachedQuestions.rows, aptId) : [],
   );
   const [questionSheetOpen, setQuestionSheetOpen] = useState(false);
+  const [questionsListOpen, setQuestionsListOpen] = useState(false);
   const [questionForm, setQuestionForm] = useState<AppointmentQuestionFormState>(() => emptyAppointmentQuestionForm());
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
   const [savingQuestion, setSavingQuestion] = useState(false);
@@ -397,10 +404,35 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
             <DetailFact icon={FLARE_CHROME_LUCIDE.notes} label="Notes" value={notes || "Not set"} />
           </Card>
 
-          <SectionLabel>Questions</SectionLabel>
-          <Card noPadding style={styles.questionsCard}>
-            {questions.length > 0 ? (
-              <View style={[styles.questionPanel, { backgroundColor: m3.surface }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Questions"
+            onPress={() => setQuestionsListOpen(true)}
+            style={styles.questionsTrigger}
+          >
+            <View style={styles.questionsTriggerStack}>
+              <SectionLabel style={styles.questionsTriggerLabel}>Questions</SectionLabel>
+              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.up} size={HEADER_CHROME_ICON_SIZE} color={c.textMuted} />
+            </View>
+          </Pressable>
+        </ScrollView>
+      </View>
+
+      <SlideUpSheet
+        visible={questionsListOpen}
+        onClose={() => setQuestionsListOpen(false)}
+        maxHeightFraction={QUESTIONS_SHEET_HEIGHT_FRACTION}
+        minHeightFraction={QUESTIONS_SHEET_MIN_HEIGHT_FRACTION}
+        backgroundColor={c.isDark ? c.card : LOG_ENTRY_CARD.fillLight}
+        topRadius={RADIUS.sheet}
+        grabberColor={c.isDark ? "#8A8A7C" : chip.circle}
+        grabberTopInset={c.isDark ? 11 : undefined}
+      >
+        <View style={styles.questionsSheetBody}>
+          <Text style={[styles.questionsSheetTitle, { color: c.text, fontFamily: TYPOGRAPHY.fontFamily.bold }]}>Questions</Text>
+          {questions.length > 0 ? (
+            <ScrollView style={styles.questionsSheetScroll} showsVerticalScrollIndicator={false}>
+              <View style={[styles.questionPanel, { backgroundColor: c.isDark ? LOG_ENTRY_CARD.fillDark : LOG_ENTRY_CARD.fillLight }]}>
                 {questions.map((question, index) => (
                   <View key={question.id}>
                     <Pressable
@@ -416,6 +448,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
                       hitSlop={{ top: SPACING.xs, bottom: SPACING.xs }}
                       style={({ pressed }) => [
                         styles.questionRow,
+                        c.isDark ? styles.questionRowDark : null,
                         pressed && Platform.OS !== "android" && { backgroundColor: questionRipple },
                       ]}
                     >
@@ -431,6 +464,7 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
                         <View
                           style={[
                             styles.questionDividerLine,
+                            c.isDark ? styles.questionDividerLineDark : null,
                             { backgroundColor: c.isDark ? HAIRLINE.colorDark : HAIRLINE.colorLight },
                           ]}
                         />
@@ -439,30 +473,30 @@ export function AppointmentDetailScreen({ user }: { user: SessionUser }) {
                   </View>
                 ))}
               </View>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add question"
-              android_ripple={{ color: addQuestionRipple }}
-              onPress={() => {
-                setQuestionForm(emptyAppointmentQuestionForm());
-                setEditingQuestionId(null);
-                setQuestionSaveError("");
-                setQuestionSheetOpen(true);
-              }}
-              style={({ pressed }) => [
-                styles.addQuestion,
-                { backgroundColor: m3.primary },
-                questions.length > 0 && styles.addQuestionAfterPanel,
-                pressed && Platform.OS !== "android" && { opacity: 0.92 },
-              ]}
-            >
-              <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={18} color={m3.onPrimary} />
-              <Text style={[styles.addQuestionText, { color: m3.onPrimary }]}>Add question</Text>
-            </Pressable>
-          </Card>
-        </ScrollView>
-      </View>
+            </ScrollView>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add question"
+            android_ripple={{ color: addQuestionRipple }}
+            onPress={() => {
+              setQuestionForm(emptyAppointmentQuestionForm());
+              setEditingQuestionId(null);
+              setQuestionSaveError("");
+              setQuestionSheetOpen(true);
+            }}
+            style={({ pressed }) => [
+              styles.addQuestion,
+              { backgroundColor: m3.primary },
+              questions.length > 0 && (c.isDark ? styles.addQuestionAfterPanelDark : styles.addQuestionAfterPanel),
+              pressed && Platform.OS !== "android" && { opacity: 0.92 },
+            ]}
+          >
+            <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.add} size={18} color={m3.onPrimary} />
+            <Text style={[styles.addQuestionText, { color: m3.onPrimary }]}>Add question</Text>
+          </Pressable>
+        </View>
+      </SlideUpSheet>
 
       <ConfirmModal
         visible={deleteOpen}
@@ -587,8 +621,31 @@ const styles = StyleSheet.create({
   factLabel: {
     fontSize: TYPOGRAPHY.fontSize.xs,
   },
-  questionsCard: {
-    padding: SPACING.md,
+  questionsTrigger: {
+    width: "100%",
+    alignItems: "center",
+    marginTop: UNDER_CARD_LINK.gapToWords,
+  },
+  questionsTriggerStack: {
+    flexDirection: "column",
+    alignItems: "center",
+  },
+  questionsTriggerLabel: {
+    marginTop: 0,
+    marginBottom: SPACING.xs,
+    marginHorizontal: 0,
+    textAlign: "center",
+  },
+  questionsSheetBody: {
+    flexShrink: 1,
+  },
+  questionsSheetTitle: {
+    fontSize: TYPOGRAPHY.fontSize.screenTitle,
+    marginBottom: SPACING.md,
+  },
+  questionsSheetScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   questionPanel: {
     borderRadius: RADIUS.tray,
@@ -600,6 +657,9 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.card,
     paddingHorizontal: SPACING.md,
   },
+  questionRowDark: {
+    paddingHorizontal: SPACING.lg,
+  },
   questionDivider: {
     alignSelf: "stretch",
     width: "100%",
@@ -610,6 +670,9 @@ const styles = StyleSheet.create({
   questionDividerLine: {
     height: HAIRLINE.weight,
     marginHorizontal: SPACING.md,
+  },
+  questionDividerLineDark: {
+    marginHorizontal: SPACING.lg,
   },
   questionText: {
     fontFamily: TYPOGRAPHY.fontFamily.regular,
@@ -627,6 +690,9 @@ const styles = StyleSheet.create({
   },
   addQuestionAfterPanel: {
     marginTop: 10,
+  },
+  addQuestionAfterPanelDark: {
+    marginTop: 20,
   },
   cardAboveAdded: {
     marginBottom: 0,

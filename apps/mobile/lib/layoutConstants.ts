@@ -315,8 +315,8 @@ export const UNDER_CARD_LINK = {
   gapFromCard: 24,
   /** Card edge to the top of the words. History “Your activity” and Symptom Logs “load more logs”. */
   gapToWords: 36,
-  colorLight: "#715857",
-  colorDark: "#DEBFBF",
+  colorLight: "#5E5F48",
+  colorDark: "#C8C7AF",
 } as const;
 
 /** Track hub tiles. */
@@ -353,6 +353,9 @@ export const REVIEW_LOG_CARD = {
 
 /** Inner card around one stacked entry on a details list, so the rows do not blur together. */
 export const LOG_ENTRY_CARD = {
+  /** Inner tray fill. Dark is the olive tray. Light is the plain white card. */
+  fillDark: "#24241E",
+  fillLight: "#FFFFFF",
   radius: RADIUS.button,
   inset: SPACING.xs,
   cardMarginH: SPACING.sm - SPACING.xxs,
@@ -377,9 +380,9 @@ export const CARE_NEXT_CARD = {
   titleLine: 22,
   sectionGap: 10,
   bandRadius: 13,
-  bandPadTop: SPACING.card,
-  bandPadBottom: 20,
-  bandPadH: 20,
+  bandPadTop: SPACING.lg,
+  bandPadBottom: 18,
+  bandPadH: 18,
   bandHeight: 100,
   whatSize: 13,
   whatLine: 14,
@@ -403,12 +406,12 @@ export const CARE_NEXT_CARD = {
   buttonLabelSize: 15,
   buttonLabelLine: 20,
   /** Light-mode Next appointment card. Outer card is the lighter wash. Inner band is the deeper wash. */
-  lightCardGradient: ["#937C7D", "#826B6C"] as const,
-  lightBandGradient: ["#5F494A", "#523E3F"] as const,
+  lightCardGradient: ["#747362", "#666553"] as const,
+  lightBandGradient: ["#4D4E3A", "#454533"] as const,
   lightEyebrow: "rgba(255, 255, 255, 0.80)",
   lightWhen: "#FFFFFF",
   lightName: "rgba(255, 255, 255, 0.80)",
-  lightPlace: "#FAEAE2",
+  lightPlace: "#DEDAD5",
   placeHitSlop: 10,
 } as const;
 
@@ -448,9 +451,9 @@ export const APPOINTMENT_DETAIL = {
 
 /** Wizard log detail header. Light fill and ink from the Symptom Log spec. */
 export const LOG_DETAIL_HEADER = {
-  lightFill: "#E9E0E1",
-  lightTitle: "#1E1819",
-  lightWhen: "#1F1819",
+  lightFill: "#E5E2DC",
+  lightTitle: "#1B1B16",
+  lightWhen: "#1B1B16",
 } as const;
 
 /** My IBD Card mock. Use a shared token instead when one matches. */

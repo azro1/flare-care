@@ -138,7 +138,14 @@ function WellbeingDetailGroup({
   return (
     <View>
       <SectionLabel style={first ? styles.groupLabelFirst : styles.groupLabel}>{title}</SectionLabel>
-      <View style={[styles.sectionCard, { backgroundColor: c.screen }]}>
+      <View
+        style={[
+          styles.sectionCard,
+          { backgroundColor: c.isDark ? LOG_ENTRY_CARD.fillDark : LOG_ENTRY_CARD.fillLight },
+          { marginHorizontal: 0 },
+          c.isDark ? { paddingHorizontal: SPACING.card } : null,
+        ]}
+      >
         {visible.map((field, index) => (
           <WellbeingDetailFact key={field.label} label={field.label} value={field.value} follow={index > 0} />
         ))}
@@ -306,7 +313,14 @@ export function WellbeingLogDetailScreen({ user }: { user: SessionUser }) {
             {notesText ? (
               <View>
                 <SectionLabel style={styles.groupLabel}>Notes</SectionLabel>
-                <View style={[styles.sectionCard, { backgroundColor: c.screen }]}>
+                <View
+                  style={[
+                    styles.sectionCard,
+                    { backgroundColor: c.isDark ? LOG_ENTRY_CARD.fillDark : LOG_ENTRY_CARD.fillLight },
+                    { marginHorizontal: 0 },
+          c.isDark ? { paddingHorizontal: SPACING.card } : null,
+                  ]}
+                >
                   <DetailNotesBody notes={notesText} />
                 </View>
               </View>
@@ -364,13 +378,14 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.screenTitle,
   },
   detailsCard: {
-    paddingVertical: SPACING.xs,
-    paddingHorizontal: SPACING.xxs,
-    paddingBottom: LOG_ENTRY_CARD.outerPadBottom,
+    paddingTop: SPACING.md,
+    paddingLeft: SPACING.md,
+    paddingRight: SPACING.md,
+    paddingBottom: SPACING.md,
     marginBottom: 0,
   },
   groupLabelFirst: {
-    marginTop: SPACING.md,
+    marginTop: 0,
     marginBottom: LOG_ENTRY_CARD.headingToCard,
     marginHorizontal: SPACING.card,
   },

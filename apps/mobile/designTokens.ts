@@ -45,6 +45,8 @@ export const RADIUS = {
   button: 16,
   /** 20px - card */
   card: 20,
+  /** 24px - Questions slide-up sheet top corners */
+  sheet: 24,
   /** 20px - greeting card and the bottom nav */
   greeting: 20,
   nav: 20,
