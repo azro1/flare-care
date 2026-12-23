@@ -322,7 +322,7 @@ export function TrendsLoggingGraph({
               onPress={() => setFilterPickerOpen(true)}
               style={({ pressed }) => [
                 styles.historyFilterRow,
-                { borderColor: m3.outline },
+                { borderColor: c.inputBorder },
                 pressed && { opacity: 0.7 },
               ]}
             >
@@ -345,7 +345,7 @@ export function TrendsLoggingGraph({
               onPress={() => setPeriodPickerOpen(true)}
               style={({ pressed }) => [
                 styles.historyFilterRow,
-                { borderColor: m3.outline },
+                { borderColor: c.inputBorder },
                 pressed && { opacity: 0.7 },
               ]}
             >

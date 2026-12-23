@@ -12,7 +12,7 @@ import { ConfirmModal } from "../components/ConfirmModal";
 import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { formatAddedAtHeader } from "../lib/logDisplay";
 import { recordRecentActivityEvent } from "../lib/recentActivityEvents";
-import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, TRACK_TILES } from "../lib/layoutConstants";
+import { APPOINTMENT_DETAIL, HEADER_ACTION_BTN_WIDTH, HEADER_CHROME_ICON_SIZE, LOG_ENTRY_CARD, REVIEW_LOG_CARD, TRACK_TILES } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { TILE_CHIP } from "../lib/slateSage";
 import { type as textRoles } from "../theme/typography";
@@ -98,12 +98,12 @@ function wellbeingDetailIcon(label: string): LucideIcon {
   }
 }
 
-function WellbeingDetailFact({ label, value }: { label: string; value: string }) {
+function WellbeingDetailFact({ label, value, follow }: { label: string; value: string; follow?: boolean }) {
   const c = useFlareColors();
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const [wraps, setWraps] = useState(false);
   return (
-    <View style={[styles.fact, wraps ? styles.factAlignStart : null]}>
+    <View style={[styles.fact, styles.factInCard, follow ? styles.factFollow : null, wraps ? styles.factAlignStart : null]}>
       <View style={[styles.disc, { backgroundColor: chip.circle }]}>
         <FlareLucideIcon icon={wellbeingDetailIcon(label)} size={TRACK_TILES.iconSize} color={chip.icon} />
       </View>
@@ -132,14 +132,17 @@ function WellbeingDetailGroup({
   fields: { label: string; value: string }[];
   first?: boolean;
 }) {
+  const c = useFlareColors();
   const visible = fields.filter((field) => field.value !== "");
   if (!visible.length) return null;
   return (
     <View>
       <SectionLabel style={first ? styles.groupLabelFirst : styles.groupLabel}>{title}</SectionLabel>
-      {visible.map((field) => (
-        <WellbeingDetailFact key={field.label} label={field.label} value={field.value} />
-      ))}
+      <View style={[styles.sectionCard, { backgroundColor: c.screen }]}>
+        {visible.map((field, index) => (
+          <WellbeingDetailFact key={field.label} label={field.label} value={field.value} follow={index > 0} />
+        ))}
+      </View>
     </View>
   );
 }
@@ -303,7 +306,7 @@ export function WellbeingLogDetailScreen({ user }: { user: SessionUser }) {
             {notesText ? (
               <View>
                 <SectionLabel style={styles.groupLabel}>Notes</SectionLabel>
-                <View style={styles.notes}>
+                <View style={[styles.sectionCard, { backgroundColor: c.screen }]}>
                   <DetailNotesBody notes={notesText} />
                 </View>
               </View>
@@ -363,17 +366,24 @@ const styles = StyleSheet.create({
   detailsCard: {
     paddingVertical: SPACING.xs,
     paddingHorizontal: SPACING.xxs,
+    paddingBottom: LOG_ENTRY_CARD.outerPadBottom,
     marginBottom: 0,
   },
   groupLabelFirst: {
     marginTop: SPACING.md,
-    marginBottom: 0,
+    marginBottom: LOG_ENTRY_CARD.headingToCard,
     marginHorizontal: SPACING.card,
   },
   groupLabel: {
     marginTop: SPACING.lg,
-    marginBottom: 0,
+    marginBottom: LOG_ENTRY_CARD.headingToCard,
     marginHorizontal: SPACING.card,
+  },
+  sectionCard: {
+    marginHorizontal: LOG_ENTRY_CARD.cardMarginH,
+    borderRadius: LOG_ENTRY_CARD.radius,
+    paddingVertical: LOG_ENTRY_CARD.padV,
+    paddingHorizontal: LOG_ENTRY_CARD.padH,
   },
   fact: {
     flexDirection: "row",
@@ -381,6 +391,14 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingVertical: 11,
     paddingHorizontal: SPACING.card,
+  },
+  factInCard: {
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    gap: REVIEW_LOG_CARD.iconToText,
+  },
+  factFollow: {
+    marginTop: REVIEW_LOG_CARD.iconGap,
   },
   factAlignStart: {
     alignItems: "flex-start",
@@ -400,8 +418,8 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.xs,
   },
   notes: {
-    paddingHorizontal: SPACING.card,
-    paddingBottom: SPACING.md,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
   },
   added: {
     fontSize: TYPOGRAPHY.fontSize.xs,

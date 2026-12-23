@@ -351,6 +351,19 @@ export const REVIEW_LOG_CARD = {
   labelToValue: 9,
 } as const;
 
+/** Inner card around one stacked entry on a details list, so the rows do not blur together. */
+export const LOG_ENTRY_CARD = {
+  radius: RADIUS.button,
+  inset: SPACING.xs,
+  cardMarginH: SPACING.sm - SPACING.xxs,
+  outerPadBottom: SPACING.sm,
+  padV: SPACING.md,
+  padH: SPACING.md,
+  cardGap: SPACING.lg,
+  headingToCard: 11,
+  cardToHeading: 32,
+} as const;
+
 /** Day chip on the Care appointment card. Padding on every side. Fully rounded. */
 export const CARE_DAY_CHIP = {
   padH: SPACING.md,
@@ -364,7 +377,8 @@ export const CARE_NEXT_CARD = {
   titleLine: 22,
   sectionGap: 10,
   bandRadius: 13,
-  bandPadV: 18,
+  bandPadTop: SPACING.card,
+  bandPadBottom: 20,
   bandPadH: 20,
   bandHeight: 100,
   whatSize: 13,

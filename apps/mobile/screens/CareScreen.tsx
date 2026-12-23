@@ -563,7 +563,8 @@ const styles = StyleSheet.create({
     marginTop: 0,
     marginHorizontal: 0,
     borderRadius: CARE_NEXT_CARD.bandRadius,
-    paddingVertical: CARE_NEXT_CARD.bandPadV,
+    paddingTop: CARE_NEXT_CARD.bandPadTop,
+    paddingBottom: CARE_NEXT_CARD.bandPadBottom,
     paddingHorizontal: CARE_NEXT_CARD.bandPadH,
   },
   nextWhen: {

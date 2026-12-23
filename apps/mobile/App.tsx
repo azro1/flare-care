@@ -182,6 +182,8 @@ import {
   wizardLandingMinHeight,
   TRACK_TILES,
   APPOINTMENT_DETAIL,
+  LOG_ENTRY_CARD,
+  REVIEW_LOG_CARD,
 } from "./lib/layoutConstants";
 import { LAUNCH_SPLASH } from "./lib/launchSplash";
 import {
@@ -2013,12 +2015,29 @@ function symptomDetailIcon(label: string): LucideIcon {
   }
 }
 
-function SymptomDetailFact({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+function SymptomDetailFact({
+  icon,
+  label,
+  value,
+  follow,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  follow?: boolean;
+}) {
   const c = useFlareColors();
   const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
   const [wraps, setWraps] = useState(false);
   return (
-    <View style={[symptomDetailStyles.fact, wraps ? symptomDetailStyles.factAlignStart : null]}>
+    <View
+      style={[
+        symptomDetailStyles.fact,
+        symptomDetailStyles.factInCard,
+        follow ? symptomDetailStyles.factFollow : null,
+        wraps ? symptomDetailStyles.factAlignStart : null,
+      ]}
+    >
       <View style={[symptomDetailStyles.disc, { backgroundColor: chip.circle }]}>
         <FlareLucideIcon icon={icon} size={TRACK_TILES.iconSize} color={chip.icon} />
       </View>
@@ -2038,6 +2057,11 @@ function SymptomDetailFact({ icon, label, value }: { icon: LucideIcon; label: st
   );
 }
 
+function SymptomDetailSectionCard({ children }: { children: React.ReactNode }) {
+  const c = useFlareColors();
+  return <View style={[symptomDetailStyles.sectionCard, { backgroundColor: c.screen }]}>{children}</View>;
+}
+
 function SymptomDetailGroup({
   title,
   fields,
@@ -2052,47 +2076,81 @@ function SymptomDetailGroup({
   return (
     <View>
       <SectionLabel style={first ? symptomDetailStyles.groupLabelFirst : symptomDetailStyles.groupLabel}>{title}</SectionLabel>
-      {visible.map((field) => (
-        <SymptomDetailFact key={field.label} icon={symptomDetailIcon(field.label)} label={field.label} value={field.value} />
-      ))}
+      <SymptomDetailSectionCard>
+        {visible.map((field, index) => (
+          <SymptomDetailFact
+            key={field.label}
+            icon={symptomDetailIcon(field.label)}
+            label={field.label}
+            value={field.value}
+            follow={index > 0}
+          />
+        ))}
+      </SymptomDetailSectionCard>
     </View>
   );
 }
 
-function LogDetailIconGroup({
-  title,
-  fields,
-  first,
-}: {
-  title: string;
-  fields: { label: string; value: string; icon: LucideIcon }[];
-  first?: boolean;
-}) {
-  const visible = fields.filter((field) => field.value !== "");
-  if (!visible.length) return null;
-  return (
-    <View>
-      <SectionLabel style={first ? symptomDetailStyles.groupLabelFirst : symptomDetailStyles.groupLabel}>{title}</SectionLabel>
-      {visible.map((field, index) => (
-        <SymptomDetailFact key={`${field.label}-${index}`} icon={field.icon} label={field.label} value={field.value} />
-      ))}
-    </View>
-  );
-}
-
-function medicationDetailFields(
-  items: MedicationLogDetailItem[],
+function medicationEntryFields(
+  item: MedicationLogDetailItem,
   icon: LucideIcon,
   withDose: boolean,
 ): { label: string; value: string; icon: LucideIcon }[] {
-  return items.flatMap((item) => [
+  return [
     { label: "Medication", value: item.medication, icon },
     ...(withDose
       ? [{ label: "Dose", value: item.dosage && item.dosage !== "N/A" ? item.dosage : "Not set", icon: FLARE_CHROME_LUCIDE.dose }]
       : []),
     { label: "Date", value: item.date ? formatUkDate(item.date) : "Not set", icon: FLARE_CHROME_LUCIDE.calendar },
     { label: "Time", value: item.timeOfDay || "Not set", icon: FLARE_CHROME_LUCIDE.time },
-  ]);
+  ].filter((field) => field.value !== "");
+}
+
+function MedicationEntryCard({ fields }: { fields: { label: string; value: string; icon: LucideIcon }[] }) {
+  const c = useFlareColors();
+  const chip = c.isDark ? TILE_CHIP.dark : TILE_CHIP.light;
+  if (!fields.length) return null;
+  return (
+    <View style={[medicationEntryStyles.card, { backgroundColor: c.screen }]}>
+      {fields.map((field, index) => (
+        <View key={`${field.label}-${index}`} style={[medicationEntryStyles.row, index > 0 && medicationEntryStyles.rowFollow]}>
+          <View style={[symptomDetailStyles.disc, { backgroundColor: chip.circle }]}>
+            <FlareLucideIcon icon={field.icon} size={TRACK_TILES.iconSize} color={chip.icon} />
+          </View>
+          <View style={symptomDetailStyles.factText}>
+            <Text style={[symptomDetailStyles.factLabel, { color: c.textSecondary, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>{field.label}</Text>
+            <Text style={[textRoles.row, { color: c.text }]}>{field.value}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function MedicationDetailSection({
+  title,
+  items,
+  icon,
+  withDose,
+  first,
+}: {
+  title: string;
+  items: MedicationLogDetailItem[];
+  icon: LucideIcon;
+  withDose: boolean;
+  first?: boolean;
+}) {
+  if (!items.length) return null;
+  return (
+    <View>
+      <SectionLabel style={first ? medicationEntryStyles.headingFirst : medicationEntryStyles.heading}>{title}</SectionLabel>
+      {items.map((item, index) => (
+        <View key={`${item.medication}-${item.date}-${index}`} style={index > 0 ? medicationEntryStyles.cardFollow : undefined}>
+          <MedicationEntryCard fields={medicationEntryFields(item, icon, withDose)} />
+        </View>
+      ))}
+    </View>
+  );
 }
 
 function SymptomDetailScreen({ user }: { user: SessionUser }) {
@@ -2332,13 +2390,22 @@ function SymptomDetailScreen({ user }: { user: SessionUser }) {
 
         <Card noPadding style={symptomDetailStyles.detailsCard}>
           {startDateValue || endDateValue ? (
-            <SectionLabel style={symptomDetailStyles.groupLabel}>Duration</SectionLabel>
-          ) : null}
-          {startDateValue ? (
-            <SymptomDetailFact icon={symptomDetailIcon("Start Date")} label="Start Date" value={startDateValue} />
-          ) : null}
-          {endDateValue ? (
-            <SymptomDetailFact icon={symptomDetailIcon("End Date")} label="End Date" value={endDateValue} />
+            <>
+              <SectionLabel style={symptomDetailStyles.groupLabel}>Duration</SectionLabel>
+              <SymptomDetailSectionCard>
+                {startDateValue ? (
+                  <SymptomDetailFact icon={symptomDetailIcon("Start Date")} label="Start Date" value={startDateValue} />
+                ) : null}
+                {endDateValue ? (
+                  <SymptomDetailFact
+                    icon={symptomDetailIcon("End Date")}
+                    label="End Date"
+                    value={endDateValue}
+                    follow={Boolean(startDateValue)}
+                  />
+                ) : null}
+              </SymptomDetailSectionCard>
+            </>
           ) : null}
           {detailGroups
             .filter((group) => group.fields.some((field) => field.value !== ""))
@@ -2356,9 +2423,9 @@ function SymptomDetailScreen({ user }: { user: SessionUser }) {
               >
                 Notes
               </SectionLabel>
-              <View style={symptomDetailStyles.notes}>
+              <SymptomDetailSectionCard>
                 <DetailNotesBody notes={notesText} />
-              </View>
+              </SymptomDetailSectionCard>
             </View>
           ) : null}
         </Card>
@@ -2410,17 +2477,24 @@ const symptomDetailStyles = StyleSheet.create({
   detailsCard: {
     paddingVertical: SPACING.xs,
     paddingHorizontal: SPACING.xxs,
+    paddingBottom: LOG_ENTRY_CARD.outerPadBottom,
     marginBottom: 0,
   },
   groupLabelFirst: {
     marginTop: SPACING.md,
-    marginBottom: 0,
+    marginBottom: LOG_ENTRY_CARD.headingToCard,
     marginHorizontal: SPACING.card,
   },
   groupLabel: {
     marginTop: SPACING.lg,
-    marginBottom: 0,
+    marginBottom: LOG_ENTRY_CARD.headingToCard,
     marginHorizontal: SPACING.card,
+  },
+  sectionCard: {
+    marginHorizontal: LOG_ENTRY_CARD.cardMarginH,
+    borderRadius: LOG_ENTRY_CARD.radius,
+    paddingVertical: LOG_ENTRY_CARD.padV,
+    paddingHorizontal: LOG_ENTRY_CARD.padH,
   },
   fact: {
     flexDirection: "row",
@@ -2428,6 +2502,14 @@ const symptomDetailStyles = StyleSheet.create({
     gap: SPACING.md,
     paddingVertical: 11,
     paddingHorizontal: SPACING.card,
+  },
+  factInCard: {
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    gap: REVIEW_LOG_CARD.iconToText,
+  },
+  factFollow: {
+    marginTop: REVIEW_LOG_CARD.iconGap,
   },
   factAlignStart: {
     alignItems: "flex-start",
@@ -2454,6 +2536,39 @@ const symptomDetailStyles = StyleSheet.create({
     fontSize: TYPOGRAPHY.fontSize.xs,
     textAlign: "center",
     marginTop: SPACING.md,
+  },
+});
+
+const medicationEntryStyles = StyleSheet.create({
+  outerCard: {
+    paddingBottom: LOG_ENTRY_CARD.outerPadBottom,
+  },
+  headingFirst: {
+    marginTop: SPACING.md,
+    marginBottom: LOG_ENTRY_CARD.headingToCard,
+    marginHorizontal: SPACING.card,
+  },
+  heading: {
+    marginTop: LOG_ENTRY_CARD.cardToHeading,
+    marginBottom: LOG_ENTRY_CARD.headingToCard,
+    marginHorizontal: SPACING.card,
+  },
+  card: {
+    marginHorizontal: LOG_ENTRY_CARD.cardMarginH,
+    borderRadius: LOG_ENTRY_CARD.radius,
+    paddingVertical: LOG_ENTRY_CARD.padV,
+    paddingHorizontal: LOG_ENTRY_CARD.padH,
+  },
+  cardFollow: {
+    marginTop: LOG_ENTRY_CARD.cardGap,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: REVIEW_LOG_CARD.iconToText,
+  },
+  rowFollow: {
+    marginTop: REVIEW_LOG_CARD.iconGap,
   },
 });
 
@@ -2633,10 +2748,10 @@ function MedicationLogDetailScreen({ user }: { user: SessionUser }) {
   }
 
   const medGroups = [
-    { title: "Missed medications", fields: medicationDetailFields(missedItems, FLARE_FEATURE_LUCIDE.meds, false) },
-    { title: "NSAIDs", fields: medicationDetailFields(nsaidItems, Tablets, true) },
-    { title: "Antibiotics", fields: medicationDetailFields(antibioticItems, PillBottle, true) },
-  ].filter((group) => group.fields.length > 0);
+    { title: "Missed medications", items: missedItems, icon: FLARE_FEATURE_LUCIDE.meds, withDose: false },
+    { title: "NSAIDs", items: nsaidItems, icon: Tablets, withDose: true },
+    { title: "Antibiotics", items: antibioticItems, icon: PillBottle, withDose: true },
+  ].filter((group) => group.items.length > 0);
   const addedLine = formatAddedAtHeader(createdIso);
 
   return (
@@ -2648,9 +2763,16 @@ function MedicationLogDetailScreen({ user }: { user: SessionUser }) {
         <LogDetailHeroHeader title="Medications" />
 
         {medGroups.length ? (
-          <Card noPadding style={symptomDetailStyles.detailsCard}>
+          <Card noPadding style={[symptomDetailStyles.detailsCard, medicationEntryStyles.outerCard]}>
             {medGroups.map((group, index) => (
-              <LogDetailIconGroup key={group.title} title={group.title} fields={group.fields} first={index === 0} />
+              <MedicationDetailSection
+                key={group.title}
+                title={group.title}
+                items={group.items}
+                icon={group.icon}
+                withDose={group.withDose}
+                first={index === 0}
+              />
             ))}
           </Card>
         ) : null}
