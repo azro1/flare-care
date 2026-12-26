@@ -8,6 +8,7 @@
 import { Linking, Platform } from "react-native";
 import * as Location from "expo-location";
 import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE } from "./flareLucideIcons";
+import { formatTime12hFromHm } from "./formatTime12h";
 import { SCREEN_EDGE_PADDING } from "./layoutConstants";
 
 export const FIND_TOILET_ICON = FLARE_FEATURE_LUCIDE.bowel;
@@ -135,7 +136,9 @@ function formatOpenToday(openingTimes: unknown): string | null {
   const open = typeof slot[0] === "string" ? slot[0] : null;
   const close = typeof slot[1] === "string" ? slot[1] : null;
   if (!open || !close) return "Closed today";
-  return `Open today ${open}–${close}`;
+  const openLabel = formatTime12hFromHm(open) || open;
+  const closeLabel = formatTime12hFromHm(close) || close;
+  return `Open today ${openLabel}–${closeLabel}`;
 }
 
 function cleanNote(raw: unknown): string | null {

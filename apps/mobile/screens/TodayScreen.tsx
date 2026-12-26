@@ -11,11 +11,11 @@ import { FLARE_BUTTON_FONT_SIZE, PrimaryButton } from "../components/FlareButton
 import { FLARE_CHROME_LUCIDE, FLARE_FEATURE_LUCIDE, FLARE_LUCIDE_STROKE, FlareLucideIcon, owmIconIdToLucide } from "../lib/flareLucideIcons";
 import { supabase, TABLES } from "../lib/supabase";
 import { todayYmd } from "../lib/bowelMovementShared";
+import { formatTime12hFromHm } from "../lib/formatTime12h";
 import {
   countTakenDoses,
   fetchMedicationsForUser,
   fetchTodayDoses,
-  formatMedicationReminderTime,
   getTodayDosesCache,
   STILL_TO_DO_TICK_MS,
   medicationClockLabel,
@@ -111,9 +111,8 @@ function greetingPeriodTitle(period: GreetingScenePeriod): string {
 }
 
 function visitTime(row: TodayStillVisit): string | undefined {
-  const hm = row.time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
-  const time = hm ? formatMedicationReminderTime(hm) : "";
-  return time && time !== "Not set" ? time : undefined;
+  const time = formatTime12hFromHm(row.time);
+  return time || undefined;
 }
 
 type TodayCounts = { day: string; medsTaken: number; medsTotal: number; hydration: number };

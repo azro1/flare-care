@@ -15,6 +15,7 @@ import { recordRecentActivityEvent } from "../../../lib/recentActivityEvents";
 import { useLogListSelection } from "../../../lib/useLogListSelection";
 import { type AppointmentsListState } from "../../../lib/useAppointmentsList";
 import { formatUkDateShort } from "../../../lib/formatUkDate";
+import { formatTime12hFromHm } from "../../../lib/formatTime12h";
 import { rescheduleAppointmentNotificationsForUser } from "../../../lib/medicationNotifications";
 import { invalidateAllAppointmentCaches } from "../../../lib/appointmentCaches";
 import { useDeferredListLoading } from "../../../lib/useDeferredListLoading";
@@ -156,7 +157,7 @@ export function AppointmentsListPane({
         <>
           <Card noPadding style={tab === "past" ? styles.pastGroupCard : styles.groupCard}>
             {aptListItems.map((row) => {
-              const dateLine = [formatUkDateShort(row.date), row.time?.trim()].filter(Boolean).join(" · ");
+              const dateLine = [formatUkDateShort(row.date), formatTime12hFromHm(row.time)].filter(Boolean).join(" · ");
               const hasReminder = appointmentHasReminder(row);
               const reminderLabel = hasReminder ? reminderListLabelFromMinutes(row.reminder_minutes_before) : null;
               const pastReminder = tab === "past" && hasReminder;

@@ -5,6 +5,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppointmentRow } from "../lib/appointmentShared";
 import { formatUkDate } from "../lib/formatUkDate";
+import { formatTime12hFromHm } from "../lib/formatTime12h";
 import { FLARE_INLINE_ACTION_LINK, HOME_TILE_GAP, ONE_LINE_TRAY_PADDING } from "../lib/layoutConstants";
 import { supplyCareStatusLabel, type SupplyDashboardSummary } from "../lib/medicalSuppliesShared";
 import {
@@ -34,7 +35,7 @@ function appointmentTitle(row: AppointmentRow): string {
 function appointmentWhen(row: AppointmentRow): string {
   const parts: string[] = [];
   if (row.date) parts.push(formatUkDate(row.date));
-  if (row.time?.trim()) parts.push(row.time.trim());
+  if (row.time?.trim()) parts.push(formatTime12hFromHm(row.time) || row.time.trim());
   return parts.join(" · ");
 }
 

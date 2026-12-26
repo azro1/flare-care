@@ -1,3 +1,4 @@
+import { formatTime12hFromDate, formatTime12hFromHm } from "./formatTime12h";
 import { TIME_PICKER_MINUTE_INTERVAL } from "./layoutConstants";
 import { sanitizeNotesMobile } from "./symptomWizardShared";
 import { supabase, TABLES } from "./supabase";
@@ -216,14 +217,8 @@ export function medicationUpdatePayloadFromForm(form: MedicationFormState) {
 export function formatMedicationReminderTime(timeOfDay: string | null | undefined): string {
   if (!timeOfDay) return "Not set";
   if (timeOfDay === "as-needed") return "As needed";
-  if (/^\d{2}:\d{2}$/.test(timeOfDay)) {
-    const [hours, minutes] = timeOfDay.split(":");
-    const d = new Date(`2000-01-01T${hours}:${minutes}:00`);
-    if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
-    }
-  }
-  return timeOfDay;
+  const formatted = formatTime12hFromHm(timeOfDay);
+  return formatted || timeOfDay;
 }
 
 export function medicationHasReminder(row: MedicationRow): boolean {
@@ -399,9 +394,7 @@ export function scheduledDoseLabel(dose: Pick<ScheduledDose, "time" | "index" | 
 /** "9:14 am", or "" when the time is unknown. */
 export function formatTakenClock(takenAt: string | null | undefined): string {
   if (!takenAt) return "";
-  const d = new Date(takenAt);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
+  return formatTime12hFromDate(new Date(takenAt));
 }
 
 export function formatTakenAt(takenAt: string): string {

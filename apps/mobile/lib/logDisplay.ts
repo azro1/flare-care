@@ -1,14 +1,14 @@
 import { formatUkTimeFromOccurred } from "./bowelMovementShared";
 import { formatUkDateShort } from "./formatUkDate";
 
-/** List row subtitle — `dd/mm/yy · HH:mm` (short year; detail screens use full `formatUkDate`). */
+/** List row subtitle — `dd/mm/yy · h:mm am/pm` (short year; detail screens use full `formatUkDate`). */
 export function formatLogWhenLine(iso: string | null | undefined): string {
   const dateLabel = formatUkDateShort(iso);
   const timeLabel = formatUkTimeFromOccurred(iso);
   return [dateLabel, timeLabel].filter(Boolean).join(" · ");
 }
 
-/** Detail header when-line, same shape as Appointment: `Tue 1 Dec · 09:15`. */
+/** Detail header when-line, same shape as Appointment: `Tue 1 Dec · 9:15 am`. */
 export function formatLogDetailWhenLine(iso: string | null | undefined): string {
   if (!iso) return "";
   const date = new Date(iso);

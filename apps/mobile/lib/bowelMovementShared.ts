@@ -1,5 +1,6 @@
 import { LOG_HISTORY_LOAD_MORE_BATCH } from "./logHistoryConstants";
 import { FLARE_FEATURE_LUCIDE } from "./flareLucideIcons";
+import { formatTime12hFromDate } from "./formatTime12h";
 import { TIME_PICKER_MINUTE_INTERVAL } from "./layoutConstants";
 import { supabase, TABLES } from "./supabase";
 
@@ -89,9 +90,7 @@ export function occurredAtToFormParts(iso: string | null | undefined): { date: s
 
 export function formatUkTimeFromOccurred(iso: string | null | undefined): string {
   if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return formatTime12hFromDate(new Date(iso));
 }
 
 /** Newest saved log first — matches web sort. */

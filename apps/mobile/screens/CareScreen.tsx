@@ -32,7 +32,7 @@ import {
   type SupplyDashboardSummary,
 } from "../lib/medicalSuppliesShared";
 import { SUPPLIES_SETUP_STEP_INTRO } from "./MedicalSuppliesSetupScreen";
-import { formatMedicationReminderTime } from "../lib/medicationShared";
+import { formatTime12hFromHm } from "../lib/formatTime12h";
 import { todayYmd } from "../lib/bowelMovementShared";
 import { addDaysToYmd } from "../lib/medicalSuppliesShared";
 type CareScreenProps = {
@@ -65,10 +65,7 @@ function visitDateParts(date: string | null | undefined): { weekday: string; day
 }
 
 function visitClock(time: string | null | undefined): string {
-  const hm = time?.trim().match(/^(\d{2}:\d{2})/)?.[1];
-  if (!hm) return "";
-  const formatted = formatMedicationReminderTime(hm);
-  return formatted === "Not set" ? "" : formatted.toLowerCase();
+  return formatTime12hFromHm(time);
 }
 
 function countLabel(count: number, one: string, many: string): string {

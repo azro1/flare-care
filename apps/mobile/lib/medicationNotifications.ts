@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import { appointmentHasReminder, getAppointmentDateTime } from "./appointmentShared";
 import { fetchKitListEntries, parseYmdLocal } from "./medicalSuppliesShared";
+import { formatTime12h, formatTime12hFromHm } from "./formatTime12h";
 import { medicationReminderSlots } from "./medicationShared";
 import { reminderNotificationData } from "./reminderNotificationNavigation";
 import { supabase, TABLES } from "./supabase";
@@ -216,7 +217,7 @@ export async function rescheduleAppointmentNotificationsForUser(userId: string) 
     if (triggerDate.getTime() <= now) continue;
 
     const timeLabel =
-      typeof apt.time === "string" && apt.time.trim() ? apt.time.trim().slice(0, 5) : "09:00";
+      (typeof apt.time === "string" && formatTime12hFromHm(apt.time)) || formatTime12h(9, 0);
     const id = await Notifications.scheduleNotificationAsync({
       content: reminderNotificationContent(
         "Appointment Reminder",

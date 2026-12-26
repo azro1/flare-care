@@ -11,14 +11,14 @@ import { FLARE_CHROME_LUCIDE } from "../../../lib/flareLucideIcons";
 import type { AppointmentBriefRouteParams } from "../../../lib/appointmentBriefShared";
 import { reminderLabelFromMinutes } from "../../../lib/appointmentShared";
 import { formatUkDate } from "../../../lib/formatUkDate";
+import { formatTime12hFromHm } from "../../../lib/formatTime12h";
 import { useAppointmentBrief } from "../../../lib/useAppointmentBrief";
 import { useFlareColors } from "../../../theme";
 
 type SessionUser = { id: string };
 
 function clockTime(value: string | null | undefined): string {
-  const hm = value?.trim().match(/^(\d{2}:\d{2})/)?.[1];
-  return hm || value?.trim() || "Not set";
+  return formatTime12hFromHm(value) || value?.trim() || "Not set";
 }
 
 export function AppointmentBriefNextScreen({ user }: { user: SessionUser }) {

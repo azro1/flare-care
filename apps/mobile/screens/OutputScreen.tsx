@@ -29,6 +29,7 @@ import { invalidateDashboardSnapshot } from "../lib/dashboardSnapshotCache";
 import { useLogListSelection } from "../lib/useLogListSelection";
 import { usePaginatedLogList } from "../lib/paginatedLogList";
 import { formatUkDate } from "../lib/formatUkDate";
+import { formatTime12hFromHm } from "../lib/formatTime12h";
 import { snapTimeHmFromDate } from "../lib/bowelMovementShared";
 import { useDeferredListLoading } from "../lib/useDeferredListLoading";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
@@ -260,7 +261,7 @@ export function OutputLogSheet({
             >
               <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
               <Text style={[formSheetStyles.whenPillText, { color: form.time ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                {form.time || "Select time"}
+                {form.time ? formatTime12hFromHm(form.time) || form.time : "Select time"}
               </Text>
             </Pressable>
           </View>

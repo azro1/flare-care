@@ -23,6 +23,7 @@ import { Brown_separator } from "../lib/brown_separator";
 import { SLATE_SAGE } from "../lib/slateSage";
 import { ScrollView } from "../lib/scrollViews";
 import { formatUkDate } from "../lib/formatUkDate";
+import { formatTime12h } from "../lib/formatTime12h";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import {
   FLARE_FONT_SIZE,
@@ -390,7 +391,7 @@ export function MedicalSuppliesSetupScreen({
         {step === STEP_DUE ? (
           <InfoHintTitleRow
             hintTitle="Due-day reminder"
-            hintMessage="You'll get a phone notification at 9:00am on this date when the crate has items and notifications are on."
+            hintMessage={`You'll get a phone notification at ${formatTime12h(9, 0)} on this date when the crate has items and notifications are on.`}
             hintAccessibilityLabel="About due-day reminders"
           >
             <Text style={[styles.question, styles.questionBesideHint, { color: c.text }]}>

@@ -52,6 +52,7 @@ import { useLogListSelection } from "../lib/useLogListSelection";
 import { FLARE_FONT_FAMILY, FLARE_FONT_SIZE, FLARE_LINE_HEIGHT, CARD_SECTION_INNER_GAP, HELP_NAV_LINK_LABEL, NAV_ROW_CHEVRON_SIZE, SCREEN_EDGE_PADDING, TIME_PICKER_MINUTE_INTERVAL, TRACK_TILES, UNDER_CARD_LINK, bottomTabBarHeight } from "../lib/layoutConstants";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import { formatUkDate } from "../lib/formatUkDate";
+import { formatTime12hFromHm, formatTime12hFromIso } from "../lib/formatTime12h";
 import { supabase, TABLES } from "../lib/supabase";
 import { useFlareColors } from "../theme";
 
@@ -275,7 +276,7 @@ export function BowelLogSheet({
               >
                 <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
                 <Text style={[formSheetStyles.whenPillText, { color: form.time ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                  {form.time || "Select time"}
+                  {form.time ? formatTime12hFromHm(form.time) || form.time : "Select time"}
                 </Text>
               </Pressable>
             </View>
@@ -600,10 +601,7 @@ export function BowelScreen({ user }: { user: SessionUser }) {
                 {visibleHistoryRows.map((row) => {
                   const meta = getBristolTypeMeta(row.bristol_type);
                   const label = meta?.shortLabel ?? formatBristolTypeOnly(row.bristol_type);
-                  const timestamp = new Date(row.created_at).toLocaleTimeString("en-GB", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
+                  const timestamp = formatTime12hFromIso(row.created_at);
                   return (
                     <TrayRow
                       key={row.id}

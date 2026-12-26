@@ -1,5 +1,4 @@
 ﻿import { FLARE_CHROME_LUCIDE, FlareLucideIcon } from "../lib/flareLucideIcons";
-import { useHeaderHeight } from "@react-navigation/elements";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, InteractionManager, Pressable, StyleSheet, Text, View } from "react-native";
@@ -14,7 +13,6 @@ import { TrackerThumbFab, useTrackerThumbFabLayout } from "../components/Tracker
 import { SLATE_SAGE } from "../lib/slateSage";
 import { SPACING, TYPOGRAPHY } from "../designTokens";
 import {
-  NAV_HEADER_BAR_HEIGHT,
   NAV_ROW_CHEVRON_SIZE,
   TRACK_TILES,
   UNDER_CARD_LINK,
@@ -57,12 +55,6 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
   const c = useFlareColors();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const measuredHeaderHeight = useHeaderHeight();
-  const headerHeight = measuredHeaderHeight > 0 ? measuredHeaderHeight : insets.top + NAV_HEADER_BAR_HEIGHT;
-  // Care draws Blood Test under the status bar, a 40-tall menu, and an 8 gap (plus 6).
-  const careTitleFromTop = insets.top + 6 + 40 + SPACING.sm;
-  const titleFromContentTop = Math.max(0, careTitleFromTop - headerHeight);
-  const titleLift = SPACING.lg - titleFromContentTop;
   const tabBarClearance = bottomTabBarHeight(insets.bottom);
   const { scrollBottomPad } = useTrackerThumbFabLayout(tabBarClearance);
 
@@ -214,9 +206,7 @@ export function MedicalSuppliesScreen({ user }: { user: SessionUser }) {
           style={styles.scroll}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}
         >
-          <View style={{ marginTop: -titleLift, marginBottom: titleLift }}>
-            <ScreenHeader title="Supplies" />
-          </View>
+          <ScreenHeader title="Supplies" />
           {entries.map(({ kit: row, itemCount, status }, index) => {
               const id = String(row.id);
               const isSelected = selectedIds.has(id);

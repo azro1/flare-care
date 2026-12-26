@@ -15,6 +15,7 @@ import { TrackerThumbFab, useTrackerThumbFabLayout } from "../../components/Trac
 import { invalidateDashboardSnapshot } from "../../lib/dashboardSnapshotCache";
 import { useAppointmentsList } from "../../lib/useAppointmentsList";
 import { formatUkDate } from "../../lib/formatUkDate";
+import { formatTime12hFromHm } from "../../lib/formatTime12h";
 import { rescheduleAppointmentNotificationsForUser } from "../../lib/medicationNotifications";
 import { invalidateAllAppointmentCaches } from "../../lib/appointmentCaches";
 import {
@@ -205,7 +206,7 @@ export function AppointmentSheet({
                   >
                     <FlareLucideIcon icon={FLARE_CHROME_LUCIDE.time} size={FLARE_FONT_SIZE.sectionTitle} color={c.primary} />
                     <Text style={[formSheetStyles.whenPillText, { color: form.time ? c.text : c.sheetPlaceholder, fontFamily: TYPOGRAPHY.fontFamily.regular }]}>
-                      {form.time || "Select time"}
+                      {form.time ? formatTime12hFromHm(form.time) || form.time : "Select time"}
                     </Text>
                   </Pressable>
                 </View>

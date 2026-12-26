@@ -1,4 +1,5 @@
 import { FLARE_FEATURE_LUCIDE } from "./flareLucideIcons";
+import { formatTime12hFromHm } from "./formatTime12h";
 import { LOG_HISTORY_LOAD_MORE_BATCH } from "./logHistoryConstants";
 import { TIME_PICKER_MINUTE_INTERVAL } from "./layoutConstants";
 import { supabase, TABLES } from "./supabase";
@@ -207,7 +208,7 @@ export function appointmentPayloadFromForm(form: AppointmentFormState, isEdit: b
 export function appointmentListSubtitle(row: AppointmentRow): string {
   const parts: string[] = [];
   if (row.date) parts.push(row.date);
-  if (row.time?.trim()) parts.push(row.time.trim());
+  if (row.time?.trim()) parts.push(formatTime12hFromHm(row.time) || row.time.trim());
   return parts.join(" · ");
 }
 

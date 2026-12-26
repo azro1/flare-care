@@ -25,6 +25,7 @@ import {
   type AppointmentRow,
 } from "../../../lib/appointmentShared";
 import { SLATE_SAGE, TILE_CHIP } from "../../../lib/slateSage";
+import { formatTime12hFromHm } from "../../../lib/formatTime12h";
 import { todayMaterial3 } from "../../../lib/todayMaterial3";
 import { RADIUS, SPACING, TYPOGRAPHY } from "../../../designTokens";
 import { type } from "../../../theme/typography";
@@ -96,8 +97,8 @@ function appointmentWhenLine(date: Date | null, time: string | null | undefined)
   const day = date
     ? `${date.toLocaleDateString("en-GB", { weekday: "short" })} ${date.getDate()} ${date.toLocaleDateString("en-GB", { month: "short" })}`
     : "";
-  const hm = time?.trim().match(/^(\d{2}:\d{2})/)?.[1] ?? "";
-  return [day, hm].filter(Boolean).join(" · ");
+  const clock = formatTime12hFromHm(time);
+  return [day, clock].filter(Boolean).join(" · ");
 }
 
 function DetailFact({

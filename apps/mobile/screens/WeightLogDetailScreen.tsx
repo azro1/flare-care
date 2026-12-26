@@ -43,14 +43,14 @@ function formatWeightLogDate(ymd: string): string {
   return `${weekday} ${d.getDate()} ${month} ${d.getFullYear()}`;
 }
 
-/** "Logged Sat 5 Dec at 15:13" — when the entry was saved. */
+/** "Logged: Sat 5 Dec at 3:13 pm" — when the entry was saved. */
 function formatLoggedLine(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const weekday = d.toLocaleDateString("en-GB", { weekday: "short" });
   const month = d.toLocaleDateString("en-GB", { month: "short" });
   const time = formatUkTimeFromOccurred(iso);
-  return `Logged ${weekday} ${d.getDate()} ${month} at ${time}`;
+  return `Logged: ${weekday} ${d.getDate()} ${month} at ${time}`;
 }
 
 export type WeightLogDetailParams = {
